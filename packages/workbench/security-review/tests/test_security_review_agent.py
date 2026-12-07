@@ -21,7 +21,6 @@ NEUTRAL = os.path.join(PACKAGE, "security-review", "harness", "neutral")
 AGENT = "security-reviewer"
 PATH = "agents/%s.md" % AGENT
 CWD = "/work/project-under-review"
-SESSION = "session-1"
 
 # The pinned commands: the interpreter alone, isolated (-I) and without bytecode (-B), on a script of a fixed name that the
 # agent wrote under scratch. Four names, so a review can run a probe, a second probe and the two fake programs' drivers
@@ -55,7 +54,7 @@ def agent_text():
 
 def scratch():
     template = layout.facts(claude()["layout"])["agent_gate"][2]
-    return agent_gate.scratch_parts(template, CWD, SESSION)
+    return agent_gate.scratch_parts(template, os.getuid(), AGENT)
 
 
 class Declared(unittest.TestCase):
@@ -138,9 +137,8 @@ class Guarded(unittest.TestCase):
     def command(self, text):
         agent_gate.command_allowed(text, item().run, self.scratch)
 
-    def test_the_scratch_directory_is_the_one_the_harness_names(self):
-        self.assertEqual(["private", "tmp", "claude-%d" % os.getuid(), "-work-project-under-review", SESSION,
-                          "scratchpad"], self.scratch)
+    def test_the_scratch_directory_is_the_one_the_layout_names_for_the_user_and_the_agent(self):
+        self.assertEqual(["private", "tmp", "wb-agent-%d" % os.getuid(), AGENT], self.scratch)
 
     def test_a_write_below_the_scratch_directory_is_let_through(self):
         for name in ("probe1.py", "notes/result.txt", "copy/pkg/module.py"):
@@ -148,7 +146,7 @@ class Guarded(unittest.TestCase):
 
     def test_a_write_into_the_project_or_through_dot_dot_is_refused(self):
         for path in (CWD + "/README.md", CWD + "/src/x.py", "/x", self.dir, self.dir + "/../x", self.dir + "/a/../../x",
-                     "scratchpad/x", self.dir + "2/x"):
+                     AGENT + "/x", self.dir + "2/x"):
             with self.subTest(path):
                 with self.assertRaises(Refusal):
                     agent_gate.place(path, self.scratch)

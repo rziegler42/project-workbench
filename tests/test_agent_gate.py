@@ -1,13 +1,12 @@
 """``agent-gate <harness> <agent>``: the guard a confined agent's hook runs.
 
 The project, its module and its agents are synthetic, and so is the harness layout: its scratch directory is a
-template under the test's own directory, so a test can make links and unreadable folders in it. The installer under
-test knows no module or agent."""
+template under the test's own directory (made sticky, as ``/private/tmp`` is), so a test can make links and unreadable
+folders in it. The installer under test knows no module or agent."""
 
 import io
 import json
 import os
-import re
 import stat
 import time
 import unittest
@@ -26,6 +25,7 @@ AGENTS = {"checker": CHECKER, "writer": WRITER, "runner": RUNNER, "plain": PLAIN
 AGENT_PATH = ".workbench/p/tool/harness/neutral/agents/%s.md"
 SESSION = "sess-1"
 NAME = "fixture"
+TEMPLATE = "/s-{uid}/{agent}"
 
 
 def module():
@@ -42,12 +42,23 @@ class Guarded(support_project.Project):
         self.ready()
         self.top = os.path.realpath(os.path.join(self.root, "scratches"))
         os.makedirs(self.top)
+        os.chmod(self.top, stat.S_ISVTX | stat.S_IRWXU)
         layout = json.loads(json.dumps(support_harness.SYNTHETIC))
         layout["kinds"]["agent"]["hook"] = {"key": "hooks", "event": "PreToolUse", "timeout": 20, "block_code": 2}
-        layout["kinds"]["agent"]["scratch"] = self.top + "/s-{uid}/{cwd_key}/{session_id}/pad"
+        layout["kinds"]["agent"]["scratch"] = self.top + TEMPLATE
         self.gdist = support_harness.distribution(os.path.join(self.root, "guarded"), layout)
-        key = re.sub(r"[^A-Za-z0-9]", "-", self.real)
-        self.pad = os.path.join(self.top, "s-%d" % os.getuid(), key, SESSION, "pad")
+        self.mine = os.path.join(self.top, "s-%d" % os.getuid())
+        self.pad = self.pad_of("checker")
+
+    # --- the scratch directory
+    def pad_of(self, agent):
+        return os.path.join(self.mine, agent)
+
+    def mkpad(self, agent="checker"):
+        """Make the two levels the template adds, owner-only, as the gate would."""
+        for level in (self.mine, self.pad_of(agent)):
+            os.makedirs(level, exist_ok=True)
+            os.chmod(level, stat.S_IRWXU)
 
     # --- the call
     def payload(self, tool_name="Write", cwd=None, session=SESSION, **tool_input):
@@ -80,6 +91,7 @@ class Guarded(support_project.Project):
         return err
 
     def make(self, *rel):
+        self.mkpad()
         full = os.path.join(self.pad, *rel)
         os.makedirs(os.path.dirname(full), exist_ok=True)
         return full
@@ -90,13 +102,16 @@ class Guarded(support_project.Project):
             handle.write(data)
         return full
 
-    def inside(self, name):
-        return os.path.join(self.pad, name)
+    def inside(self, name, agent="checker"):
+        return os.path.join(self.pad_of(agent), name)
+
+    def mode(self, path):
+        return stat.S_IMODE(os.lstat(path).st_mode)
 
 
 class Writes(Guarded):
     def test_a_new_file_in_a_scratch_directory_that_does_not_exist_yet(self):
-        self.assertFalse(os.path.exists(self.top + "/s-%d" % os.getuid()))
+        self.assertFalse(os.path.exists(self.mine))
         self.allowed(self.write(self.inside("notes.txt")))
         self.allowed(self.write(self.inside("deep/er/notes.txt")))
 
@@ -110,27 +125,32 @@ class Writes(Guarded):
         text = self.payload("Write", file_path=self.inside("big.txt"), content="y" * (1024 * 1024))
         self.allowed(self.call(text))
 
-    def test_nothing_is_written_by_the_guard(self):
-        before = (self.content(), self.content(self.store_root), self.content(self.top))
+    def test_the_guard_writes_only_the_two_levels_of_the_scratch_directory(self):
+        before = (self.content(), self.content(self.store_root))
         self.allowed(self.write(self.inside("notes.txt")))
         self.refused(self.write(self.real + "/x.txt"))
-        self.assertEqual(before, (self.content(), self.content(self.store_root), self.content(self.top)))
+        self.assertEqual(before, (self.content(), self.content(self.store_root)))
+        self.assertEqual(["s-%d" % os.getuid()], os.listdir(self.top))
+        self.assertEqual(["checker"], os.listdir(self.mine))
+        self.assertEqual([], os.listdir(self.pad))
 
     def test_outside_the_scratch_directory(self):
-        os.makedirs(self.pad)
+        self.mkpad()
+        self.mkpad("writer")
         for path in (self.real + "/src/x.py", os.path.join(self.outside, "x"), "/x", self.top + "/x",
-                     os.path.dirname(self.pad) + "/x", os.path.dirname(self.pad) + "/other/pad/x",
+                     self.mine + "/x", self.mine + "/other/x", self.inside("x", agent="writer"),
                      self.pad + "2/x", self.pad[:-1] + "/x"):
             with self.subTest(path):
-                self.refused(self.write(path), "not below the scratch directory")
+                err = self.refused(self.write(path), "not below the scratch directory")
+                self.assertIn(self.pad, err, "the refusal names the directory")
 
     def test_the_scratch_directory_itself(self):
-        os.makedirs(self.pad)
+        self.mkpad()
         self.refused(self.write(self.pad), "scratch directory itself")
         self.refused(self.write(self.pad + "/"), "empty part")
 
     def test_dot_dot_and_dot_and_empty_parts(self):
-        os.makedirs(self.pad)
+        self.mkpad()
         for path in (self.pad + "/../x", self.pad + "/sub/../../x", self.pad + "/./x", self.pad + "//x",
                      self.pad + "/x/", self.pad + "/x/..", self.pad + "/.."):
             with self.subTest(path):
@@ -138,7 +158,7 @@ class Writes(Guarded):
 
     def test_a_relative_path_and_a_missing_or_wrong_field(self):
         self.refused(self.write("x.txt"), "not absolute")
-        self.refused(self.write("pad/x.txt"), "not absolute")
+        self.refused(self.write("checker/x.txt"), "not absolute")
         self.refused(self.write(""), "no path")
         self.refused(self.call(self.payload("Write")), "no path")
         self.refused(self.call(self.payload("Write", notebook_path=self.inside("x"))), "no path")
@@ -154,17 +174,16 @@ class Writes(Guarded):
         self.refused(self.write(self.inside("n" * agent_gate.MAX_TARGET)), "too long")
 
     def test_another_spelling_of_the_scratch_directory(self):
-        os.makedirs(self.pad)
-        upper = os.path.join(os.path.dirname(self.pad), "PAD", "x")
-        self.refused(self.write(upper), "another way")
-        self.refused(self.write(self.pad.replace(SESSION, SESSION.upper()) + "/x"), "another way")
-        self.refused(self.write(self.pad.replace("pad", "p\u0430d") + "/x"), "not below")
+        self.mkpad()
+        self.refused(self.write(os.path.join(self.mine, "CHECKER", "x")), "another way")
+        self.refused(self.write(os.path.join(self.top, "S-%d" % os.getuid(), "checker", "x")), "another way")
+        self.refused(self.write(os.path.join(self.mine, "ch\u0435cker", "x")), "not below")
 
     def test_another_spelling_is_refused_even_when_the_directory_does_not_exist(self):
-        self.refused(self.write(os.path.join(os.path.dirname(self.pad), "Pad", "x")), "another way")
+        self.refused(self.write(os.path.join(self.mine, "Checker", "x")), "another way")
 
     def test_a_link_in_a_part_that_exists(self):
-        os.makedirs(self.pad)
+        self.mkpad()
         os.makedirs(os.path.join(self.outside, "dir"))
         target_file = os.path.join(self.outside, "file")
         with open(target_file, "w") as handle:
@@ -179,19 +198,20 @@ class Writes(Guarded):
             self.assertEqual("keep", handle.read())
 
     def test_the_scratch_directory_or_an_ancestor_is_a_link(self):
-        parent = os.path.dirname(self.pad)
-        os.makedirs(parent)
-        os.symlink(self.outside, self.pad)
+        os.makedirs(self.mine)
+        os.chmod(self.mine, stat.S_IRWXU)
+        mine_too = os.path.join(self.outside, "mine")
+        os.makedirs(mine_too)
+        os.chmod(mine_too, stat.S_IRWXU)
+        os.symlink(mine_too, self.pad)
         self.refused(self.write(self.inside("x")), "symbolic link")
         os.remove(self.pad)
-        shared = os.path.join(self.outside, "shared")
-        os.makedirs(shared)
-        os.rmdir(parent)
-        os.symlink(shared, parent)
+        os.rmdir(self.mine)
+        os.symlink(mine_too, self.mine)
         self.refused(self.write(self.inside("x")), "symbolic link")
 
     def test_a_part_that_cannot_be_examined_is_a_refusal_and_not_outside(self):
-        os.makedirs(self.pad)
+        self.mkpad()
         os.chmod(self.pad, 0)
         self.addCleanup(os.chmod, self.pad, stat.S_IRWXU)
         self.refused(self.write(self.inside("x")), "cannot be examined")
@@ -200,12 +220,123 @@ class Writes(Guarded):
         for name in ("Read", "NotebookEdit", "Task", "Agent", "write", "WRITE", "Write ", "", "Bash\n"):
             with self.subTest(name):
                 self.refused(self.call(self.payload(name, file_path=self.inside("x"))), "not one the agent")
-        self.refused(self.write(self.inside("x"), agent="runner"), "not one the agent")
+        self.refused(self.write(self.inside("x", agent="runner"), agent="runner"), "not one the agent")
         self.refused(self.run_command("make test", agent="writer"), "not one the agent")
 
     def test_writes_and_run_are_judged_independently(self):
-        self.allowed(self.write(self.inside("x"), agent="writer"))
+        self.allowed(self.write(self.inside("x", agent="writer"), agent="writer"))
         self.allowed(self.run_command("make test", agent="runner"))
+
+    def test_each_agent_has_its_own_directory(self):
+        self.allowed(self.write(self.inside("x", agent="writer"), agent="writer"))
+        self.refused(self.write(self.inside("x"), agent="writer"), "not below")
+        self.refused(self.write(self.inside("x", agent="writer")), "not below")
+
+
+class Scratch(Guarded):
+    """The directory is keyed by the user and the agent only, and the gate creates and checks its two levels."""
+
+    def test_any_session_and_working_directory_name_the_same_directory(self):
+        worktree = os.path.join(self.real, ".claude", "worktrees", "wt")
+        odd = os.path.join(self.real, "caf\u00e9 has space")
+        for there in (worktree, odd, os.path.join(self.real, "src")):
+            os.makedirs(there)
+        for cwd in (self.real, worktree, odd, os.path.join(self.real, "src")):
+            for session in (SESSION, "another-session", "", "a/b", "x" * 200, "\u00e9"):
+                with self.subTest((cwd, session)):
+                    self.allowed(self.call(self.payload("Write", cwd=cwd, session=session, file_path=self.inside("x"))))
+                    self.allowed(self.call(self.payload("Bash", cwd=cwd, session=session,
+                                                        command="python3 " + self.inside("check.py"))))
+
+    def test_a_session_scratchpad_of_either_harness_form_is_refused(self):
+        uid = os.getuid()
+        for path in ("/private/tmp/claude-%d/-work-p/%s/scratchpad/x" % (uid, SESSION),
+                     "/private/tmp/claude-%d/s/298151965898/scratchpad/x" % uid,
+                     os.path.join(self.top, "claude-%d" % uid, "s", "1", "scratchpad", "x")):
+            with self.subTest(path):
+                self.refused(self.write(path), "not below the scratch directory")
+
+    def test_the_two_levels_are_created_owner_only_whatever_the_umask(self):
+        for umask in (0, 0o022, 0o077):
+            with self.subTest(oct(umask)):
+                old = os.umask(umask)
+                try:
+                    self.allowed(self.write(self.inside("x")))
+                finally:
+                    os.umask(old)
+                self.assertEqual(stat.S_IRWXU, self.mode(self.mine))
+                self.assertEqual(stat.S_IRWXU, self.mode(self.pad))
+                os.rmdir(self.pad)
+                os.rmdir(self.mine)
+
+    def test_nothing_is_created_for_an_agent_the_project_does_not_declare_as_confined(self):
+        self.refused(self.write(self.inside("x", agent="nobody"), agent="nobody"), "exactly one is needed")
+        self.refused(self.write(self.inside("x", agent="plain"), agent="plain"), "not a confined agent")
+        self.assertEqual([], os.listdir(self.top))
+
+    def test_nothing_is_created_for_a_refused_working_directory(self):
+        self.refused(self.call(self.payload("Write", cwd=self.outside, file_path=self.inside("x"))))
+        self.refused(self.call(self.payload("Write", cwd="relative", file_path=self.inside("x"))))
+        self.assertEqual([], os.listdir(self.top))
+
+    def test_a_level_with_any_group_or_other_bit(self):
+        for level in ("mine", "pad"):
+            for mode in (0o750, 0o705, 0o770, 0o707, 0o755, 0o710, 0o701):
+                with self.subTest((level, oct(mode))):
+                    self.mkpad()
+                    os.chmod(getattr(self, level), mode)
+                    self.refused(self.write(self.inside("x")), "group or other")
+                    self.refused(self.run_command("python3 " + self.inside("check.py")), "group or other")
+                    os.chmod(getattr(self, level), stat.S_IRWXU)
+
+    def test_a_level_owned_by_another_user(self):
+        self.mkpad()
+        real_lstat = os.lstat
+        for level in (self.mine, self.pad):
+            def fake(path, *args, **kwargs):
+                found = real_lstat(path, *args, **kwargs)
+                if os.fspath(path) != level:
+                    return found
+                fields = list(found[:10])
+                fields[4] = os.getuid() + 1
+                return os.stat_result(fields)
+
+            with self.subTest(level):
+                with unittest.mock.patch.object(agent_gate.os, "lstat", side_effect=fake):
+                    self.refused(self.write(self.inside("x")), "owned by another user")
+
+    def test_a_level_that_is_a_file(self):
+        os.makedirs(self.mine)
+        os.chmod(self.mine, stat.S_IRWXU)
+        with open(self.pad, "w") as handle:
+            handle.write("x")
+        os.chmod(self.pad, stat.S_IRUSR | stat.S_IWUSR)
+        self.refused(self.write(self.inside("x")), "not a directory")
+
+    def test_a_parent_that_is_not_sticky(self):
+        os.chmod(self.top, stat.S_IRWXU)
+        self.refused(self.write(self.inside("x")), "sticky")
+        self.assertEqual([], os.listdir(self.top))
+
+    def test_a_parent_that_is_a_link(self):
+        moved = self.top + "-real"
+        os.rename(self.top, moved)
+        os.symlink(moved, self.top)
+        self.addCleanup(os.rename, moved, self.top)
+        self.addCleanup(os.remove, self.top)
+        self.refused(self.write(self.inside("x")), "symbolic link")
+        self.assertEqual([], os.listdir(moved))
+
+    def test_the_template_is_filled_from_the_uid_and_the_agent(self):
+        self.assertEqual(["a", "5", "x"], agent_gate.scratch_parts("/a/{uid}/{agent}", 5, "x"))
+        self.assertEqual(["tmp", "wb-agent-5", "a_b-c"],
+                         agent_gate.scratch_parts("/tmp/wb-agent-{uid}/{agent}", 5, "a_b-c"))
+
+    def test_an_agent_name_the_renderer_would_refuse_fills_nothing(self):
+        for agent in ("", "Checker", "a/b", "..", "-x", "a" * 65, "{uid}", "a b", "\u00e9"):
+            with self.subTest(repr(agent)):
+                with self.assertRaises(gate_hook.Refusal):
+                    agent_gate.scratch_parts("/a/{uid}/{agent}", 5, agent)
 
 
 class Commands(Guarded):
@@ -219,7 +350,7 @@ class Commands(Guarded):
 
     def test_nothing_is_run(self):
         marker = self.inside("ran")
-        os.makedirs(self.pad)
+        self.mkpad()
         with open(self.inside("check.py"), "w") as handle:
             handle.write("open(%r, 'w').close()\n" % marker)
         self.allowed(self.run_command(self.check()))
@@ -252,7 +383,8 @@ class Commands(Guarded):
     def test_an_argument_the_pattern_does_not_spell(self):
         for rest in (("--slow",), ("--fast", "--fast"), ("-c", "import os"), ("extra",), ("--fast=1",), ("-",)):
             with self.subTest(rest):
-                self.refused(self.run_command(self.check(*rest)), "matches none")
+                err = self.refused(self.run_command(self.check(*rest)), "matches none")
+                self.assertIn(self.pad, err, "the refusal names the directory")
         self.refused(self.run_command("make"), "matches none")
         self.refused(self.run_command("make test -j"), "matches none")
         self.refused(self.run_command("make -f evil test"), "matches none")
@@ -266,18 +398,18 @@ class Commands(Guarded):
                 self.refused(self.run_command(command))
 
     def test_the_placeholder_names_one_file_directly_in_the_scratch_directory(self):
-        os.makedirs(self.pad)
+        self.mkpad()
         other = os.path.join(self.outside, "check.py")
         for path in (other, "/tmp/check.py", "check.py", "./check.py", "{scratch}/check.py",
                      self.inside("other.py"), self.inside("sub/check.py"), self.inside("../check.py"),
                      self.inside("check.py/"), self.inside(".check.py"), self.inside("CHECK.PY"),
-                     os.path.join(os.path.dirname(self.pad), "PAD", "check.py"),
-                     os.path.join(os.path.dirname(self.pad), "other", "pad", "check.py"), self.pad + "2/check.py"):
+                     os.path.join(self.mine, "CHECKER", "check.py"), self.inside("check.py", agent="runner"),
+                     os.path.join(self.mine, "other", "checker", "check.py"), self.pad + "2/check.py"):
             with self.subTest(path):
                 self.refused(self.run_command("python3 " + path))
 
     def test_a_link_where_the_placeholder_names_a_file(self):
-        os.makedirs(self.pad)
+        self.mkpad()
         outside = os.path.join(self.outside, "check.py")
         with open(outside, "w") as handle:
             handle.write("print(1)\n")
@@ -287,7 +419,8 @@ class Commands(Guarded):
         self.allowed(self.run_command(self.check()))
 
     def test_a_link_in_the_scratch_directory_on_the_way(self):
-        os.makedirs(os.path.dirname(self.pad))
+        os.makedirs(self.mine)
+        os.chmod(self.mine, stat.S_IRWXU)
         os.symlink(self.outside, self.pad)
         self.refused(self.run_command(self.check()), "symbolic link")
 
@@ -321,17 +454,6 @@ class Input(Guarded):
             with self.subTest(("missing", key)):
                 self.refused(self.call(json.dumps({k: v for k, v in whole.items() if k != key})), "needs a string")
 
-    def test_a_session_id_that_cannot_name_a_directory(self):
-        for session in ("", "a/b", "..", ".", "a b", "a\nb", "x" * 65, "\u00e9", "a.b", "../x", "a\0"):
-            with self.subTest(repr(session)):
-                self.refused(self.call(self.payload("Write", session=session, file_path=self.inside("x"))),
-                             "session id")
-
-    def test_another_session_cannot_use_this_directory(self):
-        other = os.path.join(os.path.dirname(self.pad), "sess-2", "pad", "x")
-        self.refused(self.write(other), "not below")
-        self.refused(self.call(self.payload("Write", session="sess-2", file_path=self.inside("x"))), "not below")
-
     def test_a_working_directory_that_is_not_a_plain_absolute_path(self):
         for cwd in ("", "relative", ".", "..", self.real + "/..", self.real + "/./", self.real + "//", self.real + "\0"):
             with self.subTest(repr(cwd)):
@@ -340,40 +462,10 @@ class Input(Guarded):
     def test_a_working_directory_outside_any_project(self):
         self.refused(self.call(self.payload("Write", cwd=self.outside, file_path=self.inside("x"))))
 
-    def test_a_working_directory_with_a_character_the_scratch_name_cannot_hold(self):
-        odd = os.path.join(self.real, "caf\u00e9")
-        os.makedirs(odd)
-        self.refused(self.call(self.payload("Write", cwd=odd, file_path=self.inside("x"))),
-                     "scratch directory's name")
-
-    def test_every_other_character_of_the_working_directory_becomes_a_dash(self):
-        for name in ("has space", "under_score", "dot.ted", "plus+and=eq"):
-            with self.subTest(name):
-                there = os.path.join(self.real, name)
-                os.makedirs(there)
-                key = re.sub(r"[^A-Za-z0-9]", "-", there)
-                theirs = os.path.join(self.top, "s-%d" % os.getuid(), key, SESSION, "pad", "x")
-                self.allowed(self.call(self.payload("Write", cwd=there, file_path=theirs)))
-                self.refused(self.call(self.payload("Write", cwd=there, file_path=self.inside("x"))), "not below")
-
-    def test_a_working_directory_inside_the_project_names_another_scratch_directory(self):
-        sub = os.path.join(self.real, "src")
-        os.makedirs(sub)
-        self.refused(self.call(self.payload("Write", cwd=sub, file_path=self.inside("x"))), "not below")
-        key = re.sub(r"[^A-Za-z0-9]", "-", sub)
-        theirs = os.path.join(self.top, "s-%d" % os.getuid(), key, SESSION, "pad", "x")
-        self.allowed(self.call(self.payload("Write", cwd=sub, file_path=theirs)))
-
     def test_too_large_an_input(self):
         text = self.payload("Write", file_path=self.inside("x"), content="")
         big = text[:-3] + '"y": "' + "z" * gate_hook.MAX_TRANSPORT + '"}}'
         self.refused(self.call(big), "within")
-
-    def test_a_placeholder_in_the_working_directory_is_not_filled_in_again(self):
-        self.assertEqual(["a", "-p-q", "s"], agent_gate.scratch_parts("/a/{cwd_key}/{session_id}", "/p/q", "s"))
-        self.assertEqual(["a", "-p-q", "s", "{session_id}"],
-                         agent_gate.scratch_parts("/a/{cwd_key}/{session_id}/{session_id}", "/p/q", "s")[:3]
-                         + ["{session_id}"])
 
 
 class Forged(Guarded):
@@ -399,14 +491,11 @@ class Forged(Guarded):
 
     def test_a_project_inside_the_directory_the_agent_can_write_in_is_not_used(self):
         copy = self.forge()
-        key = re.sub(r"[^A-Za-z0-9]", "-", copy)
-        theirs = os.path.join(self.top, "s-%d" % os.getuid(), key, SESSION, "pad")
         self.refused(self.call(self.payload("Bash", cwd=copy, command="sh")), "inside the directory")
-        self.refused(self.call(self.payload("Write", cwd=copy, file_path=os.path.join(theirs, "x"))),
-                     "inside the directory")
+        self.refused(self.call(self.payload("Write", cwd=copy, file_path=self.inside("x"))), "inside the directory")
 
     def test_a_working_directory_below_it_is_not_used_even_when_the_root_is_found_elsewhere(self):
-        os.makedirs(self.pad)
+        self.mkpad()
         self.refused(self.call(self.payload("Write", cwd=self.pad, file_path=self.inside("x"))),
                      "inside the directory")
 
@@ -415,6 +504,25 @@ class Forged(Guarded):
         alias = os.path.join(self.outside, "alias")
         os.symlink(copy, alias)
         self.refused(self.call(self.payload("Bash", cwd=alias, command="sh")), "inside the directory")
+
+    def test_nothing_is_created_when_the_working_directory_is_kept_out(self):
+        copy = self.forge()
+        before = sorted(os.listdir(self.top))
+        self.refused(self.call(self.payload("Write", cwd=copy, file_path=self.inside("x"))), "inside the directory")
+        self.assertEqual(before, sorted(os.listdir(self.top)))
+        self.assertFalse(os.path.exists(self.mine))
+
+    def test_the_claude_template_keeps_out_every_project_below_the_temporary_folder(self):
+        template = "/private/tmp/wb-agent-{uid}/{agent}"
+        for path in ("/private/tmp/project", "/private/tmp", "/private/tmp/wb-agent-501/x", "/PRIVATE/TMP/p"):
+            with self.subTest(path):
+                with self.assertRaises(gate_hook.Refusal):
+                    agent_gate.keep_out(template, path)
+        if os.path.realpath("/tmp") == "/private/tmp":
+            with self.assertRaises(gate_hook.Refusal):
+                agent_gate.keep_out(template, "/tmp/project")
+        agent_gate.keep_out(template, self.real)
+        agent_gate.keep_out(template, "/private/tmpx/project")
 
 
 class Lookup(Guarded):
@@ -440,7 +548,7 @@ class Lookup(Guarded):
 
     def test_the_shape_of_the_input_is_checked_before_the_project_is_looked_up(self):
         with unittest.mock.patch.object(agent_gate, "declared") as looked:
-            for cwd, session in (("relative", SESSION), (self.real + "/..", SESSION), (self.real, "a/b"), ("", SESSION)):
+            for cwd, session in (("relative", SESSION), (self.real + "/..", SESSION), (self.real, 7), ("", SESSION)):
                 with self.subTest((cwd, session)):
                     self.refused(self.call(self.payload("Write", cwd=cwd, session=session,
                                                         file_path=self.inside("x"))))
@@ -529,7 +637,7 @@ class Ending(Guarded):
 
     def test_the_harness_facts_carry_the_layout_entry(self):
         facts = harnesses.known(self.gdist)[NAME]["agent_gate"]
-        self.assertEqual((("Edit", "Write"), ("Bash",), self.top + "/s-{uid}/{cwd_key}/{session_id}/pad"), facts)
+        self.assertEqual((("Edit", "Write"), ("Bash",), self.top + TEMPLATE), facts)
         self.assertEqual((), harnesses.known(self.dist)[NAME]["agent_gate"])
 
 

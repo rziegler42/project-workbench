@@ -575,7 +575,7 @@ class AgentAndSettingsTables(unittest.TestCase):
 
 
 HOOK = {"key": "hooks", "event": "PreToolUse", "timeout": 20, "block_code": 2}
-SCRATCH = "/private/tmp/fixture-{uid}/{cwd_key}/{session_id}/scratchpad"
+SCRATCH = "/private/tmp/fixture-{uid}/{agent}"
 
 
 def confining(hook=HOOK, scratch=SCRATCH):
@@ -634,18 +634,20 @@ class ConfinementEntries(unittest.TestCase):
             self.bad(edit(["kinds", "agent", "tools"], table, confining()), "edit and shell")
 
     def test_the_scratch_template(self):
-        for scratch in ("", "relative/{session_id}", "/tmp/x", "/{session_id}", 3, [],
-                        "/tmp/{session_id}/", "/tmp//{session_id}", "/tmp/../{session_id}",
-                        "/tmp/./{session_id}", "/tmp/{session}", "/tmp/{uid}/{session_id}{x}",
-                        "/tmp/{session_id}/a b", "/tmp/{session_id}/a*", "/tmp/{session_id}/é",
-                        "/tmp/{session_id}\n", "/tmp/{session_id}/" + "a" * 200, "~/x/{session_id}",
-                        "/tmp/{SESSION_ID}", "/tmp/{session_id}/{session_id}",
-                        "/tmp/{cwd_key}/a", "/{uid}/{session_id}"):
+        for scratch in ("", "relative/{uid}/{agent}", "/tmp/x", "/{uid}/{agent}", "/{agent}-{uid}", 3, [],
+                        "/tmp/{uid}/{agent}/", "/tmp//{uid}/{agent}", "/tmp/../{uid}/{agent}",
+                        "/tmp/./{uid}/{agent}", "/tmp/{uid}/{agentx}", "/tmp/{uid}/{agent}{x}",
+                        "/tmp/{uid}/{agent}/a b", "/tmp/{uid}/{agent}/a*", "/tmp/{uid}/{agent}/é",
+                        "/tmp/{uid}/{agent}\n", "/tmp/{uid}/{agent}/" + "a" * 200, "~/x/{uid}/{agent}",
+                        "/tmp/{UID}/{agent}", "/tmp/{uid}/{agent}/{agent}", "/tmp/{uid}/{uid}/{agent}",
+                        "/tmp/{agent}", "/tmp/{uid}", "/tmp/s-{uid}",
+                        "/tmp/{uid}/{session_id}/{agent}", "/tmp/{cwd_key}/{uid}/{agent}",
+                        "/private/tmp/claude-{uid}/{cwd_key}/{session_id}/scratchpad"):
             self.bad(confining(scratch=scratch), "layout.kinds.agent.scratch")
 
     def test_the_scratch_template_forms_that_are_accepted(self):
-        for scratch in ("/var/tmp/s-{session_id}", "/private/tmp/{uid}/{session_id}/scratchpad",
-                        "/tmp/fixture-{uid}/{cwd_key}/{session_id}"):
+        for scratch in ("/var/tmp/s-{uid}/{agent}", "/private/tmp/wb-agent-{uid}/{agent}",
+                        "/tmp/fixture-{uid}/{agent}/pad", "/tmp/{uid}-{agent}"):
             self.assertEqual(layout.problems(confining(scratch=scratch)), [], scratch)
 
     def test_the_limits_are_never_a_harness_field(self):

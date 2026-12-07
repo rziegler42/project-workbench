@@ -353,3 +353,48 @@ and item 1's example root, of `2026-10-24-declared-agent-confinement`. The earli
     the approved plan.
   - The plan's "one directory" wording, where the gate creates up to two levels, was left in the plan, since changing it
     needs a new approval. It goes on the owner's todo list, and increment C writes the correct count in the files it edits.
+
+**Increment C (gate), 2026-12-07.** The gate fills `/private/tmp/wb-agent-{uid}/{agent}` from the process's uid and its
+agent argument. After `declared()` succeeds, it makes the two levels below `/private/tmp` owner-only where missing. It
+refuses a non-sticky parent, and a level that is a link, not a directory, owned by another user or open to any group or
+other permission. A refusal of a path or command names the directory. The layout grammar takes `{uid}` and `{agent}` once
+each, with a literal first segment, and the Claude layout declares the new template.
+- **How it was built:** the tests were written first in a clean copy of the tree in the scratchpad and seen to fail for
+  the right reasons (the old grammar refused the new template; `scratch_parts` had the old signature). The code was then
+  written there, and the nine files went into the repository in one pass. That was needed because the grammar and the
+  Claude template must change together: a layout the hooks cannot validate would close every tool in a way a release
+  cannot clear. The hooks read layouts only from this tree's packages (`harnesses.known`), not from a project's installed
+  copy, which was checked before the pass. The owner then released the approvals in a terminal.
+- **Verification run, in the repository:**
+  - `python3 -B -c "import workbench.cli"`: OK.
+  - `python3 -B -m unittest discover -s tests -p '<file>'` for `test_layout.py`, `test_agent_gate.py` (68 tests, after
+    the review's two added), `test_agent_render.py` and `test_harnessplan.py`: all OK.
+  - The module suites with the `-B ... -t` form for `packages/workbench/claude/tests` and
+    `packages/workbench/security-review/tests`: OK. The claude suite ran with no skips after the release; before it, 12
+    waited on the stale approvals.
+  - `python3 -m workbench verify packages/workbench --select claude security-review`: both modules listed, and the new
+    approval records match their tree hashes.
+  - `python3 -m workbench check`: no problems.
+  - No wider run: every caller of `scratch_parts` and every holder of the old template was found by search and is covered.
+- **Deviations from the plan's affected areas:**
+  - `workbench/harnessplan.py`: one line. `_HARNESS_NAME` is now `layout.NAME_PATTERN`, so the renderer and the gate share
+    one name pattern, and D can share `layout.fill_scratch` without an import cycle. The fill function and the pattern
+    live in `layout.py`, not `agent_gate.py`, for that reason.
+  - `workbench/cli.py`: the usage line no longer calls `agent-gate` read-only, and its argument check uses the shared
+    pattern (review F1, F2).
+  - `workbench/shipped_approvals/packages/`: the three records the owner's release wrote, one for the package and one for
+    each changed module.
+  - The release reported 12 older records that are not part of it. They are tracked and left in place for the owner,
+    since removing them is a deletion that needs the owner's approval.
+- **Changed from the plan's wording:** the session id is no longer checked for its characters, only that it is a string,
+  because it is not used. The docstring and `docs/development.md` say up to two levels, where the plan says one directory.
+- **Review:** round 1 of 3 by the `reviewer` agent: no blocking findings.
+  - Applied: F1 and F2 (above); F5, two tests that `keep_out` refuses every project below `/private/tmp` with the real
+    Claude template, `/tmp` through its real path included, and that nothing is made when it does.
+  - Recorded: F3, the `harnessplan.py` deviation above.
+  - F4: the unrelated modified files under `.workbench/` stay out of the commit.
+  - F6, not changed: a level the user owns with no owner permission (mode `000`) passes the check. The harness's write
+    then fails, so it fails closed. macOS ACLs are not read; no exposure could be named.
+- **Left over:** the gate and gate-command argument checks in `cli.py` still hold their own copies of the name pattern,
+  with the same text. That is on the owner's todo list.
+- **Security review:** recommended to the owner after D, when the reviewer agent can test the gate itself. Not decided.

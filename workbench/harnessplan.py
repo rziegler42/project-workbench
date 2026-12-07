@@ -430,7 +430,7 @@ def _path_pattern(prefix, pattern, home):
     return pattern
 
 
-_HARNESS_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}\Z")
+_HARNESS_NAME = layout.NAME_PATTERN
 # The file git reads the clone's own ignore lines from, which the edit gate's hook is protected along with.
 GIT_EXCLUDE = ".git/info/exclude"
 

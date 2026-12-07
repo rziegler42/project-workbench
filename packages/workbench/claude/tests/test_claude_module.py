@@ -24,7 +24,7 @@ EXPECTED_LAYOUT = {
                   "tools": {"read": ["Read"], "search": ["Grep", "Glob"],
                             "edit": ["Edit", "Write"], "shell": ["Bash"]},
                   "hook": {"key": "hooks", "event": "PreToolUse", "timeout": 20, "block_code": 2},
-                  "scratch": "/private/tmp/claude-{uid}/{cwd_key}/{session_id}/scratchpad"},
+                  "scratch": "/private/tmp/wb-agent-{uid}/{agent}"},
         "command": {"path": ".claude/commands/{name}.md",
                     "fields": {"name": "name", "description": "description",
                                "args": "argument-hint"}},
@@ -157,13 +157,14 @@ class Declaration(unittest.TestCase):
         self.assertGreater(gate["timeout"], 10)
         self.assertEqual(declaration()["layout"]["local_settings"]["shared"], ".claude/settings.json")
 
-    def test_the_agent_hook_and_scratch_are_what_the_trial_observed(self):
-        """Recorded from the live trial of 2026-10-24 (Claude Code 2.1.310): an agent's frontmatter holds
-        `hooks`, exit 2 blocks, and the session's scratch directory is under `/private/tmp/claude-<uid>`."""
+    def test_the_agent_hook_is_what_the_trial_observed_and_the_scratch_is_the_workbench_s(self):
+        """The hook was recorded from the live trial of 2026-10-24 (Claude Code 2.1.310): an agent's frontmatter holds
+        `hooks`, and exit 2 blocks. The scratch directory is the one the workbench names, keyed by the user and the
+        agent, not the harness's session scratchpad (decision `2026-12-07-workbench-names-the-agent-scratch-directory`)."""
         agent = declaration()["layout"]["kinds"]["agent"]
         self.assertEqual(agent["hook"], {"key": "hooks", "event": "PreToolUse", "timeout": 20,
                                          "block_code": 2})
-        self.assertEqual(agent["scratch"], "/private/tmp/claude-{uid}/{cwd_key}/{session_id}/scratchpad")
+        self.assertEqual(agent["scratch"], "/private/tmp/wb-agent-{uid}/{agent}")
         self.assertEqual(agent["hook"]["block_code"], declaration()["layout"]["hooks"]["block_code"])
         self.assertEqual(sorted(agent["tools"]["edit"] + agent["tools"]["shell"]), ["Bash", "Edit", "Write"])
 

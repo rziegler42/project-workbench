@@ -12,30 +12,34 @@ rendered agent file, which the agent's own file tools could edit. The layout of 
 write or run and the template of the scratch directory. In order, for every call:
 
 1. The input is one JSON object of at most ``gate_hook.MAX_TRANSPORT`` bytes with a string ``cwd``, a string
-   ``session_id``, a string ``tool_name`` and an object ``tool_input``.
-2. The agent is declared by exactly one installed module, and declares ``writes`` or ``run``.
-3. The scratch directory is filled from the layout's template, the user id, ``cwd`` and ``session_id``; a part that
-   cannot be filled is a refusal. A working directory or project root at or below the template's literal leading
-   part (the part before its first placeholder) is a refusal, since the agent can build a project there.
-4. The tool is one the layout gives ``edit`` and the agent holds by ``writes``, or one it gives ``shell`` and the agent
+   ``session_id``, a string ``tool_name`` and an object ``tool_input``. The session id is not used.
+2. The scratch directory is filled from the layout's template, the user id and the agent name, and from nothing the
+   harness chooses at run time (decision ``2026-12-07-workbench-names-the-agent-scratch-directory``). ``cwd`` must be a
+   plain absolute path. A working directory or project root at or below the template's literal leading part (the part
+   before its first placeholder) is a refusal, since the agent can build a project there.
+3. The agent is declared by exactly one installed module, and declares ``writes`` or ``run``.
+4. Only then, the levels the template adds below its literal part are made owner-only where they are missing, and
+   checked: the literal part must be a real directory with the sticky bit, and each added level a real directory owned by
+   the user that grants no group or other permission. A link at any of them is a refusal.
+5. The tool is one the layout gives ``edit`` and the agent holds by ``writes``, or one it gives ``shell`` and the agent
    holds by ``run``; any other tool is a refusal.
-5. An edit's ``file_path`` is a plain absolute path, spelled as the scratch directory is spelled, strictly below it,
+6. An edit's ``file_path`` is a plain absolute path, spelled as the scratch directory is spelled, strictly below it,
    with no link in any part that exists. A part that does not exist yet is placed against the scratch directory and is
    not counted as outside it.
-6. A command is a string of at most ``MAX_COMMAND`` characters from a closed safe set, split on single spaces, and
+7. A command is a string of at most ``MAX_COMMAND`` characters from a closed safe set, split on single spaces, and
    equal token for token to one pinned pattern. A ``{scratch}/<name>`` token must be the scratch directory's own path
-   to ``<name>`` by the rules of step 5. Nothing is run, expanded or parsed by a shell here.
+   to ``<name>`` by the rules of step 6. Nothing is run, expanded or parsed by a shell here.
 
-Nothing is written in the project or the store.
+A refusal of a path or a command names the scratch directory. Nothing is written in the project or the store; the only
+writes are the levels of step 4, at most two for the Claude layout's template.
 """
 
 import errno
 import hashlib
 import os
-import re
 import stat
 
-from . import approvalcmd, gate_hook, harnesses, manifest, neutral
+from . import approvalcmd, gate_hook, harnesses, layout, manifest, neutral
 from .gate_hook import Refusal
 from .wbkit import display, project, safefs
 
@@ -43,13 +47,11 @@ MAX_COMMAND = 1000
 MAX_TARGET = gate_hook.MAX_TARGET
 USAGE = "usage: wb agent-gate <harness> <agent>\n"
 
-_SESSION = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
-_NOT_ALNUM = re.compile(r"[^A-Za-z0-9]")
 BASH_FIELDS = ("command", "description", "timeout", "run_in_background")
-_PLACEHOLDER = re.compile(r"\{(uid|cwd_key|session_id)\}")
 SAFE_COMMAND = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._/-:=+@% ")
 AGENT_DIR = ".workbench/%s/%s/harness/neutral/agents/%s.md"
 EDIT_FIELD = "file_path"
+OWNER_ONLY = stat.S_IRWXU
 
 
 # --- the declared agent -----------------------------------------------------------------------
@@ -94,32 +96,69 @@ def declared(cwd, agent):
 # --- the scratch directory and the paths below it ----------------------------------------------
 
 
-def scratch_parts(template, cwd, session):
-    """The components of the scratch directory the layout's `template` names for this session, or ``Refusal``."""
-    if not _SESSION.match(session):
-        raise Refusal("the session id is not plain letters, digits, '_' and '-'")
-    gate_hook.check_cwd(cwd)
-    if not cwd.isascii():
-        raise Refusal("the working directory has a character the scratch directory's name cannot be derived from")
-    key = _NOT_ALNUM.sub("-", cwd)
-    values = {"uid": str(os.getuid()), "cwd_key": key, "session_id": session}
-    filled = _PLACEHOLDER.sub(lambda match: values[match.group(1)], template)
-    return [piece for piece in filled.split("/") if piece]
+def scratch_parts(template, uid, agent):
+    """The components of the scratch directory the layout's `template` names for the user `uid` and the agent `agent`,
+    or ``Refusal``. It reads and writes nothing."""
+    try:
+        return layout.fill_scratch(template, uid, agent)
+    except ValueError as exc:
+        raise Refusal(str(exc))
+
+
+def _shown(scratch):
+    return display.ascii_text("/" + "/".join(scratch))[:200]
 
 
 def keep_out(template, path):
     """Refuse a `path` (a project root or working directory) at or below the literal leading part of the scratch
     `template`, the part before its first placeholder. The confined agent can write there, so a project it builds
     there, with a manifest and agent file of its own making, would otherwise be taken for the installed one."""
-    literal = []
-    for part in template.split("/")[1:]:
-        if "{" in part:
-            break
-        literal.append(part)
+    literal = layout.scratch_literal(template)
     shown = [piece for piece in path.split("/") if piece]
     for spelling in (shown, [piece for piece in os.path.realpath(path).split("/") if piece]):
         if [gate_hook.fold(p) for p in spelling[:len(literal)]] == [gate_hook.fold(p) for p in literal]:
             raise Refusal("the project lies inside the directory the confined agent can write in")
+
+
+def _level(path):
+    """``os.lstat`` of `path`, or ``Refusal``; a link is a refusal."""
+    try:
+        found = os.lstat(path)
+    except OSError as exc:
+        raise Refusal("a level of the scratch directory cannot be examined: %s (%s)"
+                      % (display.ascii_text(path)[:200], exc.strerror or "unknown error"))
+    if stat.S_ISLNK(found.st_mode):
+        raise Refusal("a level of the scratch directory is a symbolic link: %s" % display.ascii_text(path)[:200])
+    if not stat.S_ISDIR(found.st_mode):
+        raise Refusal("a level of the scratch directory is not a directory: %s" % display.ascii_text(path)[:200])
+    return found
+
+
+def prepare(template, scratch):
+    """Make the levels of the scratch directory `scratch` (its components) that `template` adds below its literal
+    part, owner-only, where they are missing, and check every level; return when all hold, else ``Refusal``. The
+    literal part is shared, as ``/private/tmp`` is, so it must have the sticky bit: no other user can then rename or
+    remove a level the user owns. Each added level must be owned by the user and grant no group or other permission,
+    so a level another user made first, or one widened since, is refused and never used."""
+    literal = len(layout.scratch_literal(template))
+    here = "/" + "/".join(scratch[:literal])
+    if not _level(here).st_mode & stat.S_ISVTX:
+        raise Refusal("the folder that holds the scratch directory is not sticky: %s" % display.ascii_text(here)[:200])
+    for part in scratch[literal:]:
+        here += "/" + part
+        try:
+            os.mkdir(here, OWNER_ONLY)
+        except FileExistsError:
+            pass
+        except OSError as exc:
+            raise Refusal("a level of the scratch directory cannot be made: %s (%s)"
+                          % (display.ascii_text(here)[:200], exc.strerror or "unknown error"))
+        found = _level(here)
+        if found.st_uid != os.getuid():
+            raise Refusal("a level of the scratch directory is owned by another user: %s" % display.ascii_text(here)[:200])
+        if stat.S_IMODE(found.st_mode) & (stat.S_IRWXG | stat.S_IRWXO):
+            raise Refusal("a level of the scratch directory grants a group or other permission: %s"
+                          % display.ascii_text(here)[:200])
 
 
 def _examined(parts):
@@ -156,7 +195,7 @@ def place(path, scratch):
     elif len(parts) >= n and [gate_hook.fold(part) for part in parts[:n]] == [gate_hook.fold(part) for part in scratch]:
         raise Refusal("the path spells the scratch directory in another way")
     else:
-        raise Refusal("the path is not below the scratch directory")
+        raise Refusal("the path is not below the scratch directory %s" % _shown(scratch))
     _examined(parts)
 
 
@@ -195,7 +234,8 @@ def command_allowed(command, patterns, scratch):
     if "" in tokens:
         raise Refusal("the command has an empty token")
     if not any(_matches(tokens, pattern, scratch) for pattern in patterns):
-        raise Refusal("the command matches none of the agent's pinned commands")
+        raise Refusal("the command matches none of the agent's pinned commands (its scratch directory is %s)"
+                      % _shown(scratch))
 
 
 # --- the decision ------------------------------------------------------------------------------
@@ -211,10 +251,12 @@ def decide(facts, agent, document):
         raise Refusal("the hook input needs a string cwd, a string session_id, a string tool_name and an object "
                       "tool_input")
     edits, shells, template = facts
-    scratch = scratch_parts(template, cwd, session)
+    scratch = scratch_parts(template, os.getuid(), agent)
+    gate_hook.check_cwd(cwd)
     keep_out(template, cwd)
     root, item = declared(cwd, agent)
     keep_out(template, root)
+    prepare(template, scratch)
     if tool in edits and item.writes:
         place(given.get(EDIT_FIELD), scratch)
     elif tool in shells and item.run:
@@ -227,12 +269,12 @@ def decide(facts, agent, document):
                                                                      display.ascii_text(agent)[:64]))
 
 
-def run(stdin, err, prepare, agent, *, deadline=gate_hook.DEADLINE):
-    """Decide the call on `stdin`. `prepare` returns the harness's ``agent_gate`` entry, or raises ``Refusal``. The
-    exit code is ``gate_hook.guard``'s."""
+def run(stdin, err, prepare_facts, agent, *, deadline=gate_hook.DEADLINE):
+    """Decide the call on `stdin`. `prepare_facts` returns the harness's ``agent_gate`` entry, or raises ``Refusal``.
+    The exit code is ``gate_hook.guard``'s."""
 
     def body(limit):
-        facts = prepare()
+        facts = prepare_facts()
         document, _ = gate_hook.document(stdin)
         decide(facts, agent, document)
 

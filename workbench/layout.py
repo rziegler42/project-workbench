@@ -18,7 +18,8 @@ Keys, all optional (an absent key means ``none`` or empty):
     neutral tool to a list of the harness tool names that grant it. A neutral field or tool the
     layout does not map cannot be expressed by this harness, and the translation fails closed.
     An agent may also carry ``hook`` and ``scratch``, together, which describe a per-agent hook and the
-    session's scratch directory (``_confinement``). An agent that declares ``writes`` or ``run`` is
+    template of the confined agent's scratch directory, keyed by the user and the agent (``_confinement``;
+    decision ``2026-12-07-workbench-names-the-agent-scratch-directory``). An agent that declares ``writes`` or ``run`` is
     installed only where both are present.
 ``local_settings``
     ``"none"``, or ``{"path", "format": "json", "actions", "rules", "absolute"}``: the per-clone
@@ -95,8 +96,36 @@ RULE_NAMES = {"shell": ("Bash",), "read": ("Read",), "write": ("Edit",), "web": 
 SETTINGS_KEYS = ("permissions",)
 AGENT_TOOLS_FIELD = "tools"
 MAX_SCRATCH_CHARS = 200
-SCRATCH_PLACEHOLDERS = ("uid", "cwd_key", "session_id")
-_SCRATCH_PART = re.compile(r"(?:[A-Za-z0-9._-]|\{(?:uid|cwd_key|session_id)\})+\Z")
+SCRATCH_PLACEHOLDERS = ("uid", "agent")
+_SCRATCH_PART = re.compile(r"(?:[A-Za-z0-9._-]|\{(?:uid|agent)\})+\Z")
+_SCRATCH_PLACEHOLDER = re.compile(r"\{(uid|agent)\}")
+# The name of a harness, and of a skill, agent or command rendered for one: the renderer and the agent gate both hold
+# a name to it, so the scratch directory a name fills is one the renderer would write for.
+NAME_PATTERN = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}\Z")
+
+
+def fill_scratch(template, uid, agent):
+    """The components of the scratch directory a valid layout `template` names for the user id `uid` and the agent
+    `agent`. ``ValueError`` for a uid that is not a whole number or an agent name outside ``NAME_PATTERN``. A
+    placeholder spelled inside a filled value is never filled again."""
+    if isinstance(uid, bool) or not isinstance(uid, int) or uid < 0:
+        raise ValueError("the user id is not a whole number")
+    if not isinstance(agent, str) or not NAME_PATTERN.match(agent):
+        raise ValueError("the agent name is not one the renderer writes")
+    values = {"uid": str(uid), "agent": agent}
+    filled = _SCRATCH_PLACEHOLDER.sub(lambda match: values[match.group(1)], template)
+    return [piece for piece in filled.split("/") if piece]
+
+
+def scratch_literal(template):
+    """The leading components of `template` before its first placeholder: the folder the scratch directory's own
+    levels are made in."""
+    literal = []
+    for part in template.split("/")[1:]:
+        if "{" in part:
+            break
+        literal.append(part)
+    return literal
 # The harness tool names that may grant each neutral tool, so a "read" agent cannot be given Bash.
 TOOL_NAMES = {"read": ("Read",), "search": ("Grep", "Glob"),
               "edit": ("Edit", "Write", "NotebookEdit", "MultiEdit"), "shell": ("Bash",),
@@ -341,8 +370,9 @@ def _confinement(entry, where, out):
 
 
 def _scratch(template, where, out):
-    """An absolute path whose first segment is literal, with ``{session_id}`` once and ``{uid}`` and
-    ``{cwd_key}`` at most once; every other character is a letter, digit, ``.``, ``_`` or ``-``."""
+    """An absolute path whose first segment is literal, with ``{uid}`` and ``{agent}`` each exactly once and no
+    other placeholder; every other character is a letter, digit, ``.``, ``_`` or ``-``. The directory is keyed
+    by the user and the agent only, never by anything the harness chooses at run time."""
     if not isinstance(template, str) or not template.startswith("/") or len(template) > MAX_SCRATCH_CHARS:
         out.add(where, "must be an absolute path of at most %d characters" % MAX_SCRATCH_CHARS)
         return
@@ -350,13 +380,11 @@ def _scratch(template, where, out):
     if len(parts) < 2 or any(part in ("", ".", "..") or not _SCRATCH_PART.match(part) for part in parts) \
             or "{" in parts[0]:
         out.add(where, "must be at least two plain segments (letters, digits, . _ - and the placeholders "
-                       "{uid}, {cwd_key}, {session_id}), the first of them literal")
+                       "{uid} and {agent}), the first of them literal")
         return
     for name in SCRATCH_PLACEHOLDERS:
-        count = template.count("{%s}" % name)
-        if count > 1 or (name == "session_id" and count != 1):
-            out.add(where, "{%s} must appear %s" % (name, "exactly once" if name == "session_id"
-                                                    else "at most once"))
+        if template.count("{%s}" % name) != 1:
+            out.add(where, "{%s} must appear exactly once" % name)
 
 
 def _kind_path(kind, path, where, out):

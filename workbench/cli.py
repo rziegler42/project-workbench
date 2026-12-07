@@ -15,6 +15,7 @@ from . import (acknowledge, agent_gate, approvalcmd, approve, attach, check, com
                gate_hook, gatelog, harnesses, install, launch, levelrun, levels, pins, planapprovals, preview, recover,
                rendering, rerender, settings, settingscmd, sources, store, target, upgrade, verify)
 from . import commands as module_commands
+from .layout import NAME_PATTERN
 from .wbkit import digest as kitdigest, display, safefs
 
 PROG = "python3 -m workbench"
@@ -65,7 +66,7 @@ USAGE = ("usage: python3 -m workbench verify [<package> | --dir <path>] "
          "       python3 -m workbench delegate-approve-plan <plan>\n"
          "       python3 -m workbench settings   (read-only)\n"
          "       python3 -m workbench gate <harness>   (read-only; the harness's hook runs it)\n"
-         "       python3 -m workbench agent-gate <harness> <agent>   (read-only; a confined agent's hook runs it)\n"
+         "       python3 -m workbench agent-gate <harness> <agent>   (a confined agent's hook runs it; it makes only the agent's scratch directory)\n"
          "       python3 -m workbench gate-command <harness>   (read-only; the harness's Bash hook runs it)\n"
          "The package goes before --select, or use --dir. Options are not abbreviated.\n")
 
@@ -811,8 +812,7 @@ def _agent_gate(tokens, err, distribution, stdin):
     """``agent-gate <harness> <agent>``: a confined agent's hook command. Exit 0 allows, 2 refuses with one line on
     standard error and nothing else, and a usage error is 2 as well, as for ``gate``. It opens no store: the limits
     come from the installed module and the layout of the harness."""
-    name = r"[a-z0-9][a-z0-9_-]{0,63}"
-    if len(tokens) != 2 or not all(re.fullmatch(name, token) for token in tokens):
+    if len(tokens) != 2 or not all(isinstance(token, str) and NAME_PATTERN.match(token) for token in tokens):
         err.write(agent_gate.USAGE)
         return 2
     return agent_gate.run(stdin if stdin is not None else sys.stdin, err,

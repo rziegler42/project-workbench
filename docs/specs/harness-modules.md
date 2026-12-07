@@ -77,8 +77,8 @@ writes: scratch
 run: python3 {scratch}/check.py, python3 {scratch}/check.py --fast
 ```
 
-- `writes` lists the named roots the agent may write under. Only `scratch` is defined: the session's scratch directory,
-  whole, with no sub-pattern. An agent with `writes` may write nowhere else.
+- `writes` lists the named roots the agent may write under. Only `scratch` is defined: the agent's scratch directory, which
+  the workbench names for the user and the agent ("The agent gate"), whole, with no sub-pattern. An agent with `writes` may write nowhere else.
 - `run` lists pinned command patterns, at most 4, each at most 200 characters; the whole line is at most 600. A pattern is
   space-separated tokens. A token is a literal, or `{scratch}/<name>` where `<name>` is one plain file name (letters, digits,
   `.`, `-`, `_`; not starting with `.` or `-`). No pattern holds a comma, a quote, `;`, `&`, `|`, `$`, a backtick, a
@@ -176,12 +176,17 @@ Claude Code 2.1.305 (see "Evidence" below):
 | local permissions and hooks | `.claude/settings.local.json`, which Claude merges over the committed settings and which holds `permissions` and `hooks` |
 
 - For a confined agent ("The agent gate"), the `agent` kind also carries `hook` and `scratch` entries: the key in the
-  agent's front matter that holds hooks, the event, the timeout, the block code, and the template of the session's scratch
-  directory. The Claude module declares `hooks` (`PreToolUse`, timeout 20, block code 2), the matcher `Bash|Edit|Write` taken
-  from the tool names its layout gives `shell` and `edit`, and the scratch template
-  `/private/tmp/claude-{uid}/{cwd_key}/{session_id}/scratchpad`, where `{cwd_key}` is the working directory with every `/` and
-  `.` replaced by `-`. The template is observed in one version on one machine ("Hooks in an agent's frontmatter") and is
-  checked by the guard against the hook input; where a part is missing the guard refuses.
+  agent's front matter that holds hooks, the event, the timeout, the block code, and the template of the confined agent's
+  scratch directory. The Claude module declares `hooks` (`PreToolUse`, timeout 20, block code 2), the matcher `Bash|Edit|Write`
+  taken from the tool names its layout gives `shell` and `edit`, and the scratch template `/private/tmp/wb-agent-{uid}/{agent}`.
+- The template names a directory the workbench owns, keyed by the user and the agent only, and not the harness's own session
+  scratchpad (decision `2026-12-07-workbench-names-the-agent-scratch-directory`). Its grammar is an absolute path with a literal
+  first segment and `{uid}` and `{agent}` each exactly once. The harness's scratchpad could not be named from a hook call:
+  in a git worktree Claude Code keeps it under the main project's folder name while the hook's working directory is the
+  worktree; sessions also get `/private/tmp/claude-{uid}/s/<numeric id>/scratchpad`, which no working directory or session id
+  gives; and for a subagent the path the main session handed over and the one derived from the agent's own calls differed.
+  The gate makes the levels the template adds below `/private/tmp` (`wb-agent-<uid>` and `<agent>`) owner-only where they
+  are missing, and checks them on every call ("The agent gate").
 - A hook that re-injects text after a compaction (a `SessionStart` hook with the `compact` matcher) ships only as
   a `harness/claude/` override. None is built.
 - Excluded from git by `.git/info/exclude`: the root file and everything under
@@ -589,15 +594,25 @@ before they are put in the command. `|| exit 2` has the same reason as for the e
 **What the guard reads.** `wb agent-gate` is a command that is safe for the agent to run, like `gate`. It reads the declared
 limits from the installed module's verified neutral item for `<agent>`, found through the same lookup the edit gate uses for its
 process module, and never from the rendered agent file, which the agent's own tools could edit. An agent name that no installed
-module declares as confined is refused. It reads the layout's scratch template and fills it from the hook input (`session_id`,
-`cwd`) and the process (the user id).
+module declares as confined is refused. It reads the layout's scratch template and fills it from the process's user id and the
+agent name it is invoked with, which the rendered hook fixes. Nothing the harness chooses at run time, neither `session_id` nor
+`cwd`, decides the directory, so the agent and the gate name the same one in a main checkout, a worktree and every session.
 
 **Input and deadline.** The hook input is JSON on standard input, read up to a fixed size; an input that is too large, not an
-object, or missing `tool_name`, `tool_input` or `session_id` is refused. The guard stops itself after 10 seconds and refuses; the
-harness timeout is set above that, because a timed-out command hook does not block.
+object, or missing `tool_name`, `tool_input`, `cwd` or `session_id` is refused. The session id is not used. The guard stops
+itself after 10 seconds and refuses; the harness timeout is set above that, because a timed-out command hook does not block.
+
+**The scratch directory.** Only after the agent is found declared as confined does the guard make each level the template adds
+below its literal part (for the Claude layout, `wb-agent-<uid>` and `<agent>` below `/private/tmp`) with owner-only permissions,
+where it is missing. It then checks every level. The literal part must be a real directory, not a link, with the sticky bit, so no
+other user can rename or remove a level the user owns there. Each added level must be a real directory, not a link, owned by the
+user, and grant no group or other permission. Any other finding is a refusal: a level another user made first, a link, or a
+level widened since it was made. Those levels are the only thing the guard writes. A refusal of a path or a command names the
+scratch directory.
 
 **Order of checks, for every call.** The first refusal ends it; the guard allows only after every check passes, and exits with the
-block code on anything else, including any error it did not foresee.
+block code on anything else, including any error it did not foresee. The input's shape, the working directory (a plain absolute
+path, not inside the literal part of the template), the agent's declaration and the scratch directory above come first; then:
 1. The tool name is one the layout gives `edit` or `shell`, and the agent holds that capability by its `writes` or `run`. Any
    other tool name is refused.
 2. For an edit tool, the path in `tool_input.file_path` must be a non-empty absolute string without a control character. It is
@@ -643,8 +658,9 @@ it does any generated file. Attach prints a note for each confined agent it rend
 - **A script the agent writes and then runs is not confined.** A pinned command such as `python3 {scratch}/check.py` runs a file
   the agent wrote into scratch, and that file can do whatever the user can do. The guard decides which command starts; it
   cannot decide what the started program does. A module that ships a confined agent accepts this and states it at approval. The
-  scratch directory is per session and not per agent, so a script written by one confined agent can be started by another
-  agent's, or the main session's, pinned command. A pinned command that changes the working directory (`cd`) is also unsafe: the
+  scratch directory is per user and per agent, not per session or project. Every run of an agent, in every project, shares it,
+  and it keeps what earlier runs left: a leftover script runs if a pinned command names it before the agent writes it again. A
+  pinned command that changes the working directory (`cd`) is also unsafe: the
   guard refuses a project root or working directory inside the part of the scratch template before its first placeholder, but
   cannot judge what a pinned command does.
 - **The guard runs only where Claude trusts the folder.** Claude skips an agent's frontmatter hooks in a folder it does not trust
@@ -653,10 +669,13 @@ it does any generated file. Attach prints a note for each confined agent it rend
   guarantee is: enforced in a trusted folder. Whether an interactive session in an untrusted folder runs the agent at all was
   not tested; if it does, the same limit applies. Reading the folder's trust flag from the owner's global configuration
   (`global-settings-check`) and a dedicated tool that fails closed are not built.
-- **Verified once.** Each live result is one run of Claude Code 2.1.310. The scratch template is observed, not documented. A
-  later Claude Code version can change either, and a version that no longer matches makes the guard refuse, not allow. The
-  scratch name is derived from the working directory by turning every character that is not a letter or a digit into `-` (observed for `/`, `.` and `_`; assumed for the rest), and a
-  working directory with a non-ASCII character makes the guard refuse every call.
+- **Verified once.** Each live hook result is one run of Claude Code 2.1.310. Whether the harness admits a confined agent's
+  write and command in the workbench's directory was seen once, with Claude Code 2.1.337 in auto mode, through the classifier
+  and not a rule ("A subagent's write and command in a workbench-named directory"). Outside auto mode the harness is expected
+  to prompt for it, and the installer renders no `allow` to lift that.
+- **The directory can be denied, not taken.** Another local user who creates `/private/tmp/wb-agent-<uid>` first, or a level
+  that is widened, makes the guard refuse every call of the agent until the owner removes it; it is never used. A render as
+  another user, such as under `sudo`, names a uid the guard does not run as, and that agent is always refused.
 - **The deny matches the file's name as spelled, and the hook command finds `wb` through `PATH`.** On a case-insensitive
   filesystem a write by another agent or the main session to the same file under another case may not match the deny, and a
   different `wb` earlier on `PATH` would be the one the hook runs. Both hold equally for the edit gate's settings file and hook.
@@ -756,10 +775,12 @@ area, therefore does not get a shell. It is given a **dedicated tool**.
 - An agent with `writes` or `run` is read and validated: an unknown root, a pattern outside the grammar, a duplicate, an
   over-long line, a field without its tool, or the `agents` tool alongside either field is refused at read; on a harness without
   a per-agent hook it is skipped with a warning and never installed.
-- `wb agent-gate` allows a write under the scratch directory and a command that matches a pinned pattern, and refuses a write
-  elsewhere, through a link, with `..`, or in another case; a command with a metacharacter, an extra token, an unspelled option
-  or a placeholder outside scratch; a missing path part counted as outside, and any error while examining a path; an input of
-  the wrong shape, too large, or past the deadline; and an agent name the installed module does not declare.
+- `wb agent-gate` allows a write under the scratch directory and a command that matches a pinned pattern, with any session id
+  and from any working directory of the project, and refuses a write elsewhere (a harness session scratchpad included), through
+  a link, with `..`, or in another case; a command with a metacharacter, an extra token, an unspelled option or a placeholder
+  outside scratch; a missing path part counted as outside, and any error while examining a path; an input of the wrong shape,
+  too large, or past the deadline; an agent name the installed module does not declare, for which it makes no directory; and a
+  scratch level that is a link, owned by another user, or open to a group or others, or a parent without the sticky bit.
 - The rendered file of a confined agent carries the hook, the rendered deny covers that file, `wb check` reports it edited,
   and attach prints the trusted-folder note.
 - A test module with a confined agent goes from declaration to a refused call through attach and the guard, with the hook's
