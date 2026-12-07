@@ -442,3 +442,31 @@ step 5 lists.
   rendered path and the gate's path can differ only in cases that fail closed (a template from another package; a render
   as another user).
 - **Left over:** the 14 older shipped records the release reported as not part of it are tracked and left for the owner.
+
+**Security review of C and D, 2026-12-07.** The owner asked for it after D. The installed `security-reviewer` agent
+(rendered by D, scratch `/private/tmp/wb-agent-<uid>/security-reviewer`), Claude Code 2.1.339, reviewed `a4faca6` and
+`e63c44c` at `e63c44c`. It imported a copy of `workbench/` in its scratch directory, used a fake root with mode 1777 in
+place of `/private/tmp`, and ran no `wb` command. It ran four pinned probes, and no call was refused. It compared the
+sha256 of the tree's `workbench/**/*.py` with its copy and found them equal. Conclusion: no Critical, High or Medium
+finding. Every gap is capped at Low, because a pinned `python3` probe already runs any code as the user, as the agent's
+body states.
+- **Tested and sound:** `prepare` refuses a link, a dangling link, a file, a mode open to group or others, another owner
+  and a parent that is not sticky, and creates nothing through a link. `place` refuses scratch itself, `..`, `.`, `//`,
+  case variants, the `/tmp` spelling, the firmlink and `/.nofollow`/`/.resolve` spellings, lookalike characters, a sibling
+  prefix, NUL, oversized values, wrong types and links anywhere on the path. `command_allowed` admits only the exact pinned
+  form. `decide` creates nothing when the agent is not declared. `fill_scratch` refuses hostile names and uids.
+  `layout._scratch` refuses unknown placeholders. `translate` replaces every `{scratch}` in the body only, refuses a bad
+  uid and leaves an ordinary agent alone.
+- **Read only:** the name checks of the gate command in `cli.py`, and the uid that `harnessstage.stage` passes. Not
+  examined: `declared`, which this plan does not change.
+- **Low 1 (new in C):** `layout._scratch` accepts templates such as `/private/tmp/{uid}{agent}`, whose fills can collide
+  across users, and `/private/tmp/{agent}/{uid}`, whose first level goes to whoever creates it. Both fail closed. The
+  shipped Claude template is not affected. Correction: each placeholder fills a whole segment, `{uid}` before `{agent}`.
+  Not fixed here.
+- **Low 2 (older than this plan):** `keep_out` does not recognise macOS aliases of `/private/tmp`
+  (`/System/Volumes/Data/private/tmp`, `/.nofollow/`, `/.resolve/N/`, `/.vol/`), so a cwd or root at such a path passes.
+  It is reachable only if the owner starts a session there. Not fixed here; the approach is the owner's choice.
+- **Low, a limit:** a part of a path that is missing when `place` checks it can become a link before the harness
+  writes. Only a process of the same user inside the owner-only scratch directory can make the swap, which in practice is
+  the agent's own script, so the agent gains nothing. No correction is practical in a hook. It is to be stated in
+  `security-review.md`.
