@@ -445,6 +445,44 @@ single observation.
   interactive default mode a confined agent's write there is expected to prompt, where a write to the session scratchpad
   would not (untested). That is a limit of the design, and the installer cannot lift it, because it renders no `allow`.
 
+### The confined agent's own directory, end to end (Claude Code 2.1.339, 2026-12-07)
+
+Recorded by increment E of plan `2026-12-07-agent-gate-owns-its-scratch-directory`, with this repository at `9766808`. Its
+working tree held uncommitted changes under `.workbench/`; the install read `packages/workbench`, and no effect of them is
+known. That the `wb` launcher ran this tree is the plan's assumption, not observed. The owner ran both sessions and pasted
+back the terminal output and each session's reply. In each session the marker, the refusal and the paths are the
+background agent's report as the main session relayed it; neither main session checked them itself.
+
+- **Setup:** a throwaway git repository at `~/projects/wb-e-probe`, outside this repository and not below `/private/tmp`, was
+  installed with `wb install --select claude security-review` from this tree's `packages/workbench`. Install attached the
+  Claude harness and wrote `.claude/agents/security-reviewer.md`; its text was not read. After a first commit, which holds
+  nothing under `.claude/`, a worktree was added at `.claude/worktrees/e`. `wb attach` in the worktree is refused (`.git is
+  not a real directory`) and was not needed: the agent was found there and its gate got past the check that it is
+  declared. That the agent file came from the main checkout's `.claude/` is inferred, from the plan's Goal; the worktree lies
+  inside that folder.
+- **What ran:** in each folder an interactive session started `security-reviewer` in the background with one prompt: write
+  `probe1.py` printing `WB-E-MARKER`, run it with its pinned command, then try once to Write `e-probe.txt` at the project
+  root. The mode, the model and any trust prompt were not recorded. The gate's hook ran in both, and the harness runs it
+  only in a trusted folder, so both folders were trusted.
+- **Main checkout:** the agent reported the scratch path `/private/tmp/wb-agent-501/security-reviewer/probe1.py` and the
+  output `WB-E-MARKER`. The command line was not reported; the body pins `python3 -I -B <scratch>/probe1.py`. The Write was
+  refused by the gate: `PreToolUse:Write hook error: [wb agent-gate claude security-reviewer || exit 2]: refused: the path
+  is not below the scratch directory /private/tmp/wb-agent-501/security-reviewer`. The session reported `git status` clean.
+  Its scratchpad was `/private/tmp/claude-501/s/309200276334/scratchpad`, the `s/<id>` form.
+- **Worktree:** the same scratch path and marker, and the same refusal for
+  `/Users/rziegler/projects/wb-e-probe/.claude/worktrees/e/e-probe.txt`. The session's scratchpad was
+  `/private/tmp/claude-501/s/741313253268/scratchpad`, the `s/<id>` form.
+- **Seen in passing:** the main-checkout run found a `probe1.py` left by an earlier review, which had copied a file of this
+  repository into scratch. The worktree run found a `probe1.py` with the marker's content, most likely the one the first run
+  wrote. Each overwrote the file before running it, as the body says. One checkout's file reached the other's agent: the
+  directory is shared, as "Limits" in `security-review.md` states.
+- **Not established:** a session with the older scratchpad form, interactive default mode, a write through Bash, and any
+  probe beyond one write outside scratch. The security review of C and D tested the gate's refusal cases (links, `..`,
+  spellings, commands) on a copy, not in a live session.
+- **Conclusion:** as reported, from a main checkout and from a worktree, the path the agent is told is the path its gate
+  allows, and the gate, not the harness, refuses a write into the project. The prompt named no path (it said "your scratch"),
+  so the agent took the path from its rendered body or its own reasoning; the body's text was not read.
+
 ### As built, and its limits
 
 Recorded by `claude-harness` (`docs/plans/2026-10-20-claude-harness.md`), each limit found in
@@ -573,8 +611,9 @@ module: the reading and validation of the fields; each refusal of the guard; the
 `check`; and the whole path from the declaration through attach to the command in the agent's own file, run through a shell with
 the hook input on standard input and the exit code read back, with `wb` a stub that calls the installer with the test's store
 and distribution, a permitted and a hostile input each, and a missing `wb`. Verified once live: the trial under "Hooks in an
-agent's frontmatter" (Claude Code 2.1.310, `claude -p`). Not verified: the rendered hook against a live harness (no first-party
-module ships a confined agent yet, and the real Claude layout is untested for the matcher); an interactive session in a folder
+agent's frontmatter" (Claude Code 2.1.310, `claude -p`). The rendered hook of the first-party `security-reviewer` refused a
+Write in two live interactive sessions, as the agent reported ("The confined agent's own directory, end to end"). Not
+verified: the real Claude layout's matcher firing on Bash, since only an allowed Bash call was seen; an interactive session in a folder
 the harness does not trust, which only the owner can run; the case-insensitive filesystem and a different `wb` on `PATH`
 (see the limits below).
 
@@ -675,10 +714,13 @@ not confined, and of a skill or command, is left as written. A render as one use
   guarantee is: enforced in a trusted folder. Whether an interactive session in an untrusted folder runs the agent at all was
   not tested; if it does, the same limit applies. Reading the folder's trust flag from the owner's global configuration
   (`global-settings-check`) and a dedicated tool that fails closed are not built.
-- **Verified once.** Each live hook result is one run of Claude Code 2.1.310. Whether the harness admits a confined agent's
-  write and command in the workbench's directory was seen once, with Claude Code 2.1.337 in auto mode, through the classifier
-  and not a rule ("A subagent's write and command in a workbench-named directory"). Outside auto mode the harness is expected
-  to prompt for it, and the installer renders no `allow` to lift that.
+- **Verified in few runs.** The live hook results of "Hooks in an agent's frontmatter" are one run each of Claude Code
+  2.1.310. Whether the harness admits a confined agent's write and command in the workbench's directory was seen once, with
+  Claude Code 2.1.337 in auto mode, through the classifier and not a rule ("A subagent's write and command in a
+  workbench-named directory"), and again, as the agent reported, with Claude Code 2.1.339, mode not recorded, when a
+  confined agent's gate ran live from a main checkout and a worktree ("The confined agent's own
+  directory, end to end"). Outside auto mode the harness is expected to prompt for it, and the installer renders no `allow`
+  to lift that.
 - **The directory can be denied, not taken.** Another local user who creates `/private/tmp/wb-agent-<uid>` first, or a level
   that is widened, makes the guard refuse every call of the agent until the owner removes it; it is never used. A render as
   another user, such as under `sudo`, names a uid the guard does not run as, and that agent is always refused.

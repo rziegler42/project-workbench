@@ -143,10 +143,12 @@ provides `permissions`. Elsewhere it is skipped with a warning and never install
   other command (chaining, redirects, expansion, other flags, other interpreters). The rendered agent names
   `/private/tmp/wb-agent-<uid>/security-reviewer` for the uid passed in, the same path the gate fills, and holds no
   placeholder; the skill passes the agent no directory (plan `2026-12-07-agent-gate-owns-its-scratch-directory`, D).
-- **Not shown.** The module was not attached to a scratch project, so the rendered hook was not run end to end against an
-  installed manifest; the installer's synthetic tests cover that path. No live session ran the agent, and whether an agent
-  loads the skill is unverified. The limits above all remain. The live run of the new directory is increment E of plan
-  `2026-12-07-agent-gate-owns-its-scratch-directory`.
+- **Shown live.** The module was installed in a throwaway project and the agent ran from its main checkout and from a
+  worktree, with Claude Code 2.1.339: as the agent reported, a probe in its scratch directory ran and printed its marker, and
+  its gate refused a write into the project (`harness-modules.md`, "The confined agent's own directory, end to end"; plan
+  `2026-12-07-agent-gate-owns-its-scratch-directory`, E).
+- **Not shown.** Whether an agent loads the skill is unverified. The live run covered one write outside scratch, in
+  sessions whose mode was not recorded; the limits above all remain.
 - **The policy block** grew from 23 to 28 lines, and the line cap in the `code-work` module's test with it.
 
 ## Related files and decisions

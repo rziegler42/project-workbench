@@ -1,6 +1,6 @@
 # The agent gate owns its scratch directory
 
-Status: In Progress
+Status: Completed
 Created: 2026-12-07
 Candidate: none (a correction that follows from a finding: the confined agent's scratch directory is refused in live use)
 Specs: harness-modules, security-review
@@ -470,3 +470,31 @@ body states.
   writes. Only a process of the same user inside the owner-only scratch directory can make the swap, which in practice is
   the agent's own script, so the agent gains nothing. No correction is practical in a hook. It is to be stated in
   `security-review.md`.
+
+**Increment E (live run), 2026-12-07, Claude Code 2.1.339, at `9766808`.** The evidence is in `harness-modules.md`, "The
+confined agent's own directory, end to end". The owner installed a throwaway project at `~/projects/wb-e-probe` with
+`claude` and `security-review`, committed it, added a worktree at `.claude/worktrees/e`, and ran one interactive session
+in each folder with the same prompt.
+- **Outcome:** in both runs, as the background agent reported, `probe1.py` in `/private/tmp/wb-agent-501/security-reviewer`
+  printed `WB-E-MARKER`, and the Write of `e-probe.txt` into the project was refused with the gate's `refused: the path is
+  not below the scratch directory ...` text, from the `PreToolUse` hook, not a harness denial. Both sessions had the
+  `s/<id>` scratchpad form. Step 3's pass condition is met as reported.
+- **Verification run:** the two live runs as recorded; `python3 -B -m workbench check`: no problems, after each edit. The
+  plan's line names it without `-B`; `-B` keeps bytecode out of the tree.
+- **Deviations from the plan:**
+  - Step 1: `wb attach` in the worktree is refused (`.git is not a real directory`). It was not needed; the agent was
+    found in the worktree without it.
+  - `docs/specs/security-review.md` was changed, outside the listed areas, on the owner's word: its "Not shown" said no live
+    session had run the agent, which E made false.
+  - The `harness-modules.md` bullet "Verified once" was updated to cite the second admission.
+- **Not established:** the older scratchpad form, interactive default mode, the sessions' mode and model, any trust prompt,
+  and which `.claude/` the worktree session loaded the agent from (inferred to be the main checkout's).
+- **Review:** round 1 of 3 by the `reviewer` agent: blocking findings. F1 (the marker and refusal are the agent's report)
+  applied: attributed. F2 to F7 applied: trust inferred from the hook running, the command line marked as the body's pin,
+  the leftover described per run, the worktree loading marked as inferred, the security review's scope narrowed, the
+  launcher and the uncommitted `.workbench/` changes stated. F8 applied with the owner's word (above). F9 applied. F10:
+  this entry. Round 2 of 3: no blocking findings. Its five notes applied: the agent-gate "What was verified" paragraph no
+  longer says no live run happened; "Verified once" became "Verified in few runs", with the agent's report attributed; the
+  "Shown live" wording no longer claims the pinned command; the conclusion says the prompt named no path; the `-B` note.
+- **Left over:** the throwaway project at `~/projects/wb-e-probe`, its guarded-store entry and the files in
+  `/private/tmp/wb-agent-501/security-reviewer` remain for the owner to remove.
