@@ -338,3 +338,18 @@ subagent's write and command in a workbench-named directory".
     classifier reading.
   - F7 applied: the models, prompts and modes are recorded.
   - F8: the commit names only the spec and this plan.
+
+**Increment B (decision), 2026-12-07.** The record `2026-12-07-workbench-names-the-agent-scratch-directory` replaces item 4,
+and item 1's example root, of `2026-10-24-declared-agent-confinement`. The earlier record is not edited and not marked
+`Superseded by`, because its other items stand and the owner did not ask for the mark. It was accepted by the owner at the
+`ask` level on 2026-12-07, with digest `b1bf7d5d1a1ce06ae161c6222e690f72`.
+- **Verification run:** `python3 -m workbench check` after each revision found no problems. `wb run groundwork preview`
+  was run, then `groundwork accept`, which printed `accepted:`.
+- **Review:** two rounds of 3 by the `reviewer` agent.
+  - Round 1: one blocking finding, that the evidence overstated the probe, and nine not blocking. All were applied.
+  - Round 2: no blocking findings. Three points were applied: provenance and a conclusion for each refusal case, case 1's
+    directory named as Claude Code's, and the worktree claim marked as expected.
+  - The template-order point was recorded as a neutral consequence rather than a new grammar rule, which would go beyond
+    the approved plan.
+  - The plan's "one directory" wording, where the gate creates up to two levels, was left in the plan, since changing it
+    needs a new approval. It goes on the owner's todo list, and increment C writes the correct count in the files it edits.
