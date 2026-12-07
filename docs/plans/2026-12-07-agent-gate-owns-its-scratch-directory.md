@@ -1,6 +1,6 @@
 # The agent gate owns its scratch directory
 
-Status: Proposed
+Status: In Progress
 Created: 2026-12-07
 Candidate: none (a correction that follows from a finding: the confined agent's scratch directory is refused in live use)
 Specs: harness-modules, security-review
@@ -310,4 +310,31 @@ checked against the repository and applied; the engine's ledger holds the decisi
 
 ## Result
 
-Empty until work starts.
+**Increment A (probe), 2026-12-07, Claude Code 2.1.337, at `826cf9c`.** The evidence is in `harness-modules.md`, "A
+subagent's write and command in a workbench-named directory".
+- **Outcome:** in the owner's usual mode (interactive, auto mode), a subagent's Write into `/private/tmp/wb-agent-<uid>/probe`
+  and a `python3 -I -B` call on the file both ran with no prompt. No `allow` rule or extra directory is configured, so the
+  auto-mode classifier admitted them. The stop condition of step 4 is not met, so the plan goes on.
+- **Under `claude -p`:** every write and command was refused, including writes inside the project, so that mode does not
+  separate the designs.
+- **Deviation from steps 1 and 2:** the throwaway project's own agent hook never ran under `-p`, cause unknown. The
+  interactive case was therefore taken from a built-in subagent of the working session in this project, where the
+  workbench's own gate hooks were active. They only allow or block, so they cannot have admitted the calls.
+- **Not done:** the subagent's `session_id` against the main session's was not recorded, because the logging hook never
+  ran. Increment C removes the gate's dependence on it. Interactive default mode was not run.
+- **Plan inconsistency, not fixed:** the plan places the throwaway folder both "outside this repository" (step 1) and under
+  `.workbench/local/debug/` (Affected areas). The folder was put in the latter, as a separate git repository. Changing the
+  plan text needs a new approval.
+- **Verification run:** the three probe runs as recorded; `python3 -m workbench check`, which found no problems; and
+  `wb plan-status`, which read approved.
+- **Review:** round 1 of 3 by the `reviewer` agent: no blocking findings.
+  - F1 applied: the two `-p` runs are now told apart (background against foreground, refusals listed or not), and the
+    refusing layer of the first is left unattributed.
+  - F2 applied: the user settings were read and have no `defaultMode`, so default mode is stated as inferred.
+  - F3 applied: the deviation and the active gate hooks are recorded.
+  - F4 applied: the hook's silence is left as cause unknown, with the difference from the earlier evidence named.
+  - F5: recorded above.
+  - F6 applied: the user settings have no `allow`, no `additionalDirectories` and no `defaultMode`, which supports the
+    classifier reading.
+  - F7 applied: the models, prompts and modes are recorded.
+  - F8: the commit names only the spec and this plan.

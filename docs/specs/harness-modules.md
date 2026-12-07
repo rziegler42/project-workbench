@@ -396,6 +396,50 @@ would run the command it was given. One run of each case, so each result is a si
   rule `Bash(wb approve-plan *)` after a hook allows (the trial's rule was the exact string `Bash(echo probeword-ok)`). Any
   command other than `echo` and the three wrappers; `wb` was not used.
 
+### A subagent's write and command in a workbench-named directory (Claude Code 2.1.337, 2026-12-07)
+
+Recorded by increment A of plan `2026-12-07-agent-gate-owns-its-scratch-directory`, at commit `826cf9c`, with the owner's real
+user configuration. The question was whether Claude Code's own permission layer lets a subagent write to, and run `python3`
+on, a file in a directory under `/private/tmp` that is neither the workspace nor the session's scratchpad.
+
+The owner's user-level settings have no `allow` list, no `additionalDirectories` and no `defaultMode`, and there is no
+user-level local settings file. This project's local settings hold only `ask` and `deny` rules and name no `/private` path.
+The directory `/private/tmp/wb-agent-<uid>/probe` was made `0700` by hand first. One run of each case, so each result is a
+single observation.
+
+- **Interactive session in auto mode (the owner's usual mode): both ran, with no prompt.**
+  - **What ran:** the agent's own working session in this project, an interactive Claude Code session in auto mode on the
+    Sonnet 5.5 model, started a built-in general-purpose subagent. The subagent was asked to write `probe1.py`
+    (`print("WB-PROBE-MARKER")`) with the Write tool, then run `python3 -I -B <dir>/probe1.py`, with no retry and no other
+    route.
+  - **What it reported:** both calls ran, and the command printed the marker. The marker is the subagent's report. An `ls`
+    afterwards showed the file.
+  - **Hooks that ran:** this project's rendered edit gate (on Write) and command gate (on Bash) hooks were active on both
+    calls. They only allow or block, so they cannot have admitted a call.
+  - **What admitted the calls:** with no `allow` rule and no extra directory, the auto-mode classifier did. That is a
+    judgment made per call, not a rule, so a later call or version may decide otherwise.
+  - **How this departs from the plan:** the plan's step 2 meant the throwaway project's own agent, with no workbench hook
+    taking part. That agent's hook did not run (below), so this case was taken from the working session instead.
+- **`claude -p` (Haiku 5.5): nothing ran.** The project agent of a throwaway git repository was used. That repository is
+  separate from this one but lies below its untracked `.workbench/local/`. The mode was not logged. With no `defaultMode` set,
+  it is read as default mode, which the control below bears out.
+  - **First run:** the subagent ran in the background. It was refused the Write to the directory with "Permission to use
+    Write has been denied", and the run's `permission_denials` was empty. Which layer refused it is not established.
+  - **Second run, the control:** a foreground subagent ran. Its Write inside the throwaway project was refused ("you
+    haven't granted it yet"). A `python3 -I -B -c 'print(1)'` call was refused too ("This command requires approval"),
+    after one attempt that the shell tool's parser rejected. All three refusals are in `permission_denials`.
+  - **What this shows:** without a terminal, such a session refuses every unlisted write and command. So this case says
+    nothing about the new directory as against the session scratchpad.
+- **The probe agent's frontmatter hook did not run** in either `-p` run, foreground or background: its log was never
+  written. The cause is unknown. "Hooks in an agent's frontmatter" found a folder below a trusted project to be trusted, but
+  that folder was not a separate repository, as this one was.
+- **Not established:** whether a subagent's hook input carries its own `session_id` or the main session's, because the hook
+  that would have logged it did not run. Interactive default mode, where an unlisted write outside the workspace is
+  expected to prompt, was not run.
+- **Conclusion:** in the owner's usual mode the harness admits the directory, through the classifier and not a rule. In
+  interactive default mode a confined agent's write there is expected to prompt, where a write to the session scratchpad
+  would not (untested). That is a limit of the design, and the installer cannot lift it, because it renders no `allow`.
+
 ### As built, and its limits
 
 Recorded by `claude-harness` (`docs/plans/2026-10-20-claude-harness.md`), each limit found in
