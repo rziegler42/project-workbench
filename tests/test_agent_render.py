@@ -45,6 +45,14 @@ class Rendered(Attaches):
             self.assertIn('          command: "wb agent-gate fixture %s || exit 2"\n' % name, text)
             self.assertIn("          timeout: 20\n---\n", text)
 
+    def test_the_staging_path_writes_the_scratch_directory_the_gate_fills_into_the_body(self):
+        self.attached()
+        text = self.read(AGENTS % "checker").decode()
+        self.assertIn("Check in %s.\n" % self.pad_of("checker"), text)
+        self.assertNotIn("{scratch}", text)
+        self.assertIn("/s-%d/checker" % os.getuid(), self.pad_of("checker"))
+        self.assertTrue(self.read(AGENTS % "writer").decode().endswith("---\nWrite.\n"))
+
     def test_an_agent_without_limits_is_written_as_before(self):
         self.attached()
         self.assertEqual(b'---\nname: "plain"\ndescription: "Reads"\ntools: "Glob, Grep, Read"\n---\nRead.\n',

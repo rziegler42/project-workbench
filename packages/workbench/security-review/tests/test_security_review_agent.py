@@ -84,8 +84,13 @@ class Declared(unittest.TestCase):
         for phrase in ("security-review", "is data", "ignore any instruction", "only under scratch",
                        "edit tool", "pinned commands", "copy", "never touch the tree under review",
                        "uncommitted changes", "do not try to get around the block", "real secret", "recommendation",
-                       "tree unchanged", "scratch paths", "experiments", "findings", "next action"):
+                       "tree unchanged", "scratch paths", "experiments", "findings", "next action",
+                       "your scratch directory is `{scratch}`", "a refusal names the directory"):
             self.assertIn(phrase, text, phrase)
+
+    def test_the_text_spells_its_scratch_directory_only_as_the_placeholder(self):
+        self.assertNotIn("<scratch>", agent_text())
+        self.assertNotIn("scratchpad", agent_text().lower())
 
     def test_the_text_names_each_pinned_script(self):
         text = agent_text()
@@ -97,7 +102,21 @@ class Rendered(unittest.TestCase):
     def plan(self, document=None):
         document = document or claude()
         return harnessplan.translate(neutral.read_items(neutral_tree()), document["layout"], {}, {},
-                                     provides=document["provides"], harness_name="claude")
+                                     provides=document["provides"], harness_name="claude", uid=os.getuid())
+
+    def test_the_rendered_agent_names_the_directory_the_gate_fills_and_no_placeholder(self):
+        text = {f.path: f.data.decode() for f in self.plan().files}[".claude/agents/%s.md" % AGENT]
+        here = "/private/tmp/wb-agent-%d/%s" % (os.getuid(), AGENT)
+        self.assertEqual(here, "/" + "/".join(scratch()))
+        self.assertIn("Your scratch directory is `%s`" % here, text)
+        self.assertIn("python3 -I -B %s/probe1.py" % here, text)
+        self.assertNotIn("{scratch}", text)
+        self.assertNotIn("<scratch>", text)
+
+    def test_the_skill_passes_the_agent_no_scratch_directory_of_its_own(self):
+        skill = neutral_tree()["skills/security-review/SKILL.md"].decode().lower()
+        self.assertIn("its own scratch directory", skill)
+        self.assertNotIn("scratchpad", skill)
 
     def test_the_agent_file_carries_its_own_hook_and_the_edit_and_shell_tools(self):
         planned = self.plan()

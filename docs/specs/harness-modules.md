@@ -654,6 +654,12 @@ the project, so the agent's file tools cannot remove the hook; it is rendered wi
 the settings file the deny covers file tools and not a shell. `wb check` reports a confined agent's file edited after attach as
 it does any generated file. Attach prints a note for each confined agent it renders, stating the trusted-folder limit below.
 
+Where a confined agent's neutral body writes `{scratch}`, the rendered body holds instead the directory the gate fills for
+that agent: the layout's `scratch` template filled with the attaching user's uid and the agent's name, by the same function
+the gate uses, so the path the agent is told is the path its hook allows. The uid is read where attach stages the files and
+passed to the translation, which reads none of its own; with no uid, such an agent is skipped. The body of an agent that is
+not confined, and of a skill or command, is left as written. A render as one user gives a path the gate refuses for another.
+
 **Limits, stated.**
 - **A script the agent writes and then runs is not confined.** A pinned command such as `python3 {scratch}/check.py` runs a file
   the agent wrote into scratch, and that file can do whatever the user can do. The guard decides which command starts; it

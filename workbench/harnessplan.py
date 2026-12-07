@@ -60,12 +60,16 @@ def quote(value):
     return json.dumps(value)
 
 
+# The text a confined agent's body writes where its scratch directory goes.
+SCRATCH_TOKEN = "{scratch}"
+
+
 def _item_id(kind, name):
     return "%s/%s" % (kind, name)
 
 
 def translate(items, harness_layout, overrides, excludes, provides=declarations.HARNESS_CAPABILITIES,
-              harness_name=None):
+              harness_name=None, uid=None):
     """Plan the files for ``items``.
 
     ``overrides`` maps ``(kind, name)`` to ``{relative path: bytes}``: for a skill the files below
@@ -74,8 +78,12 @@ def translate(items, harness_layout, overrides, excludes, provides=declarations.
     set of capabilities the harness module declares. A hook has no neutral form, so an item that
     needs hooks is skipped even when the harness provides the installer's own hook. A confined agent
     (``writes`` or ``run``) is rendered with the hook that runs the agent gate, which names
-    `harness_name`; without a name the command can take, it is skipped. Raises ``PlanError``.
+    `harness_name`; without a name the command can take, it is skipped. Where a confined agent's body writes
+    ``{scratch}``, it is given the directory the gate fills for `uid` and the agent (``layout.fill_scratch``); with no
+    uid, such an agent is skipped. `uid` is passed in, never read here. Raises ``PlanError``.
     """
+    if uid is not None and (isinstance(uid, bool) or not isinstance(uid, int) or uid < 0):
+        raise PlanError("the user id is not a whole number")
     provides = tuple(name for name in provides if name != "hooks")
     found = layout.problems(harness_layout)
     if found:
@@ -119,6 +127,13 @@ def translate(items, harness_layout, overrides, excludes, provides=declarations.
                 reports.append(Report("skipped", ident, reason))
                 continue
             hook = _agent_hook(spec, harness_name, item.name)
+            if SCRATCH_TOKEN in item.body:
+                if uid is None:
+                    reports.append(Report("skipped", ident, "its text names its scratch directory, and no user id was "
+                                                            "given to fill it, so it is not installed"))
+                    continue
+                item = item._replace(body=item.body.replace(
+                    SCRATCH_TOKEN, "/" + "/".join(layout.fill_scratch(spec["scratch"], uid, item.name))))
         if key in overrides:
             made = _override(item, spec, overrides[key])
             problem = _unrestricted(spec, made[0][1]) if item.kind == "agent" else None

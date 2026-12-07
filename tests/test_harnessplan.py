@@ -516,3 +516,53 @@ class ConfinedAgents(unittest.TestCase):
         from tests.test_layout import confining
         for layout in (SYNTHETIC, confining()):
             self.assertIn(".fixture/agents/reviewer.md", by_path(run(layout=layout)))
+
+    # --- the scratch directory written into the body (plan 2026-12-07-agent-gate-owns-its-scratch-directory, D)
+
+    SCRATCHED = CONFINED.replace(b"You check.\n", b"Write under {scratch} only; run {scratch}/check.py.\n")
+
+    def scratched(self, **kw):
+        from tests.test_layout import confining
+        kw.setdefault("harness_name", "fixture")
+        return run(layout=kw.pop("layout", confining()), found=items(**{"agents/checker.md": self.SCRATCHED}), **kw)
+
+    def test_the_scratch_path_is_written_into_a_confined_agents_body(self):
+        data = by_path(self.scratched(uid=501))[".fixture/agents/checker.md"].data.decode()
+        self.assertIn("Write under /private/tmp/fixture-501/checker only; run /private/tmp/fixture-501/checker/check.py.\n",
+                      data)
+        self.assertNotIn("{scratch}", data)
+
+    def test_the_path_is_the_one_the_gate_fills_for_the_same_uid_and_agent(self):
+        from tests.test_layout import SCRATCH
+        from workbench import agent_gate
+        data = by_path(self.scratched(uid=7))[".fixture/agents/checker.md"].data.decode()
+        self.assertIn("/" + "/".join(agent_gate.scratch_parts(SCRATCH, 7, "checker")) + " only", data)
+
+    def test_a_body_that_names_its_scratch_directory_without_a_uid_skips_the_agent(self):
+        result = self.scratched()
+        self.assertNotIn(".fixture/agents/checker.md", by_path(result))
+        reported = [r for r in levels(result, "skipped") if r.item == "agent/checker"]
+        self.assertEqual(len(reported), 1)
+        self.assertIn("user id", reported[0].message)
+
+    def test_a_body_without_the_placeholder_needs_no_uid(self):
+        self.assertEqual(by_path(self.confined())[".fixture/agents/checker.md"].data, self.EXPECTED)
+        self.assertEqual(by_path(self.confined(uid=501))[".fixture/agents/checker.md"].data, self.EXPECTED)
+
+    def test_an_ordinary_agents_body_is_left_alone(self):
+        from tests.test_layout import confining
+        plain = b"---\nname: reviewer\ndescription: Reviews\ntools: read\n---\nNo {scratch} here.\n"
+        data = by_path(run(layout=confining(), found=items(**{"agents/reviewer.md": plain}), harness_name="fixture",
+                           uid=501))[".fixture/agents/reviewer.md"].data
+        self.assertTrue(data.endswith(b"No {scratch} here.\n"), data)
+
+    def test_a_uid_that_is_not_a_whole_number_is_refused(self):
+        for uid in (True, -1, "501", 5.0):
+            with self.subTest(repr(uid)):
+                with self.assertRaises(harnessplan.PlanError):
+                    self.scratched(uid=uid)
+
+    def test_translate_reads_no_uid_of_its_own(self):
+        with mock.patch("os.getuid", side_effect=AssertionError("translate read the process's uid")):
+            self.scratched(uid=501)
+            self.scratched()

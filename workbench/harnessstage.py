@@ -192,7 +192,8 @@ def stage(store_root, harness, modules, snaps, source, version, home, root):
     warnings = []
     try:
         done = harnessplan.translate(neutral.read_items(tree), layout, overrides, excludes,
-                                     provides=harness.module.provides, harness_name=harness.name)
+                                     provides=harness.module.provides, harness_name=harness.name,
+                                     uid=os.getuid())
         files = [harnessplan.render_root(layout)] + list(done.files)
         files = [item for item in files if item is not None]
         settings = None

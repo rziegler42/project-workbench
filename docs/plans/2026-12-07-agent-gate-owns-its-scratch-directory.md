@@ -398,3 +398,47 @@ each, with a literal first segment, and the Claude layout declares the new templ
 - **Left over:** the gate and gate-command argument checks in `cli.py` still hold their own copies of the name pattern,
   with the same text. That is on the owner's todo list.
 - **Security review:** recommended to the owner after D, when the reviewer agent can test the gate itself. Not decided.
+
+**Increment D (the agent is told its path), 2026-12-07.** Step 1: a confined agent's body becomes the rendered file in
+`harnessplan.translate`, in the loop over items, after `_agent_hook` and before `_override` and `_render`. There, a confined
+agent whose body writes `{scratch}` has it replaced with `/` and the parts `layout.fill_scratch` gives for the layout's
+template, the `uid` argument and the agent's name. With no uid, such an agent is skipped with a report. A uid that is a
+bool, negative or not an int is a `PlanError`. `translate` reads no uid of its own; `harnessstage.stage` passes
+`os.getuid()`. The `security-reviewer` body opens with "Your scratch directory is `{scratch}`", its pinned commands are
+written with `{scratch}`, and it says to write each script before running it and that a refusal names the directory. The
+skill tells the main session to give the agent no directory. `security-review.md` and `harness-modules.md` are updated as
+step 5 lists.
+- **How it was built:** the tests were written first in a clean copy of `a4faca6` in the scratchpad and seen to fail for
+  the right reasons (`translate` took no `uid`; the staged body still held `{scratch}`; the module's phrases were absent).
+  The ten files then went into the repository in one pass, and the owner released the approvals in a terminal.
+- **Verification run, in the repository:**
+  - `python3 -B -c "import workbench.cli"`: OK.
+  - `python3 -B -m unittest discover -s tests -p '<file>'` for `test_harnessplan.py` (75 tests), `test_agent_render.py`
+    (20), `test_rendering.py` (85) and `test_agent_gate.py` (68): all OK.
+  - The security-review module suite (27 tests) and the claude module suite, both with the `-B ... -t` form: OK, the claude
+    suite with no skips after the release.
+  - `python3 -m workbench verify packages/workbench --select claude security-review`: both listed; the security-review tree
+    is `90047d069576`, matching its new approval record.
+  - The plan's verification line names `python3 -m unittest` without `-B`; the runs used `-B` so no bytecode was written
+    into the tree. No wider run: the change affects only a confined agent whose body writes `{scratch}`, and a search of
+    every module's neutral tree finds `{scratch}`, `writes:` and `run:` only in `security-reviewer`.
+- **Deviations from the plan:**
+  - Step 3, other callers: only the security-review test was changed to pass a uid. The other callers of `translate(` are
+    tests of seven modules with no agent that writes `{scratch}`, so a uid changes nothing they render; passing it would
+    have changed seven more module trees for no effect.
+  - Step 3 names `scratch_parts`; the renderer calls `layout.fill_scratch`, which `scratch_parts` wraps, for the reason
+    C's Result gives.
+  - Step 2's staging-path test uses the synthetic module of `test_agent_gate.Guarded`, not the security-review module.
+    The real module and the real Claude layout are tested through `translate` with `uid=os.getuid()`. Every attach test
+    is built on a synthetic distribution; one that installs the real distribution was judged too wide for this
+    increment. Increment E's live run renders the real module.
+  - Files changed outside the listed areas: `tests/test_harnessplan.py` (the unit tests) and `tests/test_agent_gate.py`
+    (the checker fixture's body now writes `{scratch}`). `tests/test_rendering.py` is listed and needed no change.
+  - `workbench/shipped_approvals/packages/`: the two records the owner's release wrote, for the package and for
+    `security-review`.
+- **Review:** round 1 of 3 by the `reviewer` agent: no blocking findings and no security risk named. F1 (the staging test
+  uses the synthetic module) and F2 (files outside the listed areas) are recorded above. F3: the unrelated modified files
+  under `.workbench/` stay out of the commit. It found that the substitution can insert only a fixed path, and that the
+  rendered path and the gate's path can differ only in cases that fail closed (a template from another package; a render
+  as another user).
+- **Left over:** the 14 older shipped records the release reported as not part of it are tracked and left for the owner.

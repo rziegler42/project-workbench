@@ -17,7 +17,7 @@ from tests.support_project import tool
 from workbench import agent_gate, cli, gate_hook, harnesses, rules
 
 CHECKER = (b"---\nname: checker\ndescription: Runs a check\ntools: read, edit, shell\nwrites: scratch\n"
-           b"run: python3 {scratch}/check.py, python3 {scratch}/check.py --fast, make test\n---\nCheck.\n")
+           b"run: python3 {scratch}/check.py, python3 {scratch}/check.py --fast, make test\n---\nCheck in {scratch}.\n")
 WRITER = b"---\nname: writer\ndescription: Writes notes\ntools: read, edit\nwrites: scratch\n---\nWrite.\n"
 RUNNER = b"---\nname: runner\ndescription: Runs one thing\ntools: read, shell\nrun: make test\n---\nRun.\n"
 PLAIN = b"---\nname: plain\ndescription: Reads\ntools: read, search\n---\nRead.\n"
