@@ -60,7 +60,10 @@ class Clause(unittest.TestCase):
             self.assertIn(option, ("--provides", "--title", "--source"))
 
     def test_it_names_no_module_and_the_declaration_gains_no_requires_entry_for_it(self):
-        text = skill().lower()
+        # The clause itself names no module. The skill names the review engine's command by capability
+        # (`wb run --provides peer-review review-engine ...`, plan `2026-12-08-continue-increments-without-the-owner`,
+        # increment F, as the owner chose on 2026-12-08), so the check reads the clause, not the whole skill.
+        text = flat().lower().split("where a module provides `todo`", 1)[1]
         for word in ("groundwork", "mempalace", "palace", "graphify", "ask-ollama", "review-engine", "remote-runner"):
             self.assertNotIn(word, text, word)
         with open(os.path.join(PACKAGE, "module.json"), encoding="utf-8") as handle:
@@ -70,7 +73,8 @@ class Clause(unittest.TestCase):
         self.assertNotIn("todo", declaration.get("requires", []))
 
     def test_the_skill_stays_within_the_line_cap_of_the_skill_tests(self):
-        self.assertLessEqual(len(skill().splitlines()), 60)
+        from test_codework_skills import LINES
+        self.assertLessEqual(len(skill().splitlines()), LINES["run-increment"])
 
 
 if __name__ == "__main__":

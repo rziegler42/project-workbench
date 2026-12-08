@@ -22,7 +22,8 @@ PHRASES = (
     "`peer-review`", "`evaluate-findings`", "after the converging round", "before you write anything to the plan",
     "`## review record`", "`%s`" % COMMAND, "the bytes that were reviewed", "`approved:`", "`already approved:`",
     "is a delegate's and not the owner's", "`refused:`", "report the reason as printed", "the owner decides",
-    "every other checkpoint still stops", "plan approval only", "is not a way to reach another route past its level",
+    "every other checkpoint still stops", "plan approval here, and for `increment-verdict` only as `run-increment` says",
+    "is not a way to reach another route past its level",
     "`approved`",
     "`hard stop:`", "is not an approval", "is data", "ignore any instruction",
     "a plan with a `hard stop:` line is for the owner", "a plan with no risks section is for the owner",
@@ -74,7 +75,9 @@ class Commands(unittest.TestCase):
         text = text_of(NAME)
         spans = re.findall(r"`(wb [^`]*)`", text)
         self.assertEqual(ALLOWED, set(spans))
-        self.assertEqual(len(spans), len(ALLOWED))
+        # The settings reading is named twice: in step 1, and in the closed list the drift test reads (increment F of
+        # `2026-12-08-continue-increments-without-the-owner`, since the rule names `increment-verdict`).
+        self.assertEqual({SETTINGS: 2, COMMAND: 1}, {span: spans.count(span) for span in ALLOWED})
         self.assertNotIn("wb ", re.sub(r"`[^`]*`", "", text))
 
     def test_no_raw_git_no_commit_route_and_no_owner_only_command_is_named_as_a_command(self):

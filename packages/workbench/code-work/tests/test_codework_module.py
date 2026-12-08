@@ -91,14 +91,15 @@ class Declaration(unittest.TestCase):
                          [(cap["name"], cap["default"], cap["ceiling"]) for cap in document["caps"]])
 
     def test_run_increment_states_the_increment_verdict_and_reads_it_with_wb_settings(self):
-        """Plan `2026-12-08-continue-increments-without-the-owner`, increment C: the skill reads the level and, until the route
-        of increment F, reports and waits at every reading; its closed list holds `wb settings`."""
+        """Plan `2026-12-08-continue-increments-without-the-owner`, increment C, and the route of increment F: the skill reads
+        the level and reports and waits at every reading but `delegated` and `none`, and for a plan that is not delegable; its
+        closed list is the commands it names, `wb settings` among them."""
         text = " ".join(neutral_tree()[os.path.join("skills", "run-increment", "SKILL.md")].decode("utf-8").split())
         for clause in ("Run `wb settings` and read the line `level increment-verdict:`",
-                       "At any reading but `delegated` or `none`, report and wait",
-                       "Until this skill gives the route for those two levels, report and wait at them too",
+                       "at any reading but `delegated` or `none`, and for a plan that is not delegable, report and wait",
                        "the plan's own verification, `wb settings` and the commands named here"):
             self.assertIn(clause, text)
+        self.assertNotIn("Until this skill gives the route for those two levels", text)
 
     def test_the_declared_names_are_the_ones_the_spec_tables_list(self):
         with open(os.path.join(ROOT, "docs", "specs", "code-work.md"), encoding="utf-8") as handle:

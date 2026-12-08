@@ -1,7 +1,7 @@
 # code-work
 
 Status: Current. Approved by the owner on 2026-10-19. The plan format, the read subcommands, the
-plan approval record, the commit rules, the checkpoint and cap declarations, the `active` subcommand, the increment-loop and review skills, the reviewer agent and the push checkpoint are built; the delegated approval of a plan is built, other delegation and the reading of the caps are not (see "As built"). Paths, field
+plan approval record, the commit rules, the checkpoint and cap declarations, the `active` subcommand, the increment-loop and review skills, the reviewer agent and the push checkpoint are built; the delegated approval of a plan and the route of `increment-verdict` at `delegated` and `none` are built, other delegation and the reading of the caps are not (see "As built"). Paths, field
 names and file formats not yet built are proposals; the rules are the substance. Open items are listed at
 the end.
 
@@ -209,9 +209,20 @@ For each increment, in order:
    cap. At the cap, or on a repeated finding, stop and report.
 5. When the review passes, the verdict on it is given, and the work is committed through the commit helper (`safe-git.md`).
    The commit is local. The verdict is the checkpoint `increment-verdict` ("Checkpoints"), which stops for the owner by default:
-   at `block`, and at any reading the `run-increment` skill gives no route for, the agent reports once the review has passed
-   (step 4) and commits only on the owner's word.
-6. Start the next increment. Starting it is not a checkpoint; the verdict before it is.
+   at `block`, at any other reading but `delegated` or `none`, and for a plan that `wb run code-work delegable <plan>` does not
+   report delegable, the agent reports once the review has passed (step 4) and commits only on the owner's word. At `delegated`
+   the review engine reviews the increment too (`wb run --provides peer-review review-engine review-increment`, on the current
+   HEAD and the reviewed list), both reviewers review the final files after any fix, the agent writes the Result and the review
+   record, runs `wb increment-check` on the committed list just before the commit, commits, and goes on. At `none` it goes on
+   once its own review has converged, with no engine round and no check. The route and its stops are the `run-increment`
+   skill's (decision `2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax`). An `ok:` covers the files as the
+   check read them and not a later change (`trust-and-approval.md`, "The increment check"); the skill changes no file between
+   the check and the commit.
+6. Start the next increment. Starting it is not a checkpoint; the verdict before it is. At `block` the agent stops after the
+   commit; at `delegated` or `none` it starts the next one, and after the last it verifies the whole plan, sets the status and
+   commits the plan file alone, with the last increment's `Plan:` trailer, while its approval holds, with no engine round and
+   no check: the one path the check exempts is the plan, and a commit with no reviewed path could not pass it. This is the
+   skill's reading of "under the same conditions" in that decision's item 7.
 
 After the last increment, review and verify the whole plan, set the status, supply any
 required spec edit and decision record, and commit. Verifying the whole plan confirms that each increment's recorded
@@ -220,7 +231,10 @@ verification still stands and reruns only what a later change invalidated; it is
 
 The loop stops, with a report, on a failed verification the agent cannot resolve, a
 repeated identical failure, any exceeded cap, any hard stop, a missing approval, or a
-reviewer that gives no verdict.
+reviewer that gives no verdict; and, at every level of `increment-verdict`, on a `refused:` line from `wb increment-check`,
+any security finding (one the agent would reject included), any recommendation of a wider run or a security review, a plan
+change that needs a new approval, and a push (decision `2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax`,
+item 9).
 
 ## Review
 
@@ -231,7 +245,9 @@ step without a recorded outcome.
   lets the work proceed, which is an act of authority.
 - A human may review. A `peer-review` provider may also review, and may always give
   findings. It may give the verdict only when the owner has delegated that checkpoint
-  and the provider is installed and approved.
+  and the provider is installed and approved. At `increment-verdict: none` there is no delegate: the owner removed the second
+  reviewer, the agent's own converged review lets the increment be committed, and review stays mandatory (that decision,
+  item 5).
 - Without an installed provider, the owner reviews, or the run stops. The first-party provider is the review engine
   (`review-engine.md`, built: the module `review-engine` stores findings, the reviewer's verdict and its reading as
   data, and records no approval).
@@ -270,7 +286,7 @@ reports the effective values. The owner may also set a key, `approve-plan` among
 allow; they do not make a checkpoint delegable until the installer builds it, and the installer builds `delegate` for
 `approve-plan` and `increment-verdict` only. For `increment-verdict` the installer reads the level and nothing more: the route
 at `delegated` and `none` is the `run-increment` skill's, with the review engine's review of an increment and
-`wb increment-check` (increments D to F of that plan), and until those are built the skill reports and waits at every level.
+`wb increment-check` (built by increments D to F of that plan; "The increment loop", step 5).
 `delegated` is unproven until the owner's live trial (increment G) shows that the engine's reviewer reads an uncommitted change,
 and until then the recommended level is `block` (decision item 10).
 
@@ -529,10 +545,10 @@ effect for `approve-plan` since increment D of `2026-10-23-delegated-approval`, 
 - Built, from plan `2026-10-23-increment-loop-and-review-skills`: the neutral skills `run-increment`,
   `request-review` and `evaluate-findings`, and the neutral agent `reviewer` with `tools` of `read` and `search`, which
   the Claude layout renders as an allowlist of `Read`, `Grep` and `Glob`. The reviewer gives findings and a
-  recommendation, never a verdict, so the loop stops after review and the owner's word is the verdict. The plan
+  recommendation, never a verdict, so at `block` the loop stops after review and the owner's word is the verdict. The plan
   `delegated-approval` delegated the approval of a plan only; the verdict on an increment is the checkpoint `increment-verdict`
-  (declared by increment C of `2026-12-08-continue-increments-without-the-owner`, `block` by default), and the skill stops at
-  every level of it until that plan's increments D to F are built. The loop commits only when the owner asks, through `wb run safe-git commit`, and never
+  (declared by increment C of `2026-12-08-continue-increments-without-the-owner`, `block` by default); the skill stops at `block`
+  and goes on at `delegated` and `none` as that plan's increment F built it. At `block` the loop commits only when the owner asks, through `wb run safe-git commit`, and never
   pushes. Limits: the skills are advice, and nothing forces an agent to load one, count a round or stop; the caps
   they tell the agent to count are not enforced; a harness that cannot restrict an agent skips the reviewer with a
   report and keeps the skills, and the owner then reviews; the reviewer's restriction was shown by tests on the
@@ -586,6 +602,13 @@ effect for `approve-plan` since increment D of `2026-10-23-delegated-approval`, 
   `request-review` and `evaluate-findings`, in the `reviewer` agent, and in the policy line, which reached this repository's
   `AGENTS.md` by the owner's `wb upgrade`. Limits: it is advice, nothing blocks a run, and there is no checkpoint, level or
   setting for it; a plan already approved keeps its verification lines, which are run as written.
+- Built, from plan `2026-12-08-continue-increments-without-the-owner`, increment F: the route of `run-increment` at each level
+  of `increment-verdict` (the two lists, the engine's rounds by capability, `wb increment-check` just before the commit, the
+  stops that hold at every level), the engine as second reviewer in `request-review`, recording an engine round's findings in
+  `evaluate-findings`, the stop on any security finding in both, and `delegate-approval`'s rule that `delegated` reaches
+  `increment-verdict` only as `run-increment` says. `run-increment` may run to 80 lines. Limits: the skills are advice; nothing
+  forces an agent to run the check or to leave the files alone between the check and the commit; `delegated` is unproven
+  until the owner's live trial (increment G).
 - The helper reads untrusted plans and is bounded; the limits are in the plan `2026-10-21-code-work-plans`.
 
 ## Open items
