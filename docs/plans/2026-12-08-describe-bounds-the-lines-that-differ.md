@@ -16,7 +16,7 @@ When the plan is done:
   distance between the first and the last change no longer counts.
 - A whole new file, a deletion or an append is shown up to `MAX_DIFF`, since comparing it costs nothing. Today it is
   omitted past 500 lines.
-- The comparison keeps a time bound at least as tight as today's against a hostile file.
+- The comparison keeps a time bound at least as tight as today's against a hostile file, measured on the same machine.
 - The secret scan's false hits on ordinary repository content are measured on a wider sample. Those confirmed false are
   narrowed, and each narrowed shape keeps a test that a real key shape still hits.
 
@@ -62,10 +62,22 @@ When the plan is done:
     differing lines with a bound R on each region still allows about T/R regions of size R, costing about T·R, which
     passes today's ceiling once T is above about 500.
   - **So the new bound is on the cost.** Inside one file it bounds the sum, over the regions compared, of the product of
-    each region's two sides, at most today's 500 × 500. The pass that finds the regions is linear in the file and counts
-    in the measured time.
-  - **The figure.** One file's comparison on this machine (Python 3.15.0) takes at most 0.8 s on every hostile input:
-    today's 0.6 s plus a margin of 0.2 s. A file past the bound is omitted with `truncated: true`, as today.
+    each region's two sides. The pass that finds the regions is linear in the file and counts in the measured time.
+  - **The bound is 200,000, not 500 × 500.** The cost is not exactly the product: a lopsided pair of sides costs more
+    than a square one of the same product.
+    - **The reference** is today's worst: 500 lines of `a` against 500 lines that alternate `a` and `b`, timed as a plain
+      `difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes()`. It took 0.847 s.
+    - **At 250,000** the worst found was 0.89 s, for 350 lines of `a` against 714 lines of `ab`.
+    - **At 200,000** the worst found was 0.656 s, or 0.77 of the reference, for 316 lines of `a` against 632 lines of
+      `ab`. The sweep covered side ratios from 1:1 to 1:20, in both orientations, for `a` against `ab` and against `aab`.
+      That leaves a margin of about a quarter for timing noise.
+    - Measured on 2026-12-08 on the owner's machine, Python 3.15.0, median of 3, as plain `difflib` on the sides (the
+      costliest branch of the change compares them whole). The Result's earlier single-call figures (0.87 s and 0.91 s)
+      are from one run each and are superseded by these.
+  - **The figure.** The October pass recorded about 0.6 s at the old bound, but today's worst on this machine is about
+    0.85 s. So the figure is relative to the reference above, which the test times in the same run: one file's comparison
+    takes no longer than the reference, and at most 1.0 s. A file past the bound is omitted with `truncated: true`, as
+    today.
   - The 20 s `DIFF_BUDGET` stays. It is checked between files.
 - **A value is never cut** (decision `2026-10-25-describe-interface-for-action-review`, item 3). A diff is whole or omitted.
 
@@ -74,15 +86,21 @@ When the plan is done:
 1. **A small change far apart is no longer truncated.** A commit that changes a plan's `Status:` line and appends to its
    Result, more than 500 lines apart, gets a whole `diff` and `truncated: false`, with a test. So does a source file with
    two small edits far apart.
-2. **The hostile inputs stay fast.** Each finishes one file's comparison in at most 0.8 s on this machine, or is omitted
-   with `truncated: true`. Each has a test, and the time is recorded with its provenance. The inputs:
+2. **The hostile inputs stay fast.** Each finishes one file's comparison no slower than the reference (above), timed in
+   the same test run, and in at most 1.0 s, or is omitted with `truncated: true`. Each has a test, and the time is
+   recorded with its provenance. The inputs:
    - the M2 inputs and the 1,000 alternating lines;
-   - the review's input: a side near `MAX_SIDE` that alternates one unique anchor line with blocks of repeated short lines,
-     each block changed on the other side, sized so the sum of the products sits just under 500 × 500, and again just over
-     it.
+   - the costly shapes the increment review found: lines of `a` against lines of `ab` or `aab`, with the product of the
+     sides just under 200,000 and just over it, at side ratios from 1:1 to 1:20, in both orientations;
+   - one such costly region between unique anchors in a long file, and blocks of them whose sum of products sits just
+     under 200,000, and just over it;
+   - a side near `MAX_SIDE` of tens of thousands of one-line regions between unique anchors;
+   - a side near `MAX_SIDE` that alternates unique anchors with changed blocks, whose sum of products passes the bound.
 3. **The diff is correct.**
    - Applying the diff `describe` builds to the old side gives back exactly the new side. This is tested first, on random
      inputs with repeated lines, moved blocks, many anchors and a missing final newline.
+   - The test counts the cases it compared and those that went through the anchors. It fails unless at least 90 % of
+     its cases are compared, and at least half go through the anchors. It also checks each hunk's ranges on both sides.
    - On the existing distinct-line cases, the diff still equals `difflib`'s.
    - A value is never cut.
 4. **The secret scan.**
@@ -117,21 +135,22 @@ comparing the regions that differ passes the bound. A new file, a deletion or an
    - **These must fail before the change:**
      - two one-line changes 1,200 lines apart, in a long Markdown file and in a long source file, give a whole diff;
      - a new file of more than 500 lines gives a whole diff up to `MAX_DIFF`;
-     - the review's input sized just under the bound is compared.
+     - the costly blocks between anchors whose sum sits just under 200,000 are compared.
    - **These are guards, and may pass before the change:**
-     - the round trip of criterion 3, on random inputs with repeated lines, moved blocks, many anchors and a missing final
-       newline;
-     - the hostile inputs of criterion 2 finish within 0.8 s, or are omitted with `truncated: true`;
+     - the round trip of criterion 3, with its counts;
+     - the hostile inputs of criterion 2 finish no slower than today's worst in the same run, and within 1.0 s, or are
+       omitted with `truncated: true`;
      - the `difflib` equality on the existing distinct-line cases.
 2. **Change `_text_diff` so the comparison is bounded by its cost, not by the span of the changes.** For example, split the
    middle on lines that occur exactly once on each side and in the same order, and compare only the regions between them.
-   Bound the sum over the regions of the product of each region's two sides by 500 × 500.
+   Bound the sum over the regions of the product of each region's two sides by 200,000 (`MAX_COST`).
    - Keep the shared-prefix and shared-suffix shortcut.
    - Keep `DIFF_BUDGET`.
    - Never cut a value.
 3. **Measure one file's comparison** on the hostile inputs and on the far-apart cases, on this machine, and record the times
    with their provenance in the Result.
 4. **Update `safe-git.md`:**
+   - a row for `MAX_COST` in "Caps and their sources";
    - the stated limit, what counts toward it, the times, and what the bound still lets through;
    - that a whole new file, a deletion or an append is now shown up to `MAX_DIFF`, so more text reaches the bridge.
 5. **Security checkpoint, before the commit.** Ask the owner whether to run the installed `security-review` on the new bound
@@ -252,6 +271,16 @@ real key shape it flagged before.
   - The review's hostile input is sized against the product bound.
   - Criterion 5 matches each increment's spec.
   - A's tests are split into those that must fail first and guards.
+- **Round 3, after the revision to a lower bound: no blocking findings; five applied.** This was the last round under the
+  cap of 3.
+  - The relative figure names its reference: 500 lines of `a` against 500 that alternate `a` and `b`, timed in the same
+    test run.
+  - The costly shapes are swept over side ratios from 1:1 to 1:20, in both orientations. The worst found is recorded
+    with its shape.
+  - The two sets of timings are reconciled: the medians of 3 are the baseline.
+  - The uncommitted spec edit now gives 200,000, and lands with the code.
+  - The round trip's minimums are stated.
+  - Noted, not a defect: a further revision that needs this reviewer would hit the cap.
 
 **The review engine, through `ask-codex`, 3 rounds of its bound 3, on 2026-12-08:** rounds 1 and 2 on `standard`
 (gpt-5.6-terra), round 3 on `second-opinion` (gpt-6.1-sol). Converged.
@@ -265,7 +294,9 @@ real key shape it flagged before.
   verdict step. A `Hard stop:` line in Risks makes the plan not delegable (`wb run code-work delegable` reports false), so
   each increment waits for the owner's verdict at any level.
 - **Round 3:** no findings.
-- **Left for the owner:** nothing.
+- **Round 4, after the revision to a lower bound:** the owner extended the bound from 3 to 5 at `ask`. On
+  `second-opinion` (gpt-6.1-sol), no findings. Converged.
+- **Left for the owner:** the new approval of the revised plan.
 
 ## Deferred work
 
@@ -274,4 +305,47 @@ real key shape it flagged before.
 
 ## Result
 
-Empty until work starts.
+### Increment A: in progress, stopped on a failed criterion (2026-12-08)
+
+**Done so far.** The change is built and tested in a scratch copy; nothing under `packages/` has been written. The spec
+`docs/specs/safe-git.md` is edited in the project ahead of the code, and lands with it or is reverted.
+
+- **Tests written first.** A new file, `test_safegit_describe_span.py`. On the unchanged helper, 6 of its 10 tests
+  failed, as intended. The 4 guards passed.
+- **The change.** `_anchors` (the patience method), `_middle_codes` and `MAX_COST` = 500 × 500, all in
+  `helper/safe-git`.
+- **Verification.** The `safe-git` root, run with `python3 -B -m unittest discover` on the scratch copy, ran 712 tests,
+  OK.
+- **The action-review root.** On the scratch copy it ran 1,046 tests with one failure,
+  `test_the_environment_holds_exactly_path_home_and_lang`. It fails because macOS adds `__CF_USER_TEXT_ENCODING` to the
+  child's environment. The same test fails on an unchanged copy at `f7eaf80`, so the failure predates this plan.
+
+**Why it stopped.** The reviewer agent's round 1 returned two blocking findings:
+
+- The test input "just under the bound" is the same sequence shifted by one line, which is cheap for `difflib`, so the
+  timings proved less than they claimed.
+- The round-trip guard skips every trial whose diff is omitted, and counts nothing.
+
+Measuring the shapes the reviewer named (Python 3.15.0 on the owner's machine, one call, `_text_diff`) showed:
+
+- 500 lines of `a` against 250 pairs of `ab`: 0.87 s on the unchanged helper, 0.84 to 0.87 s on the new one.
+- 400 lines of `a` against 624 of `ab`: 0.91 s on the new helper. The old bound omits this input, because one side is
+  over 500 lines.
+- 38,071 one-line regions between unique anchors: 0.17 s.
+- The M2 `%02d` shape, at 500 × 500 and at lopsided sizes: at most 0.005 s.
+
+So criterion 2's figure of 0.8 s fails, and it fails on today's code too. Today's real worst on this machine is about
+0.87 s, not the 0.6 s the October pass recorded. The new bound's worst is about 5 % above today's, which also misses the
+Goal's "at least as tight as today's".
+
+**The owner's decision, 2026-12-08.** The owner chose to lower the bound rather than accept the extra time. The plan's
+bound became 200,000 and its figure became relative: no slower than today's worst on the same machine, and at most
+1.0 s. The costly shapes joined the test inputs. The revised plan goes back to review and to the owner's approval.
+
+**Left open, before the revision.** The fix needed the owner's word, because it changes the approved plan's bound or its
+figure. The other
+findings, to apply after that:
+
+- the test inputs;
+- the round-trip counts;
+- a row for `MAX_COST` in "Caps and their sources".
