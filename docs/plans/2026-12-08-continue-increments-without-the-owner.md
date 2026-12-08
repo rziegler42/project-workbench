@@ -1,6 +1,6 @@
 # Continue from one increment to the next without the owner
 
-Status: Proposed
+Status: In Progress
 Created: 2026-12-08
 Candidate: workbench-v1#increment-verdict
 Specs: code-work, trust-and-approval, command-permissions, installer-interface, review-engine, review-profiles, safe-git
@@ -781,4 +781,42 @@ the harness prompt).
 
 ## Result
 
-Empty until work starts.
+The plan was approved by the owner on 2026-12-08 at level `ask`, at commit `a43ac6c`, region `26e61392…`.
+
+### Increment A (2026-12-08)
+
+**What was done.** The record
+`docs/decisions/2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax.md` was written as `Proposed`.
+
+- Step 1's reading was covered by the plan's reviews and is carried in the record's Evidence: `delegation.py`
+  `_profile_gate`, and `settingscmd.py`, which prints only profile names.
+- Step 2 had nothing to change. `docs/decisions/README.md` in this repository holds rules only and no index table.
+
+**Verification as run, after the last edit:** `wb run code-work check` (129 plans, no problems) and `wb check` (no
+problems).
+
+**Review.** The `reviewer` agent, two rounds of the cap of 3, two exchanges of 6.
+
+- **Round 1:** eight findings, one blocking. The record had dropped the binding of committed files to the reviewed bytes.
+  All eight were applied:
+  - the hash binding, the rule that every reviewed path is committed, and that a later change needs a new round;
+  - the version-1 `checkpoints` entry as a second personal source;
+  - the `record-paths` command named;
+  - the Evidence's tool versions and hashes;
+  - the third log finding;
+  - the commit key's separate level, with the trial caveat;
+  - which part of 2026-10-26 decision 3 is followed and which refined.
+
+  The eighth, that the plan names a README index that does not exist, is recorded here.
+- **Round 2:** no blocking findings. Six small points were applied:
+  - `delegate-profiles` applies for this key whatever `approve-plan` reads;
+  - unambiguous item references;
+  - deletions covered;
+  - full hashes and the check results in the Evidence;
+  - the commit hook's failure and time-out cases;
+  - the full reason no profile relaxes the key.
+
+  Rejected: none.
+
+**Acceptance.** The owner accepted the record on 2026-12-08 at level `ask`: `wb run groundwork accept` with the preview's
+digest `a2de4039…`, confirmed at the harness prompt. The record's SHA-256 at acceptance was `da98ff44…`.
