@@ -117,7 +117,7 @@ def _once(words):
 OWNER_RUN = _once(spec.word for spec in INSTALLER_KEYS.values())
 # Commands an agent may run: they only read, or run a helper that checks its own pin.
 AGENT_SAFE = ("verify", "preview", "launch", "check", "run", "plan-status", "settings", "doctor", "gate",
-              "agent-gate", "gate-command", "delegate-approve-plan")
+              "agent-gate", "gate-command", "delegate-approve-plan", "increment-check")
 # Of the agent-safe words, those that are not a key of the owner's ``levels`` table
 # (``docs/specs/command-permissions.md``, "A level for every command"): the hook entry points, which the
 # harness runs and the owner does not; the words that only dispatch to an action; and the action that reaches another

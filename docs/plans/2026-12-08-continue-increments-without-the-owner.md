@@ -1073,3 +1073,86 @@ delegated plan approval, and the secret scan.
     edit, which would need a third release.
 
 **Not done:** the check that reads the report (E), the skill (F) and the trial (G).
+
+Committed as `c5368ff`.
+
+### Increment E (2026-12-08)
+
+**What was done.**
+
+- **`wb increment-check`** (new `workbench/incrementcheck.py`). It checks, in order:
+  - the committed list's form;
+  - the provider's report for `<plan>#<label>`;
+  - convergence within the bound;
+  - the three heads;
+  - the profile;
+  - every committed path.
+
+  It prints `ok:` or `refused:`. It reads no level and writes nothing.
+- **`approvalcmd.py`:**
+  - `resolve_provider` is split out of `resolve_delegation`, with the same order and errors.
+  - `increment_convergence` and `parse_increment_convergence` read a report of format 2 and kind `increment` within 65,536 bytes, which must name the plan and the label asked for.
+  - `parse_convergence` still accepts a plan's report only.
+- **`delegation.py`:** `_profile_gate` keeps the level reading and calls the shared `profile_check`. Its messages for a plan are unchanged.
+- **`levels.py`:** `increment-check` is an agent-safe word, so the key `wb increment-check` is of the class `reads`, offers `block` and `none`, and defaults to `none`.
+- **`cli.py`:** routing and usage.
+- **Docs and tests:**
+  - `docs/development.md`: a row for the command.
+  - Specs: `installer-interface.md` (a row and a section), `command-permissions.md` (the agent-safe list and a row), `trust-and-approval.md` (the section "The increment check", and a stale sentence).
+  - `tests/test_levels.py`: the agent key list.
+- **Outside the affected areas:** the stale "not yet built" sentence in `review-profiles.md`, which E made false.
+
+**Deviations, and the owner's decisions.**
+
+- **How HEAD is read.** The plan says E stops and reports if the installer has no reading of HEAD. It had none: it read only `.git/index`. I stopped and asked. The owner chose on 2026-12-08 to read `.git/HEAD`, then the loose ref or `packed-refs`, through the kit's no-follow reader, never running git.
+- **Two of the four promised checks are the commit's.** The todo item from D's security review asked E to check that the named paths are in git's spelling and that each absent path is a real deletion. A read-only probe (`wb run safe-git describe commit`, `workbench/safe-git` 0.1.0, at `c5368ff`, 2026-12-08) refused both an absent untracked path and an upper-case path with `path_unknown`, so the commit enforces both. E adds no check for them; the spec says so.
+- **Built in a scratch copy first.** `workbench/*.py` was then written whole, one file at a time, `levels.py` last.
+
+**Verification as run.**
+
+- **Before the change.** `tests/test_incrementcheck.py` failed on all 41 of its first tests against the committed code with only the new module added (85 subtest failures, 2 errors). The three tests added in round 1 failed against the code before their fixes.
+- **In the repository, after the change.**
+
+  | Run | Result |
+  |---|---|
+  | `test_incrementcheck.py` (after round 1) | 45, OK |
+  | `test_levels.py` | 37, OK |
+  | `test_cli.py` | 36, OK |
+  | `test_delegation.py` | 121, OK |
+  | `test_approvalcmd.py` (also after round 1) | 50, OK |
+  | `test_permissions_drift.py` (also after round 1) | 23, OK |
+  | `wb check` | no problems |
+
+- **`test_boundary.py` fails, as before E.** 23 run, 2 failures: the exempt-files test and the module-name scan. Its scan finds the same set before and after E, compared line by line against the committed tree. E's new test file had added one finding (the engine's folder name), which was removed by taking the folder from `reviewrecords.py`.
+- **Full suite, before the round 1 fixes.** `python3 -B -W error tests/run_all.py`: 9,137 tests in 15 roots, 4 failures, all already on the owner's todo list:
+  - `test_boundary` ×2, as above;
+  - `test_run`'s module-name test, which names `reviewrecords.py` as before E;
+  - action-review's environment test (macOS).
+
+  The round 1 fixes changed only `incrementcheck.py`, `approvalcmd.py`'s report parser and the new tests. The tests of those were rerun; the full suite was not.
+
+**Security review** (the `security-reviewer` agent, at the owner's word on 2026-12-08). No critical or high findings.
+
+- **Medium, deferred by the owner on 2026-12-08.** An `ok:` is not bound to the bytes the commit takes. A file swapped to other bytes and back around the check is committed under it, in either order of `describe` and the check (tested on a scratch repository). The fix proposed would tie the installer to the commit helper's digest format. The spec now states the gap, and it is on the owner's todo list. F must not treat `ok:` as covering a later change. Until the owner accepts this limit or supersedes the decision, the accepted decision `2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax`, item 3 ("its bytes are the bytes reviewed"), says more than the check guarantees.
+- **Low, fixed.** `read_head` could disagree with git where `.git/commondir` redirects the refs or a reftable holds them. Both now refuse.
+- **Low, deferred to the owner's todo list.** The plan's approval is read only when the plan is committed, and the plan hash the round read is not compared.
+- **Low, documented and on the todo list.** Mode-only changes and record-file content pass the check.
+- **A slip of the agent's own.** As in D, it ran a leftover script from an earlier review before reading it. The script ran read-only `git diff` and `git status` on this repository and wrote only to its scratch directory.
+
+**Review.** The `reviewer` agent, two rounds of the cap of 3, two exchanges of 6, with no blocking findings in either.
+Round 2 confirmed the round 1 fixes. It raised three points:
+- The binding gap against decision item 3, recorded above.
+- The HEAD route, already recorded in this Result; the reviewer read the plan before the Result was written.
+- A `reftable` directory refuses with the general "cannot be read" reason, not "has reftable". It still refuses, and it is left as it is.
+
+Round 1:
+
+- **Applied:**
+  - two stale "not yet built" sentences (F1);
+  - a traceback instead of a refusal when the tree cannot be opened (F5);
+  - one fold for duplicate paths in the report and in the list (F6);
+  - a provenance line for the `describe` probe (F7).
+- **Recorded here:** the HEAD route (F2); `test_boundary` reported as failing, not passing (F8).
+- **Documented and on the owner's todo list:** record files accepted by name and folder alone, where the decision names the `record-paths` list (F3); mode-only changes (F4).
+
+**Not done:** the skill (F) and the trial (G).

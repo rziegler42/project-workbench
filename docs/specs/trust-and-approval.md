@@ -163,8 +163,8 @@ offers only the levels its command or checkpoint supports (`command-permissions.
 The checkpoints that `delegate` can take effect for are `approve-plan` and, since decision
 `2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax`, `increment-verdict`, the verdict on an increment's
 review. That decision says what its delegate needs: both reviewers' reviews converged on the files committed, on a profile
-the owner allows, as `wb increment-check` (increment E of `2026-12-08-continue-increments-without-the-owner`, not yet built)
-will check. At `none` the owner removes the second reviewer, and the agent's own review is still mandatory. `delegated` is
+the owner allows, as `wb increment-check` (increment E of `2026-12-08-continue-increments-without-the-owner`; below, "The
+increment check") checks. At `none` the owner removes the second reviewer, and the agent's own review is still mandatory. `delegated` is
 unproven until the owner's live trial (increment G of that plan) shows that the engine's reviewer reads an uncommitted change;
 until then keep `block`.
 
@@ -644,6 +644,54 @@ rounds and its findings are fixed.)*
   that an entry equal in all four values reads `not approved` with the reason; a delegated entry that differs from the
   plan now reads like any other entry that does not count. The gate prints the same reason. Nothing in the reading
   checks the provider (an accepted risk, above).
+
+### The increment check
+
+*(Built by plan `2026-12-08-continue-increments-without-the-owner`, increment E, beside delegated plan approval; the decision
+`2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax` says what its `ok:` may stand for.)*
+
+`wb increment-check '<plan>#<label>' --head <hash> -- <committed path>...` checks one increment's review just before the commit and
+writes nothing. It reads the level of no checkpoint: whether an `ok:` may stand for the owner's verdict on the increment is the
+skill's, at the level of `increment-verdict`. It is within `module-boundary.md` on the terms delegated plan approval is: it knows
+no kind of review beyond the report's `kind`, and it takes the spelling of a review's record files from `workbench/reviewrecords.py`.
+It checks, in this order, and stops at the first failure with one line `refused: <reason>`:
+
+1. **The committed list.** 1 to 256 paths, each in its one spelling under the project root, passing the path rules, not to be taken
+   for an option, not under `.git` in any case, and none named twice in any case.
+2. **The provider and its report.** The one installed module that provides `peer-review` and declares `convergence`, found and held
+   to the pin rules as delegated plan approval finds it, is run with `<plan>#<label>` through the launcher. The report must be one
+   JSON object and a newline within 65,536 bytes, of format 2 and kind `increment`, with exactly the fields of a plan's report and
+   `plan`, `label`, `head` and `paths`; it must name the plan and the label asked for, its review must be `increment-` and 16
+   hexadecimal digits, its head 40 lowercase hexadecimal digits, and its paths 1 to 100 entries of exactly `path` and `sha256`
+   (a path passing the path rules, named once in any case; a SHA-256, or null for a path the round read as absent). Delegated plan
+   approval still reads only a plan's report.
+3. **Convergence.** The review converged, and used no more rounds than its bound.
+4. **The heads.** The given head is the head the last round recorded, and the project's current `HEAD`. `HEAD` is read from the files
+   below `.git` with no link followed and git never run: a detached `HEAD` of 40 hexadecimal digits, or `ref: refs/heads/<name>`
+   and then the loose ref, or else its one entry in `packed-refs` (its header and peeled lines skipped). A ref that is itself
+   symbolic, a branch with no commit, a name with a part that begins with `.` or ends in `.lock`, a hash of another length, a `.git`
+   that is a file (a linked worktree), a `.git` with a `commondir` or a `reftable` (refs that live elsewhere, which git would
+   read and this check would not) and any line that cannot be read refuse.
+5. **The profile.** The owner's settings are read once; a file that cannot be used refuses, and is never read as `any`. Then the
+   comparison of `delegate_profiles` that delegated plan approval makes (above, "Delegated plan approval records", the profile
+   check; the code is shared), with the same fail-closed cases. The level of `approve-plan` is not read.
+6. **The paths.** Each committed path is read with no link followed and is one of: a path the last round read, with the SHA-256 it
+   has now (absent matches absent); the plan, while the installer's own reading of its approval says `approved`; or a record file
+   of this review, `<engine folder>/<review>/<name>` with a name the engine uses, present as a regular file. Every path the round
+   read is in the list.
+
+What the check does not do. The commit helper refuses a path git does not track that is not
+there, and a path in another case than git's, so a path the round read as absent is a real deletion and the list is in git's
+spelling by the time the commit is made. (Provenance: `wb run safe-git describe commit` of `workbench/safe-git` 0.1.0, run on
+2026-12-08 at commit `c5368ff` with one absent untracked path and one path in upper case, refused each with `path_unknown`.) The
+check compares content only: a change of a file's mode since the round, or an increment that only changes a mode, passes it, and
+a record file of this review passes by its name and folder, whatever it holds. The hashes are of the working tree when the check runs,
+and an `ok:` is not bound to the bytes the commit then takes: the commit's state digest binds the commit to what `describe` saw,
+and a file changed to other bytes and back around the check, in either order of `describe` and the check, is committed under an
+`ok:` that read other bytes (shown by the security review of increment E on a scratch repository). The plan's own approval is read
+only when the plan is in the committed list, and the hash of the plan the round read is not compared. Closing these is for the
+owner to decide; until then an `ok:` says what the files were when the check read them, and no more, which is less than the
+decision `2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax`, item 3, says of the bytes committed.
 
 ### Checkpoint and cap settings, and the edit gate
 

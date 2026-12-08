@@ -96,52 +96,64 @@ def unusable(guarded, ident, modules, profile):
     return None
 
 
+# What a refusal of the profile comparison tells the agent to do instead, for a plan: where the owner's setting is not valid, and
+# otherwise.
+PLAN_OWNER = ("the owner approves the plan with `wb approve-plan <plan>`", "the owner approves the plan themselves")
+
+
 def _profile_gate(guarded, start, review, process):
-    """The owner's ``delegate_profiles`` against the last round of the review: nothing for ``any`` or no entry; for a list, a refusal
-    (``ApprovalError``) unless every listed profile exists and can be used and the request the last round recorded equals one of them
-    on the normal form of the record (bridge, model, effort and options; an absent model or effort equals a null one, absent options
-    equal the empty map, the options compare as unordered maps; the name is not compared). An invalid entry, a profile file that
-    cannot be used, an unknown request and no match each refuse. It is made once, here
-    (``2026-11-04-delegated-approval-checks-the-profile-of-the-last-round``). The settings are read once, here, and that one reading
-    decides both questions: whether the checkpoint still reads ``delegate`` for the process module `process` (a file that was damaged,
-    replaced or changed since the first read reads as not delegating and refuses) and what ``delegate_profiles`` holds. A damaged
-    file has no checkpoint, so its absent entry is never taken for ``any``."""
+    """The owner's ``delegate_profiles`` against the last round of the review of a plan. The settings are read once, here, and
+    that one reading decides both questions: whether the checkpoint still reads ``delegate`` for the process module `process` (a
+    file that was damaged, replaced or changed since the first read reads as not delegating and refuses) and what
+    ``delegate_profiles`` holds (``profile_check``). A damaged file has no checkpoint, so its absent entry is never taken for
+    ``any``. The level reading is this caller's; the comparison is shared with the increment check (plan
+    ``2026-12-08-continue-increments-without-the-owner``, increment E)."""
     loaded = settings.load(guarded)
     if settings.effective(loaded, process.checkpoints, ()).checkpoints.get(settings.APPROVE_PLAN) != settings.DELEGATE:
         raise approvalcmd.ApprovalError(
             "the checkpoint approve-plan is not set to delegate in the owner's personal settings (it changed during the checks), so the "
             "owner approves a plan with `wb approve-plan <plan>`; nothing was recorded")
+    profile_check(guarded, start, loaded, review, PLAN_OWNER)
+
+
+def profile_check(guarded, start, loaded, review, owner):
+    """The owner's ``delegate_profiles``, as the settings `loaded` hold it, against the last round of `review`: nothing for ``any``
+    or no entry; for a list, a refusal (``ApprovalError``) unless every listed profile exists and can be used and the request the
+    last round recorded equals one of them on the normal form of the record (bridge, model, effort and options; an absent model or
+    effort equals a null one, absent options equal the empty map, the options compare as unordered maps; the name is not
+    compared). An invalid entry, a profile file that cannot be used, an unknown request and no match each refuse. It is made once
+    per caller (``2026-11-04-delegated-approval-checks-the-profile-of-the-last-round``). `owner` is the pair of texts that say what
+    the owner does instead: where the entry is not valid, and otherwise. It reads no level: a caller that must, reads it first
+    from the same `loaded`."""
+    instead, themselves = owner
     reading = loaded.delegate_profiles
     if reading is None or reading == settings.ANY:
         return
     if reading == settings.INVALID:
         raise approvalcmd.ApprovalError("the owner's delegate_profiles setting is not valid (`wb settings` and `wb doctor` say why), so "
-                                        "the owner approves the plan with `wb approve-plan <plan>`; nothing was recorded")
+                                        "%s; nothing was recorded" % instead)
     try:
         found = settings.read_profiles(guarded)
     except profiles.ProfileError as exc:
-        raise approvalcmd.ApprovalError("delegate_profiles lists profiles and %s; the owner approves the plan themselves"
-                                        % display.clean(str(exc))[:200])
+        raise approvalcmd.ApprovalError("delegate_profiles lists profiles and %s; %s"
+                                        % (display.clean(str(exc))[:200], themselves))
     for name in reading:
         if name not in found.profiles:
-            raise approvalcmd.ApprovalError("the listed profile %s is not in review-profiles.json; the owner approves the plan "
-                                            "themselves" % _quoted(name))
+            raise approvalcmd.ApprovalError("the listed profile %s is not in review-profiles.json; %s" % (_quoted(name), themselves))
     _, ident, modules = approvalcmd.installed_modules(start)
     for name in reading:
         problem = unusable(guarded, ident, modules, found.profiles[name])
         if problem:
-            raise approvalcmd.ApprovalError("the listed profile %s cannot be used: %s; the owner approves the plan themselves"
-                                            % (_quoted(name), problem))
+            raise approvalcmd.ApprovalError("the listed profile %s cannot be used: %s; %s" % (_quoted(name), problem, themselves))
     asked = review.last_requested
     if asked is None:
         raise approvalcmd.ApprovalError("the review did not record the request of its last round (an older round, or an engine that "
-                                        "cannot report it), so no listed profile can be compared; the owner approves the plan "
-                                        "themselves")
+                                        "cannot report it), so no listed profile can be compared; %s" % themselves)
     now = (asked.bridge, asked.model, asked.effort, asked.options or {})
     if not any(now == (found.profiles[name].bridge, found.profiles[name].model, found.profiles[name].effort,
                        dict(found.profiles[name].options)) for name in reading):
         raise approvalcmd.ApprovalError("no listed profile asks for what the last round asked (a profile edited since, or a round on "
-                                        "another one); run another round, or the owner approves the plan themselves")
+                                        "another one); run another round, or %s" % themselves)
 
 
 def _bytes(root, plan):
