@@ -1,6 +1,6 @@
 # The freecad module on FreeCAD 26.3: checked examples, corrected skills and skills that get loaded
 
-Status: Approved
+Status: In Progress
 Created: 2026-12-08
 Candidate: none (a correction of the completed `workbench-v1#cad-modules` that follows from findings in use and from an upstream version change; it adds no new direction)
 Specs: module-contract, harness-modules
@@ -329,4 +329,62 @@ Left for the owner: approval of the plan, and what the uncommitted changes the b
 
 ## Result
 
-Empty until work starts.
+### Increment A
+
+Done, in a scratch copy first and then copied in: `tests/run_examples.py` (new) and `tests/test_freecad_module.py`
+(`CHECKED`, the scope test that reads it, an `Examples` class of seven tests, and a docstring naming 26.3). Outside the
+increment's listed areas: the row for the runner in `docs/development.md` (AGENTS.md asks for new commands to be recorded
+there), and the two approval records the owner's `wb release-approvals` wrote under `workbench/shipped_approvals/packages/`.
+
+Verification as run:
+- Module tests: 28 tests OK in scratch, then in place after the first copy-in; `git diff --check` printed nothing. With
+  `CHECKED = ("freecad-python",)` the two checked-skill tests fail as they should (blocks with no marker; opening does not
+  name FreeCAD 26.3).
+- Baseline, `run_examples.py --unmarked --timeout 180`, every block run on its own. Provenance: FreeCAD 26.3.0 build
+  20261203 (AppImage), Python 3.13.18, OpenCASCADE 8.0.2, skills at commit `e34b1b0` (the runner ran from scratch, so it
+  printed `commit unknown`). Result: 95 pass, 65 fail of 160.
+  Per skill (pass/run): assembly 1/6, curved-shapes 1/1, curves 1/5, draft 21/21, fem 1/8, gui-and-workbenches 8/12,
+  image-to-model 2/5, import-export 5/5, macros 4/7, mcp 2/3, measure-and-inspection 6/6, mesh 1/8, parameters 2/7,
+  part 10/10, partdesign 1/11, python 4/6, reverse-engineering 1/7, sketcher 8/8, surface 13/13, techdraw 3/11.
+- Classification of the 65 failures (a scratch diagnostic reran each `NameError` block with the earlier blocks of its file
+  prepended):
+  - 53 `NameError`: the block uses a name an earlier block defines. 38 pass when chained, so they are order-dependent, not
+    broken; 15 still fail, below.
+  - 11 need the GUI (`FreeCADGui` has no `addCommand`, `Selection`, `Control`, `Workbench`, `ActiveDocument`,
+    `runCommand` headless): curves 4, gui-and-workbenches 4, macros 3, and they are to be marked `live`.
+  - 1 `ModuleNotFoundError`: `freecad-reverse-engineering` reference block 1 puts a placeholder folder on `sys.path` and
+    imports the bundled `mesh_report`, so it fails anywhere; its blocks 2 to 6 fail with `NameError` because block 1 did.
+  - A 26.3 API change: `freecad-fem` sets `solver.GeometricalNonlinearity = "linear"`; on 26.3 the CalculiX solver's
+    `GeometricalNonlinearity` is `App::PropertyBool` (checked with `getTypeIdOfProperty`), so the string raises
+    `TypeError: type must be bool, not str`. It fails fem blocks 2 to 8.
+  - Example defects: `freecad-python` reference blocks 2 and 4 use `box` after block 1 removed it (`ReferenceError`);
+    `freecad-mcp` reference block 3 uses `base`, which no block defines.
+- Runner bug found and fixed before copying in: the output filter dropped the FreeCAD version line of the provenance header.
+
+Review (reviewer agent, round 1 of 3): no blocking findings. Applied, in scratch, then copied in:
+- F1, the classification above did not add up to 65 (11 GUI blocks, not 12; one import error left out): corrected above.
+- F2, blocks that call `tempfile.mkdtemp()` wrote outside the work directory: the runner now sets `tempfile.tempdir` to the
+  work directory in the code it sends. Setting `TMPDIR` instead was tried and failed, because the AppImage mounts itself
+  under `TMPDIR` and the cleanup then hit that mount. FreeCAD still writes its own user configuration under the home folder,
+  which the Risks line does not mention.
+- F4, the test named for the programs the runner starts did not read them: it now reads every `run([...])` call and
+  allows only `freecadcmd` and `git`, and `subprocess.Popen` inside `run()` as the only start.
+- F5, an `assert` in a function body, a class body or a string counted: the check now parses the block and needs an
+  `assert` outside them.
+- F6, a python fence the parser cannot read passed unchecked: `problems()` now compares every python fence, in any
+  spelling, with the blocks read.
+- F7, a timeout could leave FreeCAD running: each block runs in its own process group, killed whole at the timeout.
+- F8: the provenance call no longer ends the runner on a timeout and says when the version query or git failed; a run with
+  no `freecadcmd` exits 2, not 0; the runner's command is in `docs/development.md`; the test docstring names 26.3.
+- F3, a security observation: the runner executes every python block of the folder it is given, with the user's rights,
+  environment, home folder and network, and in B to H it runs blocks the agent drafted before the owner has released them.
+  Not changed; put to the owner as a security-review question.
+
+Verification after the fixes:
+- Module tests in scratch: 30 tests OK. The three new and changed tests fail against the first runner (fence check, the
+  assert that never runs, the programs started).
+- Throwaway skills in scratch: a block that calls `mkdtemp()` left no folder in the system temporary directory; a block
+  that sleeps 60 s was reported `timed out after 3 s` with `--timeout 3`, and no example process was left running.
+- The full baseline again with the revised runner: the same pass or fail for each of the 160 blocks (95 pass, 65 fail).
+
+Not run: no block was run live (that is C, G and H).

@@ -1,7 +1,8 @@
 """The real `freecad` module in `packages/workbench/`: its declaration, its file list and its neutral skills
 (criteria 1 to 3 of plan `2026-10-28-freecad-module`). The package tree hash changes with this module, so the shipped
 approvals are stale until the last increment of that plan. The tests prove structure and scope; the skills' technical
-advice is checked by running FreeCAD 1.1.4 where the plan says so, and that is recorded in the plan, not tested here."""
+advice is checked by running FreeCAD where a plan says so, and recorded in that plan, not tested here: on 1.1.4 for the
+first two plans, and on 26.3 with `run_examples.py` for the skills in `CHECKED` (plan `2026-12-08-freecad-26-refresh`)."""
 
 import ast
 import hashlib
@@ -12,6 +13,7 @@ import shutil
 import tempfile
 import unittest
 
+import run_examples
 from tests import support_install
 from workbench import neutral, verify
 
@@ -29,6 +31,9 @@ SCRIPT = os.path.join(NEUTRAL, "skills", "freecad-reverse-engineering", "scripts
 # The sha-256 of the owner's script as read on 2026-10-28 (plan 2026-10-28-freecad-module, Assumptions).
 SCRIPT_SHA256 = "4f7930f406d4ef099bedc5c577fb7cbbb539f2fdc28edb5929f3e9206f362667"
 SCRIPT_IMPORTS = {"json", "os", "math", "sys", "FreeCAD", "Mesh", "numpy", "Part"}
+# Skills whose examples are marked and checked on FreeCAD 26.3 (plan 2026-12-08-freecad-26-refresh). It grows one increment
+# at a time and is replaced by SKILLS in the plan's last increment.
+CHECKED = ()
 
 
 def read(*parts):
@@ -140,7 +145,8 @@ class Skills(unittest.TestCase):
         for name in SKILLS:
             body = skill_text(name).split("\n---\n", 1)[1]
             opening = body.strip().split("\n\n")[1]  # the paragraph after the heading
-            for phrase in ("FreeCAD 1.1", "stop and tell the owner"):
+            version = "FreeCAD 26.3" if name in CHECKED else "FreeCAD 1.1"
+            for phrase in (version, "stop and tell the owner"):
                 self.assertIn(phrase, opening, "%s: %s" % (name, phrase))
 
     def test_each_points_to_its_reference_file(self):
@@ -166,6 +172,63 @@ class Skills(unittest.TestCase):
         for name in SKILLS:
             for text in (skill_text(name), reference_text(name)):
                 self.assertIsNone(re.search(r"\binstall(ing)?\b", text, re.IGNORECASE), name)
+
+
+class Examples(unittest.TestCase):
+    """Every python block of a checked skill says how it is run, and a block run headless checks its own result."""
+
+    def test_the_parser_reads_each_block_with_its_marker(self):
+        text = ("intro\n```python\n# run: headless\nassert 1\n```\n"
+                "```python\nx = 1\n```\n```bash\nls\n```\n```python\n# run: live\nprint(1)\n```\n")
+        self.assertEqual([("headless", "# run: headless\nassert 1\n"), (None, "x = 1\n"),
+                          ("live", "# run: live\nprint(1)\n")], run_examples.blocks(text))
+
+    def test_the_checker_names_an_unmarked_block_and_a_headless_block_with_no_assert(self):
+        text = ("```python\nx = 1\n```\n```python\n# run: headless\nprint(1)\n```\n"
+                "```python\n# run: fragment\nx\n```\n```python\n# run: headless\nif x:\n    assert x\n```\n")
+        self.assertEqual(["block 1 has no run marker", "block 2 runs headless but asserts nothing"],
+                         run_examples.problems(text))
+
+    def test_an_unknown_marker_is_a_problem(self):
+        self.assertEqual(["block 1 has no run marker"], run_examples.problems("```python\n# run: maybe\nassert 1\n```\n"))
+
+    def test_an_assert_that_never_runs_does_not_count(self):
+        for body in ("def check():\n    assert 1\n", "class C:\n    assert 1\n", 'NOTE = """\nassert 1\n"""\n',
+                     "    assert 1\n"):
+            self.assertEqual(["block 1 runs headless but asserts nothing"],
+                             run_examples.problems("```python\n# run: headless\n" + body + "```\n"), body)
+
+    def test_a_python_fence_the_parser_cannot_read_is_a_problem(self):
+        for fence in ("```py\n", "  ```python\n", "~~~python\n", "```Python\n"):
+            text = "```python\n# run: fragment\nx\n```\n" + fence + "x = 1\n```\n"
+            self.assertEqual(["2 python fences but 1 blocks read"], run_examples.problems(text), fence)
+
+    def test_every_block_of_a_checked_skill_is_marked_and_a_headless_one_asserts(self):
+        for name in CHECKED:
+            for leaf in ("SKILL.md", "reference.md"):
+                self.assertEqual([], run_examples.problems(read(NEUTRAL, "skills", name, leaf)), "%s/%s" % (name, leaf))
+
+    def test_the_runner_is_not_collected_as_a_test_and_starts_only_freecadcmd_and_git(self):
+        with open(run_examples.__file__, encoding="utf-8") as handle:
+            text = handle.read()
+        self.assertFalse(os.path.basename(run_examples.__file__).startswith("test"))
+        for word in ("shell=True", "os.system", "os.popen", "urllib", "socket", "eval("):
+            self.assertNotIn(word, text, word)
+        tree = ast.parse(text)
+        programs = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == "subprocess":
+                self.assertEqual("Popen", func.attr)  # the one place a program starts, inside run()
+            if isinstance(func, ast.Name) and func.id == "run":
+                first = node.args[0]
+                self.assertIsInstance(first, ast.List)
+                head = first.elts[0]
+                programs.append(head.id if isinstance(head, ast.Name) else head.value)
+        self.assertEqual({"command", "git"}, set(programs))
+        self.assertIn('shutil.which("freecadcmd")', text)  # `command` is freecadcmd found on the path
 
 
 class Script(unittest.TestCase):
