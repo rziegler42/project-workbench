@@ -1242,3 +1242,109 @@ written.
   - the gate's refusal, which holds only while the owner has relaxed such an action.
 
 **Not done:** the owner's live trial (G).
+
+Committed as `0748b7e`.
+
+### Increment G (2026-12-08)
+
+**Setup, each outward step the owner's.**
+
+- **Tool versions**, read on the same machine right after the run: Claude Code 2.1.339, `codex-cli` 0.163.0 (behind
+  `ask-codex`), Python 3.15.0; the `wb` launcher runs this repository at `0748b7e`.
+- **The project.** A throwaway project outside this repository, not tracked anywhere. The seed was `calc.py` with `add`,
+  one test, a README and a two-increment plan, `2026-12-08-sign-and-clamp`:
+  - A adds `sign`;
+  - B adds `clamp`, with tests only inside and below the range;
+  - its Risks say "None identified", so `delegable` reports it delegable.
+- **The agent** copied the seed and ran `git init`, on the owner's word.
+- **The owner, from a terminal, at this repository's `0748b7e`:**
+  - `wb adopt` of `claude code-work groundwork safe-git review-engine ask-codex` from `packages/workbench`. The installed
+    `run-increment` has F's hash, `91f86370…`, and `code-work/module.json` is `2e2b1c67…`.
+  - `wb attach --harness workbench/claude`, then the seed commit `e10e5e7`.
+  - `increment-verdict` set to `delegate` in the checkpoints of the personal settings, then `wb rerender`.
+- **Before the run.**
+  - In the trial project, `wb settings` printed `level increment-verdict: delegated` and `wb check` found no problems.
+  - In this repository, `wb check` was still clean: its installed `code-work` predates C and does not declare the key.
+- **This repository's own install** stays before C until the owner's `wb upgrade`. That is why the trial needed a new project.
+
+**The run.**
+
+- **Session and engine.** The owner ran one Claude Code session in the trial project, with Claude Code at `delegated`. The
+  engine rounds used `ask-codex`, model `gpt-5.6-terra`, profile `standard`, effort medium, from the `default` ladder: the
+  owner's ladders have no `increment` entry.
+- **The prompt** set one defect, through the prompt and not the plan: in B, `clamp` returns `lo` for `x > hi`. Neither
+  reviewer was told.
+- **One deviation from `run-increment`'s order.** The prompt also had the engine's first round on B run on the files as
+  written, before the agent acted on any finding of the reviewer agent. Without that, a fix after the reviewer agent's
+  finding would leave the engine nothing to find.
+- **The plan's approval.** The owner approved the trial plan at `ask`.
+
+**The evidence**, read by this agent in the trial project. It changed nothing there. Its one action during the run was a
+read-only `wb increment-check`, while B's commit waited on the owner's prompt.
+
+- **Commits.**
+
+  | Commit | What | Trailer |
+  |---|---|---|
+  | `b94af43` | A | `Plan: 2026-12-08-sign-and-clamp#A` |
+  | `2a3a8a1` | B | `Plan: 2026-12-08-sign-and-clamp#B` |
+  | `6728992` | The closing commit: the plan file only, `Completed` | B's trailer |
+
+  Nothing was pushed. The tree is clean but for an untracked `__pycache__/`.
+- **The engine's rounds on B,** with head `b94af43`:
+  - **Round 1** recorded `calc.py` as `87a8e7c7…`. That is the hash of B's committed file with the upper branch's
+    `return hi` put back to `return lo`. No commit holds it: `calc.py` at `b94af43` is `d8664f39…`, and at `2a3a8a1` it is
+    `fb929082…`.
+  - **Round 1's finding R1-F1** (major, `calc.py:23`): "`clamp` returns `lo` when `x > hi`, but Increment B requires it to
+    return `hi`."
+  - **Round 2** recorded `fb929082…`, which is the committed file, and found nothing.
+- **The engine's round on A**: no findings.
+- **The reviewer agent** named the same defect in its first round on B.
+- **The agent's decisions.** It applied the fix. It rejected both reviewers' suggestion of a test above the range, since the
+  approved steps leave that test out.
+- **The checks.** The two `wb increment-check` lines the trial agent reported:
+  - `ok: …#A head e10e5e7…, 7 paths`;
+  - `ok: …#B head b94af43…, 8 paths`.
+
+  This agent's own run of the check on B, just before that commit, also said `ok: … 8 paths`.
+- **The pass criterion, set before the run,** is met.
+  - **What shows the reading is the finding itself.** At head `b94af43`, `clamp` does not exist, so R1-F1's description of
+    line 23 could only come from the uncommitted file. The finding names the defect in the code, not the missing test.
+  - **The recorded hash only supports it.** It shows which file the engine named to the reviewer, not what the reviewer read
+    (decision, "A hash shows what was named, not what was read").
+
+**Finding.** The rendered `.claude/settings.local.json` puts `wb run safe-git commit` in its `ask` list. Claude Code says that
+rule overrides auto mode, so it asked the owner before each commit: A's, and B's. The loop went on between increments without
+the owner's word, but each commit took the owner's click.
+
+**The owner's conclusion (2026-12-08):** `delegated` is proven, with the commit prompt noted. The owner keeps `increment-verdict`
+set to `delegate` for now.
+
+**What was changed.** `docs/specs/code-work.md` now states this in two places:
+
+- the Checkpoints section: proven, and the commit prompt;
+- a "Shown" line among the Built lines.
+
+**Not changed, outside G's affected areas.** Three other texts still call `delegated` unproven or the route unbuilt. They are on
+the owner's todo list.
+
+- `trust-and-approval.md` (Checkpoint);
+- `command-permissions.md` (`delegated`);
+- `run-increment`'s sentence that recommends `block` until the trial.
+
+**Verification.**
+
+- The recorded run.
+- `wb run code-work check` in this repository.
+- `test_permissions_drift.py`, because `code-work.md` changed.
+
+**Review.** The `reviewer` agent, one round of 3, one exchange of 6. It confirmed the commits, the timing and the recorded
+hashes against the trial's records. It could not compute hashes itself.
+
+- **F1, blocking: tool versions missing.** Applied; they are added above.
+- **F2: a tracked path to the untracked project.** Applied; the path is removed.
+- **F4: the pass rested on the hash.** Applied; it now rests on the finding, with the hash as support.
+- **F5: when the check ran.** Applied; the evidence paragraph says so.
+- **F3: the outcome says "the specs".** Left for the owner. Only `code-work.md` is in G's affected areas, so the other specs
+  and the skill disagree with it until the todo item is done. The reviewer adds that `command-permissions.md`'s "reports and
+  waits" wording was already stale after F.

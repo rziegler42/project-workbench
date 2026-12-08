@@ -287,8 +287,11 @@ allow; they do not make a checkpoint delegable until the installer builds it, an
 `approve-plan` and `increment-verdict` only. For `increment-verdict` the installer reads the level and nothing more: the route
 at `delegated` and `none` is the `run-increment` skill's, with the review engine's review of an increment and
 `wb increment-check` (built by increments D to F of that plan; "The increment loop", step 5).
-`delegated` is unproven until the owner's live trial (increment G) shows that the engine's reviewer reads an uncommitted change,
-and until then the recommended level is `block` (decision item 10).
+`delegated` is proven by the owner's live trial (increment G of that plan, 2026-12-08; its Result holds the evidence): the
+engine's reviewer read an uncommitted change and named a defect planted in it, and the agent carried a two-increment plan from
+one increment to the next. In Claude Code each commit still asks the owner, because the rendered harness puts
+`wb run safe-git commit` in the `ask` list; the run goes on between increments without the owner's word, but not without the
+owner's click on that prompt.
 
 Changing a roadmap's direction (`change-direction`) is any change to a roadmap other than correcting a typo, such as adding a
 candidate, and it always stops. The agent shows the owner the candidate it would add and writes it on the owner's word; the owner's request to add a
@@ -607,8 +610,12 @@ effect for `approve-plan` since increment D of `2026-10-23-delegated-approval`, 
   stops that hold at every level), the engine as second reviewer in `request-review`, recording an engine round's findings in
   `evaluate-findings`, the stop on any security finding in both, and `delegate-approval`'s rule that `delegated` reaches
   `increment-verdict` only as `run-increment` says. `run-increment` may run to 80 lines. Limits: the skills are advice; nothing
-  forces an agent to run the check or to leave the files alone between the check and the commit; `delegated` is unproven
-  until the owner's live trial (increment G).
+  forces an agent to run the check or to leave the files alone between the check and the commit.
+- Shown, from plan `2026-12-08-continue-increments-without-the-owner`, increment G (the owner's live trial, 2026-12-08): at
+  `delegated`, in a throwaway project, the agent carried a two-increment plan from A to B; the engine's first round on B
+  recorded the hash of an uncommitted, defective `calc.py` that no commit holds and named the defect; both increment checks
+  said `ok:`. The owner concluded that `delegated` is proven. Limits: one small plan, one model (`gpt-5.6-terra`, profile
+  `standard`), and each commit asked the owner in Claude Code (above, "Checkpoints").
 - The helper reads untrusted plans and is bounded; the limits are in the plan `2026-10-21-code-work-plans`.
 
 ## Open items
