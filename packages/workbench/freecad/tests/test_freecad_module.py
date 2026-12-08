@@ -33,7 +33,8 @@ SCRIPT_SHA256 = "4f7930f406d4ef099bedc5c577fb7cbbb539f2fdc28edb5929f3e9206f36266
 SCRIPT_IMPORTS = {"json", "os", "math", "sys", "FreeCAD", "Mesh", "numpy", "Part"}
 # Skills whose examples are marked and checked on FreeCAD 26.3 (plan 2026-12-08-freecad-26-refresh). It grows one increment
 # at a time and is replaced by SKILLS in the plan's last increment.
-CHECKED = ("freecad-python", "freecad-macros", "freecad-mcp", "freecad-part", "freecad-sketcher", "freecad-partdesign")
+CHECKED = ("freecad-python", "freecad-macros", "freecad-mcp", "freecad-part", "freecad-sketcher", "freecad-partdesign",
+           "freecad-parameters", "freecad-measure-and-inspection")
 
 
 def read(*parts):
@@ -362,6 +363,25 @@ class Corrections26(unittest.TestCase):
         self.assertIn("the shape of a PartDesign Body", text)
         self.assertIn("no `CenterOfMass`", text)
         self.assertIn('assert shape.ShapeType == "Compound"', reference_text("freecad-part"))
+
+    def test_parameters_says_a_failed_feature_leaves_the_body_shape_stale(self):
+        text = skill_text("freecad-parameters")
+        self.assertIn("last good shape", text)
+        self.assertIn("`Invalid`", text)
+        self.assertIn('assert "Invalid" in', reference_text("freecad-parameters"))
+
+    def test_inspection_says_check_true_can_fail_where_is_valid_passes(self):
+        text = skill_text("freecad-measure-and-inspection")
+        self.assertIn("call it beside `isValid()`", text)
+        self.assertIn("overshoot", text)
+        self.assertIn("round(flush_top, 3) == 375.0", reference_text("freecad-measure-and-inspection"))
+        reference = reference_text("freecad-measure-and-inspection")
+        self.assertIn(".check(True)", reference)
+        self.assertIn("isValid()", reference)
+
+    def test_inspection_says_how_scripts_reach_mass_properties(self):
+        self.assertIn("no scripting entry point", skill_text("freecad-measure-and-inspection"))
+        self.assertIn('PrincipalProperties["Moments"]', reference_text("freecad-measure-and-inspection"))
 
 
 if __name__ == "__main__":

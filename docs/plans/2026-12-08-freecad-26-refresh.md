@@ -631,3 +631,62 @@ Review round 2 of 3 (same reviewer): F1 to F7 resolved; no blocking findings. Ap
 After the fixes: runner on the three skills 34 pass, 0 fail; module tests in the scratch copy 40 OK.
 After the copy-in and the owner's release: module tests in place 40 OK; `git diff --check` no output. The release wrote
 two records and made C's two (`3ffd5d43`, `ceb26a29`) stale.
+- Committed as `6c7c2833`, with the owner's removal of C's two superseded record folders.
+
+### Increment E
+
+Test first, before any probe: both skills added to `CHECKED`; three tests in `Corrections26` (the stale Body: "last good
+shape", `Invalid`, an assert on `Invalid`; `check(True)` beside `isValid()` and "overshoot"; Mass Properties named).
+Against the current module skills 5 of 43 failed (the three new tests, the scope test, the marker test).
+
+Runs on FreeCAD 26.3.0 (AppImage, OpenCASCADE 8.0.2) under `freecadcmd -c`, in scratch:
+- Old examples: all six inspection blocks and, run with their helper, all six parameters blocks printed the values in
+  their comments.
+- Finding 6: a VarSet drove a fillet's radius (1 mm, volume 3983.22); at 12 mm the Fillet's `State` was
+  `Touched, Invalid` while the Body, the box and the VarSet read `Up-to-date` and the Body kept volume 3983.22 and
+  `isValid()` true; at 2 mm it rebuilt (3934.4).
+- Finding 7: 27 touching and near-touching booleans (flush, coincident, tangent, gaps from 1e-3 to -1e-3, seam on seam;
+  the B-spline and after-a-fillet cases never ran, the script stopping at a face it could not build) all passed `isValid()` and `check(True)`; the reported failure was not reproduced on OCCT 8.0.2, so the
+  skill marks it as from the 1.1.4 sessions. A pocket tool ending 1e-5 below the top face left a skin: valid, volume
+  3900.0002, top-face area 400 against 375 with a flush or overshooting tool. Halves by `common` about x = 10: a holed box
+  1858.63 and 1858.63, summing to the whole; a compound of two overlapping boxes reported 8000 and halves of 0 and 0; fused,
+  6000 and 3000 and 3000. (A side fuse with a 1e-5 gap gave two solids; not used in the skill.)
+- Mass Properties: `Std_MassProperties` ("Calculates mass properties of selected objects") was listed in the running
+  GUI through the MCP server, with `get_rpc_status` healthy and `list_documents` empty, read-only, no document opened and
+  the command not run; `MeasureGui` exposes only `QuickMeasure`; `Mod/Measure/MassProperties.py` and
+  `MassPropertiesGui.py` are 22-line stubs. A shape's `Mass` equalled its volume, and `MatrixOfInertia`,
+  `PrincipalProperties`, `getMomentOfInertia` and `getRadiusOfGyration` matched the box formulas; a `Compound` lacks them.
+
+Changes: every block of both skills marked `headless` and asserting; the parameters reference rewritten so each block
+stands alone (the five baseline NameErrors fixed; VarSet and derived values in one block, the sheet and its formula in
+another, the bad expression on an `AdditiveBox`), with a new block for a value that breaks a feature and a helper that
+lists every `Invalid` object; the inspection reference gains the near-miss skin, the halves check and mass properties.
+Both skills name 26.3; the inspection skill adds `check(True)` beside `isValid()`, overshooting tools, the halves check
+and mass properties.
+
+Verification, provenance: FreeCAD 26.3.0 build 20261203 (AppImage), Python 3.13.18, OpenCASCADE 8.0.2, skills from
+scratch copies, on top of commit `6c7c2833`:
+- Runner on the two skills: 14 pass (parameters 5, inspection 9), 0 fail.
+- Module tests in a scratch copy of the repository whose freecad module differs from the real one only in the five files
+  of this increment: 43 OK.
+
+Review of E: the `reviewer` agent (read-only), round 1 of 3, recommendation "blocking findings".
+- Applied F1 (blocking): the flush-tool warning was unrun on 26.3; the reference now asserts a flush tool opens the pocket
+  (top 375), and the skill says so and marks the touching-face warning as from the 1.1.4 sessions.
+- F2 (blocking, the owner's): step 3's boolean with `isValid()` true and `check(True)` raising, and the overshoot that
+  clears it, was not reproduced on 26.3 (27 cases). Recorded as a deviation from step 3 and, against completion
+  criterion 4, as deferred for that part of finding 7: no 26.3 case exists to run. The skill carries the 1.1.4 report as
+  (read) and adds the stops-short skin and the halves check, which were run. Left to the owner to accept.
+- Applied F3 as a record: the `Std_MassProperties` listing used the live GUI outside E's headless verification and
+  outside the live-run protocol (no `wbcheck_` document; read-only, `list_documents` empty before, no document opened).
+- Applied F4: the tests now require "call it beside `isValid()`", the flush assert, "no scripting entry point" and the
+  `PrincipalProperties["Moments"]` block; still 5 of 43 fail against the current module skills.
+- Applied F5: the halves block asserts `common` returned 0 and 0 for the overlapping compound, and the skill says the
+  sum against the whole caught it.
+- Applied F6: `Dims.Outer` became `Dims.BaseWidth`, and the unasserted console claim was removed from both files.
+- Applied F7: "no scripting entry point that returns its figures (read)", with `FreeCADGui.runCommand` only opening the
+  dialog (read).
+- After the fixes: runner 14 pass, 0 fail; module tests in the scratch repository 43 OK. No second round asked: the
+  remaining blocking item is the owner's decision, not a text fix.
+- The owner accepted the F2 deviation (finding 7's failing boolean left unmet on 26.3, followed up outside this plan) and
+  released the package tree; in place, the module tests ran 43 OK and `git diff --check` was clean.
