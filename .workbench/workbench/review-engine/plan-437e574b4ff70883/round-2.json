@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "All increments, especially each `Evidence` section",
+      "problem": "The plan requires a local commit after verification but never schedules or records the required independent review of each increment. Project policy requires every increment to be a verified, reviewed local commit; the plan's `Review record` is only a plan-level placeholder.",
+      "severity": "major",
+      "suggestion": "Add a review step and review-record evidence to each increment, including how findings are resolved before its commit."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The plan aligns with the completed CAD-modules candidate and named specs, but lacks increment-level review steps required by project policy.",
+  "verdict": "changes_needed"
+}

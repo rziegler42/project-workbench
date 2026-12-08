@@ -1,0 +1,134 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-08T16:58:59Z",
+      "choice": "rejected",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The plan already ends with one exact Result heading holding a placeholder; the engine leaves that section out of what the reviewer reads, so the reviewer could not see it."
+    },
+    {
+      "at": "2026-12-08T16:58:59Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F2",
+      "reason": "Fetched the versioning page again with curl, confirmed it states the year and release-number format, and recorded its sha-256 and the HTTP status beside the URL and date."
+    },
+    {
+      "at": "2026-12-08T16:58:59Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F3",
+      "reason": "Added one live-run protocol to the assumptions: no owner document open, a disposable document with a fixed name prefix, a sole-document check before rollback, close without saving and confirm; C, G and H and the risk line now name it."
+    },
+    {
+      "at": "2026-12-08T17:00:34Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R2-F1",
+      "reason": "The run-increment skill already makes a review mandatory, but the plan now says once, in its assumptions, that each increment is reviewed and its findings judged and recorded before the commit, and that an open finding blocks the commit."
+    }
+  ],
+  "format": 1,
+  "generation": 8,
+  "kind": "plan",
+  "path": "docs/plans/2026-12-08-freecad-26-refresh.md",
+  "rounds": [
+    {
+      "at": "2026-12-08T16:58:32Z",
+      "bridge": "ask-codex",
+      "document_sha256": "f70bac7ced85c70f496b5990a2ccba8fee4df2a54970134a29fb312de9a88d2b",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "blocker"
+        },
+        {
+          "id": "R1-F2",
+          "severity": "major"
+        },
+        {
+          "id": "R1-F3",
+          "severity": "major"
+        }
+      ],
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "619daf9c8cb07603eea66a4fe9b9d26da5aed24ef575d1797e88fe144670f8cc",
+      "usage": {
+        "input_tokens": 226084,
+        "output_tokens": 2611,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-08T17:00:23Z",
+      "bridge": "ask-codex",
+      "document_sha256": "0ba40e1bd03512729968430a38731ea8b573b7727e4e22175c6f92292c436dc1",
+      "file": "round-2.json",
+      "findings": [
+        {
+          "id": "R2-F1",
+          "severity": "major"
+        }
+      ],
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "69388ebf967c4d5e150915d91726d19fdc9080f24d6f7ea58879561d236c941b",
+      "usage": {
+        "input_tokens": 418021,
+        "output_tokens": 2403,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-08T17:00:49Z",
+      "bridge": "ask-codex",
+      "document_sha256": "b1dfedf531087242e1e65b2e763950fe4d7ac375ac6a12dbf4318cb29d488a5f",
+      "file": "round-3.json",
+      "findings": [],
+      "mismatch": false,
+      "model": "gpt-6.1-sol",
+      "n": 3,
+      "profile": "second-opinion",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "low",
+        "model": "gpt-6.1-sol",
+        "options": {}
+      },
+      "sha256": "9beb21064ab5ba07a47fac04792be49c6130ab8683321c105a16a495ba4ae8a4",
+      "usage": {
+        "input_tokens": 125976,
+        "output_tokens": 338,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "41d76a3558fbdeec56da4c1e5798f99e59ef13c45db7ed428e0b8f879b605b69",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

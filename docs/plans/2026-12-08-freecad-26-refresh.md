@@ -1,0 +1,332 @@
+# The freecad module on FreeCAD 26.3: checked examples, corrected skills and skills that get loaded
+
+Status: Approved
+Created: 2026-12-08
+Candidate: none (a correction of the completed `workbench-v1#cad-modules` that follows from findings in use and from an upstream version change; it adds no new direction)
+Specs: module-contract, harness-modules
+
+## Goal
+
+The `freecad` module gives advice that holds on the FreeCAD and freecad-mcp versions the owner now runs, every example in it
+proves its own result when it runs, and an agent working on a CAD task actually loads the skills. When the plan is done, each
+Python example is either run headless with checks on its result, run live through the MCP server, or marked as a fragment that
+is not run; a repeatable runner shows which pass; the errors and gaps found in the owner's CAD projects are fixed; the
+`freecad-mcp` skill is written from running server 0.1.33; and the module has a route, shown by a trial, that makes the right
+skill load before FreeCAD code is written.
+
+## Scope
+
+- A runner for the module's examples, and a structural test that every example is marked and every headless example checks
+  its result.
+- The twenty skills: their examples, their version references, the corrections and gaps listed under "Findings", and the 26.3
+  features that change what a script does.
+- A rewrite of `freecad-mcp` from runs against the live server.
+- Getting the skills loaded: sharper descriptions and an entry skill that routes to the others, with a trial before and after.
+- The module's declaration and tests.
+
+## Non-goals
+
+- Skills for CAM, BIM, OpenSCAD or Material, and a `cad-work` way of working: they stay deferred as in `workbench-v1#cad-modules`.
+- Installing, pinning or shipping FreeCAD, the MCP server or any addon. The module still ships no program.
+- The experimental Sketcher text tool, and 26.3 features with no effect on scripting (TechDraw speed, the CAM and BIM tools).
+- Editing the roadmap, or any file in the owner's CAD projects.
+
+## Assumptions and constraints
+
+- FreeCAD 26.3.0 (build `20261203`, Python 3.13.18, OpenCASCADE 8.0.2, Qt 6.11.3) runs from the official AppImage, with
+  `freecadcmd` on the path through a wrapper; the snap is removed. The freecad-mcp server and addon are both 0.1.33, protocol 6,
+  and `get_rpc_status` reports `version_check: ok`. Read on 2026-12-08.
+- FreeCAD now numbers releases `YY.N` (year of the January release, then 1 to 3), with patches as `YY.N.P`; 26.3 directly
+  follows 1.1. Source: https://www.freecad.org/news/new-freecad-versioning-scheme-and-development-cycle/, retrieved
+  2026-12-08 with `curl -sSL` (HTTP 200), sha-256 of the page as served
+  `3d983eae031290e7866def134114db9f61130ed7a135b9bc488079c9ffb12d42`; the page states the `YY.N` and `YY.N.P` formats.
+- The 26.3 wiki release notes refused an automated fetch, so no list of Python API changes was read. The runner's results on
+  26.3 are the evidence of what changed; nothing is changed on the strength of release notes alone.
+- `freecadcmd file.py` sets `__name__` to the module name, not `"__main__"`, and reports an exception as one line and exit
+  status 0; `freecadcmd -c "exec(open(path).read())"` prints a traceback and exits 1. Both run on 26.3 on 2026-12-08. The
+  runner uses the second form.
+- Skill files cannot be edited in place while the gates hold approvals for them: each increment writes its files in a scratch
+  directory, copies them in with one command, and asks the owner to run `wb release-approvals`, as the earlier freecad plans did.
+- A headless run starts the AppImage, which adds a second or two per example; the runner is therefore a script the agent runs
+  at the owner's word, not part of `tests/run_all.py`.
+- Every increment is carried out with `run-increment`: implement, verify, then a review through `request-review` whose
+  findings are judged with `evaluate-findings` and recorded under `## Result`, within the caps `wb settings` prints, and only
+  then the one local commit at the owner's word. An increment whose review leaves a finding open is not committed.
+- Every live run through the MCP server (C, G, H) follows one protocol. Before it: `get_rpc_status` shows a healthy, idle
+  GUI thread, and `list_documents` shows no document; if the owner has any open, stop and ask the owner to close them or to
+  choose another time. Then `create_document` makes a disposable document with a name that starts `wbcheck_`, and every call
+  of the run names that document. Before any call that can change several documents (`rollback=True`), `list_documents`
+  shows that document as the only one open. After the run, close it without saving, and `list_documents` shows none open. A
+  check that fails stops the run for the owner.
+- The owner's memory search was refused on 2026-12-08 because its model is not cached; no recalled decision informs this plan.
+
+## Findings this plan acts on
+
+From four session logs of two of the owner's CAD projects (FreeCAD 1.1.4 snap, addon 0.1.31 and 0.1.32), read on
+2026-12-08 and not cited further because they are private and untracked, and from runs on 26.3 the same day:
+
+1. Of twenty skills, only `freecad-mcp` and `freecad-parameters` were ever loaded in four sessions; most wrong code came from
+   the model's memory while the right skill was not loaded (for example `sketch.Support` for `AttachmentSupport`).
+2. Wrong: `freecad-macros` advises an `if __name__ == "__main__":` guard, whose body never runs under `freecadcmd file.py`.
+3. Missing (`freecad-python`): the one-line error and exit status 0 of `freecadcmd file.py`.
+4. Missing (`freecad-mcp`): a snap install's confinement breaks `execute_code_headless` and paths under `/tmp`; `execute_code`
+   keeps its globals for the life of the FreeCAD process; no recipe gives a zoomed screenshot (`getCameraNode` failed without
+   pivy, `getCamera` and `setCamera` worked); and, since 0.1.33, a timed-out call returns a `task_id` for `get_task_status`
+   and `execute_code` takes `rollback`, where the skill says the result is lost.
+5. Missing (`freecad-partdesign`): fillet edge names picked by geometry broke when a parameter changed, while rounds drawn in
+   the sketch held; removing the Tip feature leaves `body.Tip` as `None`.
+6. Missing (`freecad-parameters`): a Body keeps its last valid shape when a feature fails, so validity and volume look right;
+   the check is `State` holding `Invalid`.
+7. Missing (`freecad-measure-and-inspection`): `isValid()` can be true while `check(True)` reports boolean errors; a tool face
+   that only touches the target should overshoot; a half-and-half volume sum caught it.
+8. Missing (`freecad-mesh`): `crossSections` on an unrepaired mesh returns fragments; `getSelfIntersections` returns tuples
+   of two facet indices and two vectors.
+9. Wording (`freecad-part`): the Compound with no `CenterOfMass` also comes from a Body's shape, not only from a boolean.
+
+## Completion criteria
+
+1. Every ` ```python ` block in the module's skills carries a run marker on its first line, and the module's tests enforce it.
+2. Every block marked headless asserts on its result, and the runner reports every one of them passing on FreeCAD 26.3, with
+   a provenance line recorded in the Result.
+3. Every block marked live was run through the MCP server 0.1.33 and its result recorded in the Result.
+4. Findings 2 to 9 are each either corrected in a skill with a run that shows it, or recorded as deferred with a reason.
+5. Every skill names FreeCAD 26.3 in its opening; no skill names 1.1 or 1.1.4 as the version it was checked on.
+6. The module has a loading route (Increment I), and two owner-run trials with the same request, one before and one after
+   it, are recorded in the Result saying which skills loaded.
+7. The full suite, `wb check`, `wb run code-work check` and `git diff --check` pass at the last increment.
+
+## Increments
+
+### Increment A — The example runner, the markers and the baseline
+
+**Outcome:** a runner exists that runs every headless example of the module under `freecadcmd` and reports pass or fail with
+provenance, the markers are defined, and the Result holds a baseline run of the unchanged examples on 26.3.
+**Dependencies:** none.
+**Affected areas:** `packages/workbench/freecad/tests/run_examples.py` (new), `packages/workbench/freecad/tests/test_freecad_module.py`.
+**Steps:**
+1. Define the markers, one comment as the first line of a block: `# run: headless` (run by the runner, must assert),
+   `# run: live` (run through the MCP server, result recorded in this plan), `# run: fragment` (not run; the text around it
+   must say so).
+2. Test first: add to the module's tests a `CHECKED` tuple of skills (empty now) and checks that apply to those skills only:
+   every python block has a marker, every headless block holds an `assert`, the opening names FreeCAD 26.3. Change the scope
+   test to accept "FreeCAD 26.3" for skills in `CHECKED` and "FreeCAD 1.1" for the rest. See them pass with an empty tuple and
+   fail when one skill is added.
+3. Write `run_examples.py`: standard library only; it takes skill names or none for all; it extracts each headless block,
+   writes it to a fresh temporary directory and runs `freecadcmd -c "exec(open(path).read())"` there with a timeout; it prints
+   one line per block (skill, block number, pass or fail, first error line) and a provenance header (`FreeCAD.Version()`,
+   Python, OpenCASCADE, the git commit). It skips with a message when `freecadcmd` is absent. It is not named `test_*`, so the
+   suite does not run it.
+4. With the owner's word, run it once over all twenty skills treating every unmarked block as headless, and record the
+   baseline (counts per skill, and each failure's first error line) in the Result. This list drives B to H.
+**Verification:** the module's tests (`env PYTHONPATH=. python3 -B -W error -m unittest discover -s packages/workbench/freecad/tests -t packages/workbench/freecad/tests`);
+the runner's baseline output recorded; `git diff --check`.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-08-freecad-26-refresh#A`.
+
+### Increment B — freecad-python and freecad-macros
+
+**Outcome:** the core skill and the macros skill are marked, checked and correct on 26.3, including findings 2 and 3, the
+`YY.N` version scheme, the headless command's name and the snap confinement note.
+**Dependencies:** A.
+**Affected areas:** the two skills' `SKILL.md` and `reference.md`; the module's tests (`CHECKED`, and a test for each correction).
+**Steps:**
+1. Test first: add both skills to `CHECKED`, and add tests that `freecad-macros` no longer advises the `__main__` guard for a
+   script run by `freecadcmd` and that `freecad-python` states the exit-status behaviour.
+2. In a scratch directory, rewrite the examples with markers and asserts; correct the guard advice to a form that runs under
+   both `freecadcmd file.py` and the GUI, shown by a run of each; state how `freecadcmd file.py` reports an error and that
+   `-c "exec(...)"` gives a traceback and exit 1; explain `YY.N`; say that a snap build names the command `freecad.cmd` and
+   cannot read hidden folders or the host's `/tmp`. Word it within the module's text tests, which forbid a home-directory
+   path, a harness name, a URL and the words "install" and "download": for example "a hidden folder in the home directory".
+3. Run the runner on both skills until every headless block passes; copy the files in; ask the owner for `wb release-approvals`.
+**Verification:** the module's tests; the runner on the two skills, output recorded; `git diff --check`.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-08-freecad-26-refresh#B`.
+
+### Increment C — freecad-mcp from the running server
+
+**Outcome:** `freecad-mcp` describes server 0.1.33 as run, not as read, and covers finding 4.
+**Dependencies:** A.
+**Affected areas:** `freecad-mcp/SKILL.md` and `reference.md`; the module's tests.
+**Steps:**
+1. Test first: add the skill to `CHECKED`, and a test that the text no longer says a timed-out result is lost.
+2. Run, through the MCP tools and under the live-run protocol, each behaviour the skill states: `execute_code` with and without a screenshot, `timeout`, a
+   deliberate timeout followed by `get_task_status`, `rollback=True` on a failing script (it opens a transaction in every
+   open document, so it runs only after `list_documents` shows the test document is the only one open), globals surviving between calls,
+   `execute_code_headless` (where its script is written and what a crash returns), `execute_code_async` with `commit`,
+   `get_rpc_status` fields (`version_check`, `access_policy`, `script_execution`), `get_view` with `focus_object`, and a
+   camera change that yields a zoomed screenshot, or a recorded statement that none was found. Record each call and result in
+   the Result.
+3. Rewrite the skill from those runs; mark every block `live` or `headless`; keep the credential rule; add the snap
+   confinement symptom and its fix, worded within the module's text tests as in B.
+4. Copy in; ask for `wb release-approvals`.
+**Verification:** the module's tests; the recorded live runs; the runner on any headless block; `git diff --check`.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-08-freecad-26-refresh#C`.
+
+### Increment D — Part, Sketcher and PartDesign
+
+**Outcome:** the three modelling skills are checked on 26.3, carry findings 5 and 9, and name the 26.3 PartDesign features a
+script would use.
+**Dependencies:** A.
+**Affected areas:** `freecad-part`, `freecad-sketcher`, `freecad-partdesign` (`SKILL.md`, `reference.md`); the module's tests.
+**Steps:**
+1. Test first: add the three to `CHECKED`; add tests for the Tip-is-None note, the fillet-edge-name warning and the widened
+   Compound wording.
+2. Fix every baseline failure of these skills from A.
+3. Add, each with a headless run: the Tip behaviour after removing the Tip feature; a parametric fillet whose edge names break
+   after a parameter change, against rounds drawn in the sketch; the start offsets on Pad, Pocket, Hole, Revolution and
+   Groove, the point, path and circular patterns, Common and Defeaturing, only as far as their Python API exists in 26.3 (any
+   that does not is recorded and left out); sketch dimensions to external edges.
+4. Copy in; ask for `wb release-approvals`.
+**Verification:** the module's tests; the runner on the three skills, output recorded; `git diff --check`.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-08-freecad-26-refresh#D`.
+
+### Increment E — Parameters and measure-and-inspection
+
+**Outcome:** both skills are checked on 26.3 and carry findings 6 and 7, and the inspection skill covers the 26.3 Mass
+Properties command as far as scripts can reach it.
+**Dependencies:** A; D for the PartDesign examples the parameter checks build on.
+**Affected areas:** `freecad-parameters`, `freecad-measure-and-inspection`; the module's tests.
+**Steps:**
+1. Test first: add both to `CHECKED`; add tests for the stale-Body note and for `check(True)` beside `isValid()`.
+2. Fix every baseline failure of these skills from A.
+3. Add, with headless runs: a failed feature leaving the Body's shape at the last good result while `State` holds `Invalid`;
+   a boolean whose `isValid()` is true and whose `check(True)` raises, then the overshoot that clears it and a half-volume
+   symmetry check; Mass Properties from Python, or a recorded statement that it has no scripting entry point.
+4. Copy in; ask for `wb release-approvals`.
+**Verification:** the module's tests; the runner on the two skills, output recorded; `git diff --check`.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-08-freecad-26-refresh#E`.
+
+### Increment F — Mesh, reverse engineering, image to model, import and export
+
+**Outcome:** the four skills are checked on 26.3 and carry finding 8.
+**Dependencies:** A.
+**Affected areas:** `freecad-mesh`, `freecad-reverse-engineering` (its bundled script unchanged), `freecad-image-to-model`,
+`freecad-import-export`; the module's tests.
+**Steps:**
+1. Test first: add the four to `CHECKED`; add tests for the cross-section caveat and the `getSelfIntersections` return shape.
+2. Fix every baseline failure of these skills from A; run the bundled `mesh_report.py` on a generated mesh under 26.3 and
+   record it (its hash is pinned by the tests and does not change).
+3. Add, with headless runs: cross-sections of a mesh with a defect against the same mesh repaired; the shape of what
+   `getSelfIntersections` returns.
+4. Copy in; ask for `wb release-approvals`.
+**Verification:** the module's tests; the runner on the four skills, output recorded; `git diff --check`.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-08-freecad-26-refresh#F`.
+
+### Increment G — Assembly and FEM
+
+**Outcome:** both skills are checked on 26.3, with the changes a script meets: the refactored CalculiX solver as the
+default, Gmsh hexahedral meshing, and Rigid Group joints, as far as their Python API exists.
+**Dependencies:** A.
+**Affected areas:** `freecad-assembly`, `freecad-fem`; the module's tests.
+**Steps:**
+1. Test first: add both to `CHECKED`.
+2. Fix every baseline failure from A; add the changes above with runs, recording any that has no scripting entry point.
+3. Run one FEM analysis live through `run_fem_analysis`, under the live-run protocol, and record it.
+4. Copy in; ask for `wb release-approvals`.
+**Verification:** the module's tests; the runner on the two skills and the live FEM run, recorded; `git diff --check`.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-08-freecad-26-refresh#G`.
+
+### Increment H — Draft, Surface, TechDraw, Curves, Curved Shapes, GUI and workbenches
+
+**Outcome:** the remaining six skills are checked on 26.3; the GUI skill's camera advice matches what C found.
+**Dependencies:** A; C for the camera finding.
+**Affected areas:** `freecad-draft`, `freecad-surface`, `freecad-techdraw`, `freecad-curves`, `freecad-curved-shapes`,
+`freecad-gui-and-workbenches`; the module's tests.
+**Steps:**
+1. Test first: add the six to `CHECKED`.
+2. Fix every baseline failure from A. The Curves (0.6.83) and Curved Shapes (1.00.15) examples run with those addons
+   installed, and the skills name those versions. GUI examples are marked `live` and run through `execute_code`,
+   under the live-run protocol.
+3. Copy in; ask for `wb release-approvals`.
+**Verification:** the module's tests; the runner on the six skills and the live GUI runs, recorded; `git diff --check`.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-08-freecad-26-refresh#H`.
+
+### Increment I — A route that loads the skills
+
+**Outcome:** an agent starting FreeCAD work is led to the right skill before writing code: `freecad-python` opens with a
+routing table from task to skill, and every description names the words a request uses (the object types, API names and
+tasks), within the description limit.
+**Dependencies:** B to H, so the table points at the final skills.
+**Affected areas:** the twenty `SKILL.md` front matters; `freecad-python/SKILL.md`; the module's tests; this plan's Result.
+**Steps:**
+1. Before any change, ask the owner to run a trial: a fresh session in a scratch CAD project with the module installed from
+   this branch, given one fixed request that needs a sketch attached to a plane, a fillet, and a script tested headless before
+   the live session. Record the request and which skills loaded, and when, in the Result.
+2. Test first: a test that the routing table names every other skill exactly once, and that each description stays under
+   `neutral.MAX_DESCRIPTION_CHARS` and starts with "Use when ".
+3. Rewrite the descriptions from the requests in the findings (sketch attachment, fillet, mesh section, headless run) and
+   add the table, with the rule to load the named skill before the first FreeCAD call.
+4. Copy in; ask for `wb release-approvals`.
+5. Ask the owner to run the same trial with the same request, and record which skills loaded. A route that loads no more
+   than before is reported to the owner, not committed as a fix.
+**Verification:** the module's tests; `git diff --check`; the two recorded trials.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-08-freecad-26-refresh#I`.
+
+### Increment J — Close: declaration and full checks
+
+**Outcome:** every skill is in `CHECKED`, so the transitional test is removed; the declaration names FreeCAD 26.3; the full
+suite and the document checks pass.
+**Dependencies:** A to I.
+**Affected areas:** `packages/workbench/freecad/module.json`; the module's tests; this plan's Result.
+**Steps:**
+1. Replace `CHECKED` with all skills and remove the "FreeCAD 1.1" branch of the scope test; change the declaration's
+   description to FreeCAD 26.3.
+2. Run the runner over all skills and record the final output with its provenance line.
+3. Copy in; ask for `wb release-approvals`. Run the full suite, `wb check`, `wb run code-work check` and `git diff --check`.
+**Verification:** `python3 -B -W error tests/run_all.py` with no stale-approval skip; the document checks report no
+problems; the runner over all skills, recorded.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-08-freecad-26-refresh#J`.
+
+## Verification for the plan as a whole
+
+Each increment's recorded runner output stands unless a later increment changed that skill; I changes front matter and the
+opening of `freecad-python` only, so J's full runner pass is the one rerun. J runs the full suite once because the
+declaration and the shared tests change; no wider run is named.
+
+## Risks and sensitive actions
+
+- Running the examples starts FreeCAD processes on the owner's machine; each runs in a fresh temporary directory, writes
+  nowhere else, and runs only at the owner's word.
+- Live MCP runs (C, G, H) change the open FreeCAD session: they follow the live-run protocol under "Assumptions and
+  constraints", so they run only with no document of the owner's open, work in one disposable document and close it.
+- `rollback` and a deliberate timeout (C) can leave FreeCAD busy; `get_rpc_status` is checked before and after, and a stuck
+  state stops the increment for the owner.
+- The findings come from the owner's private CAD sessions; the skills and this plan record only API behaviour, never the
+  subject of those projects.
+- The branch was cut from `main` with uncommitted changes the owner made before this plan, to `.workbench/manifest.json` and
+  to installed files of the ask-claude, ask-codex, ask-ollama and security-review modules. This plan never stages them. If J's
+  full suite or `wb check` fails on them, that is reported to the owner rather than fixed here; ask the owner what they are
+  before A starts.
+- Commits are local, on the branch `freecad-26-refresh`, through `wb run safe-git commit`, each at the owner's word; nothing is
+  pushed.
+
+## Review record
+
+Peer review at the owner's request on 2026-12-08, through the review engine's `ask-codex` bridge (profile `standard`;
+models `gpt-5.6-terra` in rounds 1 and 2, `gpt-6.1-sol` in round 3). Three rounds of a bound of 3; converged in round 3 with
+no meaningful findings. Before the review, an advisor read led to three changes: the FreeCAD agent moved to deferred work
+after reading the Claude layout, the loading trial moved into Increment I as a before-and-after pair, and the module's
+text-test wording was named in B and C.
+
+Applied:
+- R1-F2: the versioning source now carries its URL, retrieval date, HTTP status and the sha-256 of the page as served.
+- R1-F3: one live-run protocol in the assumptions (no owner document open, one disposable `wbcheck_` document, a
+  sole-document check before `rollback`, close and confirm), named by C, G, H and the risks.
+- R2-F1: the assumptions state that each increment is reviewed and its findings judged and recorded before its commit.
+
+Rejected:
+- R1-F1 (missing `## Result`): the plan holds exactly one `## Result` heading; the engine leaves that section out of what
+  the reviewer reads.
+
+Left for the owner: approval of the plan, and what the uncommitted changes the branch carries are (see the risks).
+
+## Deferred work
+
+- A FreeCAD agent shipped by the module. It cannot work today: the Claude harness module translates an agent's `tools` into
+  an explicit list of Read, Grep, Glob, Edit, Write and Bash only (`packages/workbench/claude/module.json`, the `agent`
+  layout), so a translated agent reaches neither the FreeCAD MCP tools nor the tool that loads skills. Allowing it changes the
+  neutral agent format in `harness-modules`, which is a change of direction for the owner.
+- Skills for CAM and BIM, which changed most in 26.3 and have none.
+- Pinning the freecad-mcp server and addon to one version on the owner's machine; that is the owner's setup, not the module's.
+
+## Result
+
+Empty until work starts.

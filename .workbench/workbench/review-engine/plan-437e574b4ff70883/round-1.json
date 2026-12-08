@@ -1,0 +1,29 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "End of document, after `## Deferred work`",
+      "problem": "The required `## Result` section is absent. The plan format requires it, and multiple increments require recording baseline runs, live MCP results, trials, and final provenance there.",
+      "severity": "blocker",
+      "suggestion": "Add one exact `## Result` heading with an initial `Not started.` entry; use it to record each increment's evidence as work completes."
+    },
+    {
+      "id": "R1-F2",
+      "location": "Assumptions and constraints, FreeCAD versioning-scheme source",
+      "problem": "The plan relies on an externally fetched source but explicitly records no content hash. Project policy requires a source URL, retrieval date, and content hash for external evidence.",
+      "severity": "major",
+      "suggestion": "Retrieve and preserve enough source evidence to record its content hash, or remove the unsupported versioning-scheme assertion and rely only on locally recorded runtime evidence."
+    },
+    {
+      "id": "R1-F3",
+      "location": "Increment C step 2; Increments G and H; `## Risks and sensitive actions`",
+      "problem": "The plan says live MCP work will use and close a new document without touching owner-open documents, but the executable steps do not define how that isolated document is created, identified, verified, and closed for all live calls. In particular, C's rollback behavior affects every open document, and G/H have no equivalent isolation procedure.",
+      "severity": "major",
+      "suggestion": "Add a shared, concrete live-run protocol to C, G, and H: first confirm no owner documents are open, create and identify a disposable document, verify it is the only target before mutation/rollback, and close it in cleanup; stop for the owner if those checks cannot be met."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The plan is not ready to rely on: it lacks its mandatory Result section, has incomplete external-evidence provenance, and leaves live MCP document isolation under-specified.",
+  "verdict": "changes_needed"
+}
