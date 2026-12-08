@@ -1,7 +1,7 @@
 # Roadmap: workbench-v1
 
 Status: Active
-Updated: 2026-11-11
+Updated: 2026-12-08
 
 This roadmap is direction only. It does not authorize implementation and does not
 change any plan. A candidate is referred to as `workbench-v1#<id>`. Candidates are
@@ -1109,6 +1109,38 @@ spec change and a security review: it decides which bytes this machine will trus
 thing that says the clone is the one they meant.
 **Promotion trigger:** the owner chooses to begin. The reason to: a second machine cannot run the harness or the helpers at all
 until this exists.
+
+### increment-verdict — An approved plan goes from one increment to the next without the owner, when the owner chooses
+
+**Outcome:** the verdict on an increment's review is a checkpoint, `increment-verdict`, in the owner's personal settings.
+- `block`, the default, keeps today's stop after every increment.
+- `delegated` lets the agent commit an increment locally and start the next one, once two reviews have converged: the
+  same-harness reviewer agent's and a second model's, through the review engine.
+- `none` needs the reviewer agent only.
+
+The review engine can review one increment's change, and the commit skill reads the commit helper's preview without a
+pipe, so that the commit step of an unattended run does not trip the command gate.
+
+**Dependencies:** none. Delegated plan approval, the review engine, the reviewer agent and the commit helper are built.
+
+**Boundary:**
+- the checkpoint and its levels;
+- the review engine's kind for an increment;
+- the commit skill's reading of the preview;
+- a read-only installer check of an increment's review: the profile rule of delegated approval, and the reviewed files
+  against the committed ones;
+- the loop skills that read the level;
+- the specs and the decision record that describe them;
+- a security review of the engine's new kind.
+
+Not part of it:
+- a verdict recorded by the installer and required by the commit helper;
+- any change to plan approval, push, remote jobs, decisions, roadmaps or acknowledgement;
+- the stop conditions themselves: caps, failures, security findings, hard stops and plan changes still stop.
+
+**Promotion trigger:** the owner chooses to begin. The reason to: the knowledge-base logs, read on 2026-12-08, show the owner
+typing "review with agent, then codex; once converged, commit, approve, implement" about 211 times, and the commit preview's
+size causing about 97 refused calls.
 
 ## Deferred
 

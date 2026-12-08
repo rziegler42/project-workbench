@@ -1,0 +1,784 @@
+# Continue from one increment to the next without the owner
+
+Status: Proposed
+Created: 2026-12-08
+Candidate: workbench-v1#increment-verdict
+Specs: code-work, trust-and-approval, command-permissions, installer-interface, review-engine, review-profiles, safe-git
+
+## Goal
+
+When the owner has chosen it in their personal settings, an agent carrying out an approved plan goes from one increment to
+the next without waiting for the owner. At `delegated` it does so only after the increment's review has converged with two
+reviewers:
+
+- the same-harness `reviewer` agent;
+- a second model through the review engine, on the profile the owner's `review-profiles.json` names (today codex).
+
+A read-only installer check must also confirm three things:
+
+- the engine's last round ran on a profile the owner allows for delegation;
+- it named exactly the files the increment changed, each still with the hash it had;
+- every other committed file is one of the narrow exemptions decision A states: the plan file, while its approval still
+  holds, and the engine's own record files for this increment.
+
+It checks the final list of files to be committed, just before the commit.
+
+The commit step on the way does not trip the command gate. The level is used only after the owner's live trial shows
+that the engine's reviewer reads the uncommitted change.
+
+Evidence from the knowledge-base logs, read on 2026-12-08:
+
+- The owner typed "review with agent, then codex; once converged, commit, approve, implement" about 211 times, and 214
+  owner replies were a bare "yes". `run-increment` ends with "Report and wait" and "Never start the next increment in the
+  same breath", whatever the settings say, so the agent stops after every increment.
+- `code-work.md` already says that starting the next increment, and a local commit after a passing review, are not
+  checkpoints. The stop exists because the review's verdict stays the owner's "until `delegated-approval`", and that plan
+  delegated the plan approval only.
+- `wb run safe-git describe commit` prints the whole staged diff, 15 to 80 KB. Above about 30 KB the harness saves it to a
+  file, so agents piped or redirected the command to find the state digest. The command gate refused about 97 of those
+  calls, 5 of them in the week of 2026-12-07.
+
+## Scope
+
+- A decision record: the verdict on an increment's review is a checkpoint, `increment-verdict`, that the owner may relax.
+- The `commit-changes` skill reads the state digest without a pipe. The helper is unchanged.
+- The installer and the `code-work` module declare the `increment-verdict` checkpoint, with `block` as the default.
+  - It offers `block`, `delegated` and `none`. Decision 3 of `2026-10-26-a-level-for-every-command` makes every key offer
+    `block` and `none`.
+  - It does not offer `ask`: no command carries it, so there is no preview with a digest
+    (`2026-10-28-every-key-offers-the-approve-plan-levels`, decision 5).
+- The review engine gains a kind for one increment of a plan, so that the model the owner's profile names reviews an
+  increment's change within the engine's bounded rounds and convergence reading. The plan does not fix the vendor or
+  model.
+- The owner's live trial, which shows whether the engine's reviewer reads an uncommitted change, is recorded before the
+  plan is completed (increment G).
+- A read-only installer command, `wb increment-check`, runs the existing profile check of `2026-11-04` and a hash check on
+  an increment's convergence, and prints `ok:` or `refused:`.
+- `run-increment`, `request-review`, `evaluate-findings` and `delegate-approval` follow the new level. Each spec they touch
+  says what was built.
+
+## Non-goals
+
+- An installer-recorded verdict that the commit helper requires before it commits. The owner chose enforcement by the
+  skills on 2026-12-08: the check above is read-only and records nothing. A recorded verdict is deferred.
+- A short form of `describe`. Decision 1 of `2026-10-25-describe-interface-for-action-review` makes `describe` take exactly
+  the real command's arguments, so a describe-only option needs a refining record. It is deferred.
+- Any change to plan approval, push, remote jobs, decisions, roadmaps or acknowledgement: every other checkpoint still stops.
+- A key argument for `wb settings`, the title-length notes and other small text fixes from the same logs. They stay on
+  the owner's todo list.
+- Rerendering the skills into the knowledge-base project. That is the owner's `wb rerender`, which is `block`.
+- The level of `wb run safe-git commit`, and the owner's trial of the commit hook. Both are the owner's (see Assumptions).
+
+## Assumptions and constraints
+
+- Decision 2026-10-19 allows a delegate's verdict only when three things hold: the owner's personal setting is `delegated`,
+  a `peer-review` provider is installed and approved, and the review converged within the round cap. The review engine is
+  that provider, so at `delegated` the `reviewer` agent alone is not enough.
+- At `none`, decision 3 of 2026-10-26 lets the owner remove a checkpoint by their own edit of the table. Review stays
+  mandatory (2026-10-19). `none` removes only the second reviewer and the delegate's verdict; the agent's own review must
+  still converge.
+- Enforcement is in the skills, as for the loop today (`code-work.md`, "Limits: the skills are advice"). The settings level,
+  the engine's convergence reading and `wb increment-check` are what the skills read. None of them is a record the commit
+  helper checks.
+- The command gate refuses any redirect but `2>/dev/null` and `2>&1` on a command that names a relaxed key
+  (`workbench/command_gate.py`). That is why the codex round goes through the engine, which calls the bridge itself.
+- One plain `grep` of a file, with single-quoted arguments, is a data read the gate allows.
+- The profile check is the installer's existing one (`workbench/delegation.py`, `_profile_gate`): it compares the request
+  the round recorded with each listed profile's current definition, and fails closed (`2026-11-04`, items 4 and 5). The
+  agent cannot make it from what `wb settings` prints, which is why `wb increment-check` exists.
+- At `delegated`, the key `wb run safe-git commit` renders the harness's `ask` rule as a fall-back. The action-review hook,
+  built by increments D and E of `2026-11-08-action-review-cutover-for-commit`, answers `allow` for a commit its engine
+  approves, so the owner's prompt stays open only when the engine declines, fails or times out. The owner saw this work on
+  2026-11-09. A declined commit stops an unattended run, which is the intended stop. The owner's trial of that plan
+  (its increment F) is not yet recorded as finished.
+- The commit hook's secret scan must recognise the review engine's state files, or a commit that carries them may be
+  declined (increment D).
+- An edit under `packages/` locks the tools until the owner releases it. Each increment prepares its package edits in
+  scratch and applies them in one pass. An edit to `workbench/*.py` is applied whole, so that the hooks importing it keep
+  working.
+- The caps that apply are those `wb settings` prints. They are counted per increment and per reviewer.
+
+## Completion criteria
+
+1. Decision `increment-verdict` is accepted by the owner, and the specs match it.
+2. `wb settings` prints `level increment-verdict: block` with no settings.
+   - The owner's personal `levels` table can set it to `delegated` or `none`.
+   - An `ask` entry reads as `block` with a `settings:` line.
+   - No named profile relaxes it.
+3. `commit-changes` reaches a commit without a pipe or redirect, whatever the size of `describe`'s output.
+4. `wb run review-engine review-increment '<plan>#<label>' --head <hash> -- <path>...` runs one bounded engine round on
+   that increment, on the bridge and model the owner's profile names. `convergence <plan>#<label>` reports it with `kind: "increment"`, and the report of a plan is unchanged.
+5. `wb increment-check '<plan>#<label>' --head <hash> -- <committed path>...`, run just before the commit with the final
+   committed list, prints `ok:` only when all of these hold:
+   - the increment's review converged;
+   - its last round's recorded request matches a profile that `delegate-profiles` lists, by the 2026-11-04 check;
+   - the round's head, the given head and the project's current HEAD are the same commit;
+   - every committed path is one of three things:
+     - a path the round read, with its current hash;
+     - the plan file, while `wb plan-status` would read `approved`, so its hashed region is unchanged;
+     - a record file of this increment's review in the engine's folder;
+   - every path the round read is committed.
+
+   Otherwise it prints `refused:` with the reason. It writes nothing.
+6. `run-increment` follows the level:
+   - At `delegated`, for a plan reported delegable, it writes the increment's Result, commits it and starts the next
+     increment. It does so only when all of these hold:
+     - the agent review and the engine review have both converged on the final reviewed list;
+     - `wb increment-check` prints `ok:` for the final committed list, which holds that list and decision A's exemptions
+       only.
+   - At `none` it needs the agent review to have converged on the final files, and no engine review.
+   - At `block`, and for a plan that is not delegable, it reports and waits, as today.
+   - Each stop condition of decision A still stops.
+7. The owner's live trial (increment G) is recorded in the plan's Result, and its result is stated in `code-work.md`.
+   Decision A is not edited. Until a trial shows that the engine's reviewer reads an uncommitted change, the specs and the skill say that
+   `delegated` is unproven, and that the owner should keep the level at `block`.
+
+## Increments
+
+### Increment A — Decide that the increment verdict is a checkpoint the owner may relax
+
+**Outcome:** a decision record, `Proposed`, sets out:
+
+- that the verdict on an increment's review is the checkpoint `increment-verdict`;
+- its levels and its default;
+- what a delegated verdict needs;
+- the stop conditions.
+
+The owner accepts it or changes it before anything is built.
+
+**Dependencies:** none.
+
+**Affected areas:** `docs/decisions/` (the record and the README index).
+
+**Steps:**
+
+1. Draft the record from the `draft-decision` template.
+   - Context:
+     - the log evidence above;
+     - why `none` has something to change here, unlike `fetch-remote-output` and `change-direction`
+       (`command-permissions.md`): a skill reads this level and goes on or stops on it.
+   - Decision:
+     1. `increment-verdict` offers `block`, `delegated` and `none`, and not `ask`. `block` is the default. It is a key of
+        the `governs` class, so no named profile relaxes it. It follows decision 3 of 2026-10-26 and decision 5 of
+        2026-10-28.
+     2. At `delegated`, the agent writes the Result, commits the increment and starts the next one only when all of these
+        hold:
+        - the `reviewer` agent's last round, on the files being committed, has no blocking finding after
+          `evaluate-findings`;
+        - the engine's review of the increment, on the profile the owner's `review-profiles.json` names, has converged on
+          those files;
+        - `wb increment-check` prints `ok:`. It applies the profile check of
+          `2026-11-04-delegated-approval-checks-the-profile-of-the-last-round`, items 4 and 5, unchanged, and checks the
+          head and the paths and hashes.
+
+        If a fix follows a finding from either reviewer, both reviewers review again, within their caps.
+     3. Two lists of paths:
+        - The **reviewed list** is the files the increment changed, other than the plan file and the engine's state. Both
+          reviewers review it, the engine round names it, and `wb increment-check` checks it.
+        - The **committed list** is the reviewed list, plus the plan file, plus the files that
+          `wb run review-engine record-paths` lists.
+
+        The plan file is not reviewed as code. It may be committed only while its approval still holds, which shows that
+        only its Status, Review record and Result changed. The engine's record files may be committed only when they are
+        this increment's review. `wb increment-check` checks the committed list against both rules just before the
+        commit.
+     4. The head named to the engine round, the head `wb increment-check` is given and the commit's expected head are the
+        same commit, the project's HEAD when the round ran. `wb increment-check` refuses otherwise.
+     5. At `none`, the agent does the same once its own review has converged, with no engine round and no check. Review
+        stays mandatory (2026-10-19). The owner removes only the second reviewer, by their own edit (2026-10-26, decisions
+        3 and 4).
+     6. A plan that `wb run code-work delegable <plan>` does not report as delegable never goes on without the owner, at
+        any level. This covers a plan whose Risks name a hard stop.
+     7. After the last increment, at `delegated` or `none`, the agent runs the whole-plan verification. It then sets the
+        status to `Completed`, adds the deferred items to the todo list, commits under the same conditions, and reports.
+     8. Caps are counted per increment and per reviewer:
+        - the review-round cap for the agent's rounds;
+        - the engine's bound for the engine's rounds;
+        - the reviewer-exchange cap for the agent's exchanges.
+   - Stop conditions the level never removes:
+     - a cap is reached;
+     - the same finding comes back twice;
+     - a reviewer gives no reply;
+     - verification fails;
+     - `wb increment-check` refuses;
+     - any security finding, including one the agent would reject;
+     - any recommendation of a wider run or a security review;
+     - a hard stop;
+     - a plan change that needs a new approval;
+     - a push.
+   - Records it refines, each named:
+     - `2026-10-26-a-level-for-every-command`, decision 3, which offers `delegated` only where a command declares a gate.
+       The basis for offering it here is decision 5 of 2026-10-28, which lets a key that runs no command offer
+       `delegated`. The gate is a converged review that the agent names, checked by `wb increment-check`;
+     - `2026-10-28-every-key-offers-the-approve-plan-levels`, decision 3: this is the record that lets `delegate` take
+       effect for one more checkpoint;
+     - `2026-11-04`, item 3: `delegate-profiles` takes effect for `increment-verdict` as well as for `approve-plan`;
+     - `2026-10-19`: at `none` the sentence on a delegate's verdict does not apply, because the owner, not a delegate,
+       removed the checkpoint.
+   - Alternatives:
+     - naming a vendor for the second review (the owner's profile chooses it, as `review-profiles.md` sets out);
+     - the reviewer agent alone at `delegated` (contradicts 2026-10-19);
+     - an installer-recorded verdict (deferred: more work, and not what the owner chose);
+     - comparing profile names in the skill (rejected by 2026-11-04);
+     - no profile check for increments (the owner chose the check on 2026-12-08);
+     - `ask` (no command, so no digest).
+2. Add its row to `docs/decisions/README.md`.
+3. Stop at `Proposed` and ask the owner, by the route the `accept-decision` level gives.
+
+**Verification:** `wb run code-work check` and `wb check`, both without problems.
+
+**Evidence:** the record, accepted by the owner's route, in one local commit with the trailer
+`Plan: 2026-12-08-continue-increments-without-the-owner#A`.
+
+### Increment B — Read the state digest without a pipe
+
+**Outcome:** `commit-changes` reaches a commit without a pipe, a redirect or a `cd`, whatever the size of the output.
+
+- It runs `describe` alone.
+- When the output is shown in full, it reads `facts.state_digest` there.
+- When the harness saved the output to a file, it reads the digest from that file, with the read tool or one plain
+  `grep -o` with single-quoted arguments.
+- It takes the full hash from `git rev-parse HEAD`.
+
+The helper is unchanged.
+
+**Dependencies:** none.
+
+**Affected areas:**
+
+- `packages/workbench/safe-git/harness/neutral/skills/commit-changes/SKILL.md`;
+- `packages/workbench/safe-git/tests/test_safegit_module.py`, which holds the skill text tests;
+- `docs/specs/safe-git.md`, only if it describes the skill's steps.
+
+**Steps:**
+
+1. Write failing tests on the skill text:
+   - step 6 says to run `describe` alone, with no pipe, redirect or `cd`;
+   - it says how to read the digest from a saved file;
+   - step 3 names `git rev-parse HEAD`.
+2. Change steps 3 and 6 of the skill.
+3. Check that the file-reading form names no relaxed key, so the gate allows it. Read this against `reads_as_data` in
+   `workbench/command_gate.py` and its tests, and record the reading in the Result.
+
+**Verification:** from the repository root, the safe-git module tests:
+`python3 -B -m unittest discover -s packages/workbench/safe-git/tests -t packages/workbench/safe-git/tests`.
+
+**Evidence:** one local commit with the trailer `Plan: 2026-12-08-continue-increments-without-the-owner#B`.
+
+### Increment C — Declare the increment-verdict checkpoint
+
+**Outcome:** `wb settings` reports `checkpoint increment-verdict`, `level increment-verdict` and the key's offer.
+
+- `block` is the default.
+- The owner's personal `levels` table may set `delegated` or `none`.
+- A version-1 `checkpoints: delegate` entry reads `delegated` for it, as it does for `approve-plan`.
+- `delegate-profiles` is printed for it.
+- A project, a plan, a module or a named profile cannot relax it.
+- `run-increment` states the rule, so the stated-rule check holds.
+
+**Dependencies:** A accepted.
+
+**Affected areas:**
+
+- `workbench/levels.py`:
+  - the checkpoint table, with the class `governs`;
+  - `STATED_BY`, with `increment-verdict` stated by `run-increment`;
+- `workbench/settings.py`: the rule that forces `delegate` to `stop` for every checkpoint but `approve-plan`;
+- `workbench/settingscmd.py`: the `delegate-profiles` line;
+- `workbench/doctor.py`: the finding about a delegated approval, which must name both keys;
+- `packages/workbench/code-work/module.json`: `checkpoints`;
+- `packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md`: one line saying that the agent reads
+  `level increment-verdict:` and, at any reading but `delegated` or `none`, reports and waits. The route itself comes in F;
+- the installer's tests:
+  - `tests/test_levels.py`, `tests/test_levels_facts.py`;
+  - `tests/test_settings.py`, `tests/test_settingscmd.py`;
+  - `tests/test_doctor.py`, `tests/test_permissions_drift.py`;
+- `packages/workbench/code-work/tests/test_codework_module.py`;
+- the specs:
+  - `docs/specs/trust-and-approval.md` ("Effective values", "As built" and the checkpoint list);
+  - `docs/specs/code-work.md` (the count of checkpoint names, the Checkpoints table with a new row and its "`block` only"
+    and "`delegate` for `approve-plan` only" lines, the loop, and the passage on what is not a checkpoint);
+  - `docs/specs/command-permissions.md` ("Which levels a key offers");
+  - `docs/specs/review-profiles.md` (the `delegate-profiles` line);
+- both copies of the plans README: `docs/plans/README.md` and `packages/workbench/code-work/files/docs/plans/README.md`,
+  in "Checkpoints and caps".
+
+**Steps:**
+
+1. Write failing tests:
+   - with no settings the level reads `block`;
+   - `delegated` and `none` are taken from the personal `levels` table;
+   - `ask` reads as `block` with a `settings:` line;
+   - no named profile, `trusting` included, relaxes it;
+   - a project file cannot set it;
+   - the module declares it;
+   - the stated-rule check finds it in `run-increment`;
+   - the drift test finds it in `command-permissions.md`.
+2. Edit `levels.py`, `settings.py`, `settingscmd.py` and `doctor.py`, each as one whole-file edit. Add the name to
+   `code-work`'s `checkpoints` and the one line to `run-increment`. Add `wb settings` to `run-increment`'s closing "Use
+   only ... Run no other command" list, which the drift test's closed-list check (`closed_lists`) reads once the skill names
+   the key.
+3. Update the specs and both copies of the plans README.
+
+**Verification:**
+
+- each installer test module named above, `python3 -m unittest discover -s tests -p '<file>'`;
+- the `code-work` module tests,
+  `python3 -B -m unittest discover -s packages/workbench/code-work/tests -t packages/workbench/code-work/tests`;
+- `wb check`;
+- the full tests, `python3 -B -W error tests/run_all.py`, named for a specific risk: a new checkpoint changes the key
+  registry that the gate, the rendered harness permissions and every `wb settings` reader share, and their tests are spread
+  across the suite.
+
+**Evidence:** one local commit with the trailer `Plan: 2026-12-08-continue-increments-without-the-owner#C`.
+
+### Increment D — Let the review engine review one increment
+
+**Outcome:** the review engine has a kind, `increment`, whose document is written `<plan>#<label>`. Every engine command
+that takes a document accepts that form.
+
+- `review-increment '<plan>#<label>' --head <hash> -- <path>...` runs one round on the bridge and model the owner's profile
+  names.
+  - The head is the full 40-digit hash the agent gives. The engine checks only its form and runs no git. `wb increment-check`
+    (E) compares it with the current HEAD, and decision A requires the commit's expected head to be the same commit.
+- As for every kind today, nothing is embedded in the prompt (`build_prompt`). The prompt names:
+  - the plan and the label;
+  - the head;
+  - each named path, in the engine's ASCII display form, with the SHA-256 the engine read, or "absent from the tree" for a
+    path that is not there (a deletion, which the reviewer confirms against the head).
+- The reviewer reads them, and their change from the head, itself.
+- The engine keeps the round in its sealed state, keyed by plan and label, within the same ladder and bound.
+- `convergence <plan>#<label>` reports:
+  - `kind: "increment"`;
+  - the head;
+  - the paths and hashes the last round read;
+  - the recorded request of its last round, in the `last_requested` form.
+
+  The report for a plan is unchanged in format and fields, so delegated plan approval reads it as before, and refuses an
+  increment's report as not a plan's.
+
+**Dependencies:** none for the code. The check that reads it comes in E, and the skill in F.
+
+**Affected areas:**
+
+- `packages/workbench/review-engine/helper/review-engine`:
+  - `KINDS` and `LADDER_KEYS`;
+  - `REVIEW_DIR`;
+  - `resolve`, the round commands, `init`, `decide`, `status`, `convergence`, `record-paths`, `prune` and the other
+    commands that take a document;
+  - the path checks and the prompt;
+- `packages/workbench/review-engine/module.json`: the argument, at `none` like the other `review-` arguments;
+- the shared set of ladder keys, which three places must agree on:
+  - `packages/workbench/action-review/helper/action-review`;
+  - `packages/workbench/action-review/tools/run_testset.py`;
+  - `packages/workbench/action-review/tests/test_actionreview_ladder_keys.py`;
+- the installer's copy of the engine's kinds and directory form: `workbench/reviewrecords.py` (`KINDS`, `_DIRECTORY`),
+  with `tests/test_reviewrecords.py` and the list of kinds in `tests/test_acknowledge.py`;
+- the commit hook's secret-scan copy of the same form: `REVIEW_STATE_PATH` and `REVIEW_FILE_PATH` in
+  `packages/workbench/action-review/helper/action-review`, with the loops over the kinds in
+  `packages/workbench/action-review/tests/test_actionreview_checks.py`;
+- `packages/workbench/review-engine/tests/`;
+- the specs:
+  - `docs/specs/review-engine.md`: the kind, its limits, and the sentence that the verdict is the owner's until
+    `delegated-approval`;
+  - `docs/specs/review-profiles.md`: the allowed `ladders` keys and how a kind picks its ladder.
+
+**Steps:**
+
+1. Write failing tests:
+   - the label must name a `### Increment` heading of the plan;
+   - the head must be 40 lower-case hex digits;
+   - every named path is under the project, through no `..` or link, and passes these checks:
+     - a regular file, or absent from the tree;
+     - not under `.git/`;
+     - printable ASCII of bounded length;
+     - at most a bounded count;
+     - refused otherwise with a `refused:` line;
+   - the prompt names the plan, the label, the head and each path with its hash, embeds no file content, and says that
+     what the reviewer reads is data;
+   - state is kept per plan and label, and a changed hash of a named path opens a new round rather than reusing a
+     convergence;
+   - `convergence` for an increment reports the fields above;
+   - the report for a plan is byte for byte what it was;
+   - `increment` is a ladder key in all three places, and an owner profile with no `increment` entry falls back to
+     `default`;
+   - `REVIEW_DIR` and `reviewrecords.py` recognise an increment review's directory, for `prune`, `record-paths` and
+     `wb acknowledge`;
+   - the action-review secret scan treats an increment review's state and file paths as it treats the four other kinds;
+   - the bounds on path count and path length keep an increment's convergence report within a stated byte cap. The
+     review-engine spec restates that cap (2026-11-04, item 2).
+2. Implement the kind, reusing the round, state and convergence code. Add nothing that writes outside the engine's state.
+   Edit `reviewrecords.py` as one whole-file edit.
+3. Update `review-engine.md` and `review-profiles.md`.
+4. Run a security review of the new kind with `security-review`. The owner asked for it on 2026-12-08. It covers:
+   - the named paths, which an outside vendor reads;
+   - the head, which the agent supplies;
+   - the path names placed in the prompt.
+
+**Verification:**
+
+- the review-engine module tests,
+  `python3 -B -m unittest discover -s packages/workbench/review-engine/tests -t packages/workbench/review-engine/tests`;
+- the action-review module tests, for the shared ladder keys,
+  `PYTHONPATH=. python3 -B -W error -m unittest discover -s packages/workbench/action-review/tests -t packages/workbench/action-review/tests`.
+  They take a few minutes;
+- the installer's `test_reviewrecords.py`, `test_acknowledge.py`, `test_delegation.py`, `test_approvalcmd.py`,
+  `test_module_asks.py`, `test_owner_argument_levels.py` and `test_permissions_drift.py`, each with
+  `python3 -m unittest discover -s tests -p '<file>'`. These cover the copies of the kinds, the plan-kind convergence
+  report, and the registry key D adds after C's full run;
+- the security review above, with its findings evaluated.
+
+What stays unconfirmed: whether the engine's reviewer sees uncommitted files and can read a change from the head. A fake
+bridge shows only what the fake does. That reading is increment G's.
+
+**Evidence:** one local commit with the trailer `Plan: 2026-12-08-continue-increments-without-the-owner#D`.
+
+### Increment E — A read-only check of an increment's review
+
+**Outcome:** `wb increment-check '<plan>#<label>' --head <hash> -- <committed path>...`, run just before the commit with
+the final committed list, checks an increment's review and writes nothing.
+
+- It reads the engine's `convergence` for the increment through the launcher, finding the provider's command the way
+  delegated plan approval does, by what the module declares and not by name.
+- It checks that the report is of kind `increment`, converged within its bound, and fits the increment report's byte cap.
+- It applies the profile comparison of `2026-11-04`, items 4 and 5, against `delegate-profiles` and the current profile
+  definitions. The cases that rule lists fail closed. `delegation.py`'s `_profile_gate` today also refuses unless
+  `approve-plan` reads `delegate`, so E splits it in two:
+  - the comparison, shared by both callers;
+  - the level reading, which stays with delegated plan approval.
+
+  Delegated plan approval's behaviour does not change, and its existing tests show that.
+- It checks that the given head, the round's recorded head and the project's current HEAD are the same commit. It reads
+  HEAD the way the installer already reads the project's git state. If the installer has no such reading, E stops and
+  reports.
+- It checks the committed list. Every committed path must be one of three things:
+  - a path the round read, with its current hash. A path absent from the tree matches one the round read as absent;
+  - the plan file, while the installer's own approval reading of it says `approved`, so its hashed region is unchanged;
+  - a record file of this increment's review, in the engine's folder under the form `reviewrecords.py` knows.
+
+  Every path the round read must be in the list. Each path is under the project, through no `..` or link, and not under
+  `.git/` (an engine record path is checked by its exact form).
+- It prints one line: `ok: ...` naming the plan, label, head and path count, or `refused: <reason>`.
+- It reads the level of no checkpoint and records nothing. The skill decides what `ok:` permits.
+- It is within `module-boundary.md` on the same terms as delegated plan approval, which already checks a report's
+  `kind`. The boundary test, `tests/test_boundary.py`, is in E's verification.
+
+The command has a key, `wb increment-check`, of the `reads` class, offering `block` and `none`, default `none`, as an
+agent-safe command (`2026-10-26`, decisions 1 and 2).
+
+**Dependencies:** D.
+
+**Affected areas:**
+
+- `workbench/cli.py`: routing and usage;
+- a new `workbench/incrementcheck.py`;
+- `workbench/delegation.py`: `_profile_gate` split into the shared comparison and the `approve-plan` level reading, with no
+  change in behaviour for plan approval;
+- `docs/development.md`: the command, where every agent-safe key is anchored (`levels.py`), as the drift test requires;
+- `workbench/approvalcmd.py`: the reading of a convergence report, generalised for the increment kind without changing
+  what it accepts for a plan;
+- `workbench/levels.py`: the key and the agent-safe list;
+- the installer's tests: a new `tests/test_incrementcheck.py`, with `tests/test_levels.py`, `tests/test_cli.py`,
+  `tests/test_delegation.py`, `tests/test_approvalcmd.py`, `tests/test_permissions_drift.py` and `tests/test_boundary.py`;
+- the specs:
+  - `docs/specs/installer-interface.md`: the command;
+  - `docs/specs/command-permissions.md`: the key;
+  - `docs/specs/trust-and-approval.md`: the check beside delegated approval.
+
+**Steps:**
+
+1. Write failing tests against a fake engine report:
+   - `ok:` for a converged increment review on an allowed profile, with matching paths and hashes;
+   - `refused:` for:
+     - a plan-kind report;
+     - a review that has not converged, or is past its bound;
+     - each fail-closed case of 2026-11-04 item 5;
+     - a profile edited since the round;
+     - `approve-plan` not at `delegate`, which must not refuse an increment check;
+     - a head that differs from the round's or from the current HEAD;
+     - a path added, missing or changed since the round, or one that is a link, outside the project or under `.git/`;
+     - the plan file when its approval no longer holds;
+     - an engine record file of another review;
+     - a reviewed path left out of the committed list;
+     - a malformed or oversized report;
+   - delegated plan approval behaves as before, through its existing tests;
+   - nothing is written in the project or the store.
+2. Implement it, each `workbench/*.py` file as one whole-file edit.
+3. Update the specs.
+
+**Verification:**
+
+- each installer test module named above, `python3 -m unittest discover -s tests -p '<file>'`;
+- `wb check`;
+- the full tests, `python3 -B -W error tests/run_all.py`, named for a specific risk: E changes `approvalcmd.py` and
+  `delegation.py`, which delegated plan approval uses, and adds a key to the shared registry.
+
+**Evidence:** one local commit with the trailer `Plan: 2026-12-08-continue-increments-without-the-owner#E`.
+
+### Increment F — Carry the delegated verdict in the loop skills
+
+**Outcome:** the loop skills follow the level.
+
+- At `delegated`, `wb run code-work delegable <plan>` must report the plan delegable. Then, after an increment's
+  verification passes:
+  1. The agent runs the `reviewer` agent's rounds on the reviewed list and judges them.
+  2. It runs `review-increment` rounds with the current HEAD and the reviewed list, until `convergence` says no meaningful
+     findings, within the caps.
+  3. If a fix followed a finding from either reviewer, both review the final files again, within their caps.
+  4. It writes the Result and the review record with the edit tools.
+  5. It runs `wb increment-check` with the same head and the final committed list: the reviewed list, the plan file, and
+     the files `record-paths` lists that `git status` shows changed. Any `refused:` line stops the run.
+  6. It commits exactly that list through `commit-changes`, with the same head as the expected head.
+  7. It starts the next increment.
+
+  Each review-engine and `wb increment-check` call gives `<plan>#<label>` as one single-quoted argument, because the
+  command gate's plain-token form has no `#`.
+- At `none`, once the agent review has converged on the final files, it does steps 1, 3 (for the agent review only), 4,
+  6 and 7. It runs no engine round (step 2) and no `wb increment-check` (step 5). The committed list is the reviewed list,
+  the plan file and, if any, the files `record-paths` lists.
+- After the last increment it follows decision A, item 7.
+- At `block`, and for a plan that is not delegable, it reports and waits, as today.
+- Each stop condition of decision A stops the run with a report.
+
+**Dependencies:** B, C, D, E.
+
+**Affected areas:**
+
+- `packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md`: the frontmatter description, the
+  introduction ("one increment, never more"), steps 6 to 9 and the commit section;
+- `request-review/SKILL.md`, `evaluate-findings/SKILL.md` and `delegate-approval/SKILL.md` (its rule that every other
+  checkpoint still stops);
+- `packages/workbench/code-work/tests/test_codework_skills.py` and `test_codework_delegateskill.py`;
+- `docs/specs/code-work.md`: the loop and its "Built" lines.
+
+**Steps:**
+
+1. Write failing tests on the skill texts:
+   - `run-increment` names:
+     - the level and both reviews;
+     - the review of the final files by both reviewers;
+     - `wb increment-check` on the final committed list, after the Result is written and just before the commit;
+     - the delegable check;
+     - the `none` sequence: it writes the Result and the review record, and runs no engine round and no check;
+   - it keeps "report and wait" for `block`;
+   - it lists each stop condition;
+   - it says to run `wb settings` alone;
+   - it names the reviewed list and the committed list, and gives `<plan>#<label>` single-quoted in every call;
+   - it says to write the Result and the review record with the edit tools before the commit, never with a shell append
+     or a script;
+   - `delegate-approval` names `increment-verdict` as the other checkpoint that `delegated` reaches.
+2. Change `run-increment`: the description, the introduction, steps 6 to 9 and the commit section. "Never start the next
+   increment in the same breath" holds at `block` only.
+3. Change the other skills:
+   - add the engine round for an increment to `request-review` and `evaluate-findings`;
+   - say there that a security finding always stops, even one the agent would reject;
+   - update `delegate-approval`'s rule.
+4. Update `code-work.md`.
+
+**Verification:**
+
+- the `code-work` module tests,
+  `python3 -B -m unittest discover -s packages/workbench/code-work/tests -t packages/workbench/code-work/tests`;
+- the installer's `test_permissions_drift.py`, because the stated-rule check reads `run-increment`;
+- `wb run code-work check`;
+- `wb check`.
+
+**Evidence:** one local commit with the trailer `Plan: 2026-12-08-continue-increments-without-the-owner#F`.
+
+### Increment G — The owner's live trial
+
+**Outcome:** a recorded run shows whether, at `delegated`, an agent carries a small two-increment plan from one increment to
+the next in a scratch project, and whether the engine's reviewer read the uncommitted change. The specs then state the
+result: `delegated` is proven, or it stays unproven with the reason.
+
+**Dependencies:** F.
+
+**Affected areas:**
+
+- the plan's Result, which holds the trial's evidence with its provenance;
+- `docs/specs/code-work.md`: the "Built" line and the statement that the level is proven or unproven, citing the plan.
+
+Decision A is not edited.
+
+**Steps:**
+
+1. Stop and ask the owner for the trial. Each outward step is the owner's:
+   - `wb rerender` in a scratch project, which is `block`;
+   - setting the level in the personal settings;
+   - the model calls the trial sends.
+2. Write the trial plan so that the second increment's change can only be judged from uncommitted content: a deliberate
+   defect that only a reviewer reading the uncommitted file could name.
+3. With the owner's word, run it.
+4. Record in the plan's Result what ran, the tool versions, the commit, whether the engine's reviewer named the defect,
+   and the owner's conclusion.
+5. State the result in `code-work.md`, citing the plan.
+
+**Verification:** the recorded run, and `wb run code-work check`.
+
+**Evidence:** one local commit with the trailer `Plan: 2026-12-08-continue-increments-without-the-owner#G`.
+
+## Verification for the plan as a whole
+
+Each increment's recorded verification stands unless a later increment changed its inputs:
+
+- D adds a registry key after C's full run, and reruns the registry tests that key reaches.
+- E reruns the full tests, which also covers D.
+- F changes skill text that C's stated-rule check reads, and reruns that test.
+- Nothing else is rerun by default.
+
+The live run is increment G. It is the evidence that the skills and the engine's reading work in a real session, and the
+plan is not completed without it.
+
+## Risks and sensitive actions
+
+- At `delegated` or `none` the agent makes local commits without the owner. At `delegated` it needs two model reviewers'
+  agreement and the installer's read-only check; at `none`, the agent review only. Mitigations:
+  - the level is personal, of the `governs` class, and defaults to `block`;
+  - commits stay local, and pushing is unchanged;
+  - every stop condition of decision A stops the run;
+  - enforcement is by the skills, so a mistaken agent can still go on. This plan accepts that limit; the deferred
+    installer-recorded verdict would close it.
+- At D, the engine's reviewer, an outside vendor's model under today's profile, reads the files the agent names, as it
+  already reads plans. The path checks keep the
+  named files inside the project and out of `.git/`. The head comes from the agent. The engine checks only its form, and
+  `wb increment-check` compares it with the round's head and the current HEAD. The owner asked for a security review at D
+  on 2026-12-08.
+- If the engine's reviewer cannot see an uncommitted change, an engine round could converge on a review that did not read
+  the change. The hash check binds what was named, not what was read. Increment G shows this. Until it does, the specs and
+  the skill say that `delegated` is unproven.
+- C and E change the shared key registry, and E changes code that delegated plan approval uses. The full suite is run at
+  both for that reason.
+
+## Review record
+
+### Round 1 of 3: the `reviewer` agent
+
+Same harness, model not reported, one exchange. Thirteen findings, five blocking; outcome: changes needed. All thirteen
+were checked against the files and applied:
+
+- **F1, blocking.** A new kind adds a ladder key that three places pin, and `REVIEW_DIR` and `review-profiles.md` were
+  missing. D lists them and runs the action-review tests.
+- **F2, blocking.** A describe-only `--brief` contradicts decision 1 of `2026-10-25`, and both ways of leaving the diff out
+  break the spec. B became a skill-only change, and the short form is deferred.
+- **F3, blocking.** The profile reading belonged in A. Moved there; round 2 corrected its content.
+- **F4, blocking.** The draft contradicted itself on `none`. Decision 3 of 2026-10-26 makes every key offer `none`. The plan
+  now says what `none` removes and keeps.
+- **F5, blocking.** C was under-scoped. It now lists `settings.py`, `settingscmd.py`, `STATED_BY`, `command-permissions.md`,
+  the drift test, the spec passages and the shipped plans README.
+- **F6.** The key's class is `governs`, tested against named profiles.
+- **F7, a security risk.** The reviewed paths and hashes must equal the committed ones. Refined in round 2.
+- **F8.** `.git/` is excluded from the named paths.
+- **F9.** The codex sandbox reading is unconfirmed until the live run, and listed as a risk.
+- **F10.** Deleted paths, the `<plan>#<label>` form for every command, engine record paths in the commit, and registry
+  reruns after D were added.
+- **F11.** The description and introduction of `run-increment`, `delegate-approval`, the spec passages, the order (Result
+  before commit) and the end of the plan were added.
+- **F12.** The caps are those `wb settings` prints.
+- **F13.** D's verification layout was fixed.
+
+### Round 2 of 3: the `reviewer` agent
+
+Same harness, one exchange (two of the cap of 6). Ten findings, four blocking; outcome: changes needed. Each was checked
+against the files.
+
+Applied:
+
+- **1, blocking.** The profile check compares recorded requests with current definitions, not names (2026-11-04, items 4 and
+  5), and the agent cannot make it. The owner chose on 2026-12-08 to add a read-only installer check, now increment E.
+  Decision A carries items 4 and 5 unchanged.
+- **2, blocking; F1 with new evidence.** `workbench/reviewrecords.py` copies the engine's kinds and directory form, and its
+  tests and `test_acknowledge.py` pin them. D lists and tests them.
+- **4.** The engine runs no git. The head is supplied by the agent and checked for its form, the commit helper refuses a
+  different head, and the security review covers it. Path names are printable ASCII of bounded length.
+- **5.** The plan's convergence report stays unchanged. An increment's report has `kind: "increment"`. D runs the
+  delegation and approval tests.
+- **6, blocking.** The hash match could never hold for the plan file and the engine's record paths. Decision A states the
+  narrow exemption: the plan's region is unchanged by `code-work region`, and the record paths are exempt.
+- **7.** Both reviewers review the final files after any fix.
+- **8.** Decision A names every record it refines, and explains why `none` has something to change here.
+- **9.** The Checkpoints table and its lines in `code-work.md`, `review-engine.md`'s verdict sentence, `review-profiles.md`'s
+  `delegate-profiles` line, and `doctor.py` were added.
+- **10.** At `delegated`, the commit key prompts the owner on each commit. This is stated in Assumptions as the owner's
+  choice.
+
+Already handled: **3**. The candidate's wording was corrected on the owner's word after this round began.
+
+Rejected: none.
+
+Left for the owner:
+
+- the level of `wb run safe-git commit` for a run with no owner input;
+- what the reviewer could not check: the log counts, the owner's choices of 2026-12-08, and the codex sandbox's view of
+  uncommitted files.
+
+### Round 3 of 3: the `reviewer` agent
+
+Same harness, one exchange (three of the cap of 6). Eleven findings, three blocking; outcome: **stopped at the round cap**
+with blocking findings. Finding F4 repeats round 1's F1 and round 2's item 2 with new evidence. Each finding was checked
+against the files and applied, but the fixes have had no review round, because the cap is reached.
+
+- **F1, blocking.** `_profile_gate` refuses unless `approve-plan` reads `delegate`. E splits the comparison from the level
+  reading, with plan approval's behaviour unchanged.
+- **F2.** `docs/development.md`, where agent-safe keys are anchored, is added to E.
+- **F3, blocking.** The hash exemption was not carried through. Decision A, E and F now separate the reviewed list from the
+  committed list, and read the plan's region before the last engine round.
+- **F4, blocking; a repeat.** action-review's secret scan names the four kinds in `REVIEW_STATE_PATH` and
+  `REVIEW_FILE_PATH`. Added to D with `test_actionreview_checks.py`.
+- **F5, and the security risk.** Nothing tied the engine round's head to the commit's. `wb increment-check` now takes the
+  head and requires it to equal the round's head and the current HEAD. E's paths get the same path rules as D's.
+- **F6.** An increment's convergence report gets a stated byte cap, with bounds on path count and length.
+- **F7.** `<plan>#<label>` is single-quoted in every call, with a test.
+- **F8.** The commit-prompt assumption was wrong, as the owner also questioned on 2026-12-08. At `delegated` the commit hook
+  decides and the prompt is the fall-back. Corrected in Assumptions; round 2's item 10 is superseded.
+- **F9.** C adds `wb settings` to `run-increment`'s closing command list for the closed-list drift check.
+- **F10.** Decision A names 2026-10-26 decision 3, with decision 5 of 2026-10-28 as the basis.
+- **F11, a question.** E is within `module-boundary.md` on the same terms as delegated plan approval, and E runs
+  `tests/test_boundary.py`.
+
+Rejected: none.
+
+Left for the owner: how to go on past the cap. The owner chose the codex review next (2026-12-08).
+
+### The review engine: three rounds of three
+
+Bridge `ask-codex`, profile `standard`; rounds 1 and 2 on `gpt-5.6-terra`, round 3 on `gpt-6.1-sol`. The engine keeps the
+findings and decisions in its sealed state. Outcome: **stopped at the bound, not converged**. The meaningful findings fell
+from 3 to 2 to 1, and each was applied:
+
+- **R1-F1.** The Goal promised that the engine reads the committed files, against the split into lists. The Goal, criterion
+  6 and decision A now name the reviewed list and the exemptions.
+- **R1-F2.** The plan fixed codex as the vendor, but the owner's profile chooses the model. The plan now names an engine
+  round on the profile's model.
+- **R1-F3.** Nothing required evidence that the external reviewer sees uncommitted changes. Increment G, the owner's live
+  trial, is now a completion criterion, and `delegated` stays unproven until it is done.
+- **R2-F1.** The check could not see the final committed list. It now takes that list just before the commit and accepts
+  only reviewed paths, the plan file while its approval holds, and this review's record files. The region step is gone.
+- **R2-F2.** The trial's evidence had no defined place beside an accepted record. It now goes in the plan's Result and in
+  `code-work.md`.
+- **R3-F1.** The `none` branch's step numbers had gone stale. It now names the steps it keeps and the two it skips, with a
+  test.
+
+Rejected: none.
+
+Left for the owner: the review ended at its bound with its last finding applied but not re-reviewed. Another round needs
+`wb run review-engine extend`, whose level is `ask`.
+
+On the owner's word (2026-12-08), the review was extended by one round (bound 4, preview digest `9f68e2ca…`, confirmed at
+the harness prompt).
+
+- **Round 4** (`gpt-6.1-sol`): **converged**, with no meaningful findings. One minor finding, R4-F1, was applied: increment
+  F now cites decision A's item 7, not item 6.
+
+## Deferred work
+
+- An installer-recorded increment verdict that the commit helper requires, closing the "skills are advice" limit for
+  this checkpoint.
+- A short form of `describe`, which needs a record refining `2026-10-25-describe-interface-for-action-review`.
+- The other findings from the same logs:
+  - a key argument for `wb settings`;
+  - the 120-character title limit in the todo and notes rules;
+  - the helper refusing inside a git worktree, to be checked against its decision first.
+
+## Result
+
+Empty until work starts.

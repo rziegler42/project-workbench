@@ -1,0 +1,29 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "Goal; Completion criterion 5; Increment A, decision 3; Increment F",
+      "problem": "The plan says the engine must read exactly the files being committed, but its own reviewed/committed-list design excludes the plan file and review-engine state from review while committing both. `increment-check` is also called only with the reviewed list. This makes the stated guarantee impossible and drifts from the candidate's requirement to compare reviewed files with committed ones.",
+      "severity": "major",
+      "suggestion": "Define the intended narrow exemption consistently in the Goal, criteria, decision, and candidate-aligned boundary: say which committed files are exempt and why, and make the check enforce equality for every non-exempt committed path."
+    },
+    {
+      "id": "R1-F2",
+      "location": "Goal; Scope; Completion criterion 4; Increment D",
+      "problem": "The plan requires a Codex round, but the roadmap candidate requires a second model through the review engine, and the review-engine/review-profiles specs deliberately keep vendor and model selection in the owner's profile. The proposed `increment` kind can use any configured bridge/profile, so it cannot both remain profile-driven and guarantee Codex.",
+      "severity": "major",
+      "suggestion": "Replace Codex-specific requirements with an engine round using an owner-allowed profile, or explicitly add and justify a profile/bridge constraint and update the affected specs and candidate accordingly."
+    },
+    {
+      "id": "R1-F3",
+      "location": "Increment D verification; Verification for the plan as a whole; Risks and sensitive actions",
+      "problem": "Whether the external reviewer can see the uncommitted increment is acknowledged as unconfirmed, yet the only live check is merely recommended and excluded from the plan. The hash check verifies bytes the engine hashed locally, not bytes the external reviewer actually read; therefore the central delegated-review guarantee can be enabled and the plan completed without validating it.",
+      "severity": "major",
+      "suggestion": "Make a successful owner-authorized live end-to-end check a completion/release prerequisite before `delegated` may be used, or keep the new level unavailable/at `block` until that evidence exists."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The plan has three major consistency and validation gaps around what is reviewed, profile-selected reviewers, and proving the external review sees the increment.",
+  "verdict": "changes_needed"
+}
