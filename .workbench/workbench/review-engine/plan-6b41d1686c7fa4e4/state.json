@@ -1,0 +1,123 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-08T22:23:18Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "Criterion 4 and B step 3 now name the matchers each change affects and require a real-key regression case for every pattern it could affect, plus the entropy and long-hex detectors where touched."
+    },
+    {
+      "at": "2026-12-08T22:23:18Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F2",
+      "reason": "Each increment now ends with a security checkpoint that asks the owner and waits, records a decline with its reason, and stops on any open security finding."
+    },
+    {
+      "at": "2026-12-08T22:25:16Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R2-F1",
+      "reason": "Each increment now has a review step through the reviewer agent and evaluate-findings, recorded before commit, and a Hard stop line in Risks makes the plan not delegable so every increment waits for the owner verdict."
+    }
+  ],
+  "format": 1,
+  "generation": 7,
+  "kind": "plan",
+  "path": "docs/plans/2026-12-08-describe-bounds-the-lines-that-differ.md",
+  "rounds": [
+    {
+      "at": "2026-12-08T22:23:00Z",
+      "bridge": "ask-codex",
+      "document_sha256": "78d04d8d75e3e2e89dd23bb43364c36af40e4b458f80c0a7b99b337eb6d2a0d7",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        },
+        {
+          "id": "R1-F2",
+          "severity": "major"
+        }
+      ],
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "a39e281e77dafd2694f98aee77a7e5614ad7e2598e4011d4650bf13a97624aa7",
+      "usage": {
+        "input_tokens": 354348,
+        "output_tokens": 3454,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-08T22:25:00Z",
+      "bridge": "ask-codex",
+      "document_sha256": "f743fdcc72fb1440cefed38bc0f920ee24f808d624957cc23c9d73345ee876a5",
+      "file": "round-2.json",
+      "findings": [
+        {
+          "id": "R2-F1",
+          "severity": "major"
+        }
+      ],
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "dd3496ec0dcdbf31e347ce92f78226e46e9ba94e2ae3b8ad4f8d4b5de679af14",
+      "usage": {
+        "input_tokens": 453524,
+        "output_tokens": 3286,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-08T22:25:40Z",
+      "bridge": "ask-codex",
+      "document_sha256": "b081bd0e8bf12b3420b5f953f2079ba0220d793d3d23ffdfa1ab3cc9d533e59b",
+      "file": "round-3.json",
+      "findings": [],
+      "mismatch": false,
+      "model": "gpt-6.1-sol",
+      "n": 3,
+      "profile": "second-opinion",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "low",
+        "model": "gpt-6.1-sol",
+        "options": {}
+      },
+      "sha256": "02129a5407a7e43d9bf1ef809affb19fbee6043f8a1a607d2c87636f3ddfc2c5",
+      "usage": {
+        "input_tokens": 160041,
+        "output_tokens": 365,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "fe5c12bfa50e5dcf7b33ca211d18fff607deaccf2cc22fa3633715752e26b795",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}
