@@ -1,21 +1,31 @@
 ---
 name: freecad-python
-description: Use when writing or debugging FreeCAD 1.1 Python: scripts, macros, headless runs with freecadcmd, the GuiUp guard, units, or an older example whose API was removed. Single workbenches and tasks have their own freecad skills.
+description: Use when writing or debugging FreeCAD 26.3 Python: scripts, macros, headless runs with freecadcmd, the GuiUp guard, units, or an older example whose API was removed. Single workbenches and tasks have their own freecad skills.
 ---
 
 # FreeCAD Python
 
-This skill is for Python that runs inside FreeCAD 1.1, headless with `freecadcmd` or in the GUI. If FreeCAD or `freecadcmd` is not available, stop and tell the owner; do not try to fetch or build a copy. The advice was written against FreeCAD 1.1.4. A statement marked (read) was read from the owner's practice and not run; the others were run headless on that version. The skills whose names start with `freecad-` cover single workbenches and tasks, and for its own topic a detail in one of them wins over this skill. Worked examples are in `reference.md`.
+This skill is for Python that runs inside FreeCAD 26.3, headless with `freecadcmd` or in the GUI. If FreeCAD or `freecadcmd` is not available, stop and tell the owner; do not try to fetch or build a copy. The advice was checked on FreeCAD 26.3.0 (Python 3.13, OpenCASCADE 8.0): every example in `reference.md` is marked `# run: headless` (run by the module's example runner, and it checks its own result), `# run: live` (run in a GUI session) or `# run: fragment` (not run). A statement marked (read) was not run. The skills whose names start with `freecad-` cover single workbenches and tasks, and for its own topic a detail in one of them wins over this skill.
+
+## Version numbers
+
+From 26.3 on, FreeCAD numbers a release `YY.N`: the two-digit year of that year's January release, then the release within the year (1, 2 or 3), so 26.3 is followed by 27.1, 27.2 and 27.3. A bug-fix release adds a third part, as in 27.1.1. Release 26.3 directly follows 1.1 (read, from FreeCAD's announcement of the scheme and its 26.3 release notes). `FreeCAD.Version()` returns the parts as strings, `['26', '3', '0', ...]`, so compare them as numbers, never as text.
 
 ## Run a script headless first
 
-Run a script with `freecadcmd script.py`. Arguments for the script follow a `--`, and the script reads them from `sys.argv`. Under `freecadcmd` there is no GUI: `FreeCAD.GuiUp` is false and an object's `ViewObject` is `None`. `import FreeCADGui` still succeeds, but the module has none of the GUI parts (no `Selection`, `Control` or main window), so a successful import is not a test for a GUI. Guard every GUI line with `if FreeCAD.GuiUp:`.
+Test an unfamiliar call headless before running it in a GUI session. Under `freecadcmd` there is no GUI: `FreeCAD.GuiUp` is false and an object's `ViewObject` is `None`. `import FreeCADGui` still succeeds, but the module has none of the GUI parts (no `Selection`, `Control` or main window), so a successful import is not a test for a GUI. Guard every GUI line with `if FreeCAD.GuiUp:`. In a GUI session a script that opens a modal dialog blocks the GUI thread (read); show a task panel instead.
 
-Test an unfamiliar call headless before running it in a GUI session. In a GUI session a script that opens a modal dialog blocks the GUI thread (read); show a task panel instead.
+How you start the script changes what you see:
+
+- `freecadcmd -c "exec(open('script.py').read())"` runs the file as `__main__`. An exception prints a full traceback and the process exits 1. Prefer this form whenever anything reads the exit status or the output. It takes no arguments: anything after the `-c` code makes FreeCAD ignore the code and open its interactive console. Set `sys.argv` inside the code instead, as in `-c "import sys; sys.argv = ['script.py', '--', 'a']; exec(open('script.py').read())"`.
+- `freecadcmd script.py` imports a `.py` file as a module named after the file, so `__name__` is `"script"`, not `"__main__"`, and anything under `if __name__ == "__main__":` is skipped without a word. A file named like a module already on FreeCAD's path, such as `json.py` or `build.py`, does not run at all: the other module is imported instead, nothing is printed and the exit status is 0. An exception prints one line, `Exception while processing file: script.py [message]`, with no traceback, and the process still exits 0. A `.FCMacro` file started the same way does run as `__main__`, but an error in it also exits 0.
+- Arguments for the script follow a `--`: `freecadcmd script.py -- a b` gives `sys.argv` ending in `['--', 'a', 'b']`, so take what follows `--`. The last example in `reference.md` starts a script each way, with and without arguments.
+
+On a snap build the headless command is named `freecad.cmd`, and the confinement stops it reading files in a hidden folder of the home directory or in the system's temporary folder: a script there fails with `Permission denied` or `Unknown file`. Keep scripts and models in an ordinary folder of the home directory, or pass short code with `-c`. This was seen with snap builds of 1.1.4 and of a 26.3 release candidate. The AppImage names the command `freecadcmd` and reads the temporary folder; a distribution build names it the same way (read).
 
 ## Start from a document and recompute
 
-Take the active document or make one, add objects, then call `doc.recompute()` after every change that other objects depend on. An object that failed to recompute shows it in its `State`; read it before trusting `Shape`. When the request names no document, wrap the script in `doc = FreeCAD.ActiveDocument or FreeCAD.newDocument("Name")`.
+Take the active document or make one, add objects, then call `doc.recompute()` after every change that other objects depend on. Headless, `recompute()` finishes before it returns. An object that failed to recompute shows it in its `State`; read it before trusting `Shape`. When the request names no document, wrap the script in `doc = FreeCAD.ActiveDocument or FreeCAD.newDocument("Name")`.
 
 ## Units and scale
 
@@ -23,11 +33,11 @@ FreeCAD stores lengths in millimetres. Convert with `FreeCAD.Units.Quantity` and
 
 ## Check the result against its source
 
-After building, compare the result with what it was built from (a requirement, a drawing, a mesh) and report the numbers, including what was approximated or assumed. A script that ran without an exception has shown only that it ran. Useful first checks are `shape.isValid()`, `shape.Volume`, `shape.BoundBox` and the object's `State`.
+After building, compare the result with what it was built from (a requirement, a drawing, a mesh) and report the numbers, including what was approximated or assumed. A script that ran without an exception has shown only that it ran; end a check script with `assert` lines on the numbers that matter, so a wrong result fails the run. Useful first checks are `shape.isValid()`, `shape.Volume`, `shape.BoundBox` and the object's `State`.
 
-## Removed, renamed and deprecated APIs in 1.1
+## Removed, renamed and deprecated APIs
 
-Check this table before writing code from memory or from an older example. Rows marked (read) were not run. A deprecated name that still exists in 1.1.4 may still run; use the new name anyway.
+Check this table before writing code from memory or from an older example. Every row was checked on 26.3.0 except those marked (read). A deprecated name that still exists may still run; use the new name anyway.
 
 | Do not use | Use instead |
 |---|---|
@@ -41,16 +51,16 @@ Check this table before writing code from memory or from an older example. Rows 
 | the `importOBJ` module | `Mesh.export([obj], "x.obj")` |
 | `sketch.Support = ...` | `sketch.AttachmentSupport = [(plane, "")]` with `sketch.MapMode = "FlatFace"` |
 | `Sketcher.Constraint("Fixed", ...)` | `Block` to lock geometry, or a `Coincident` constraint to the origin `(-1, 1)` |
-| `Draft.makeArray(...)` (the name still exists in 1.1.4) | `Draft.make_ortho_array`, `make_polar_array`, `make_circular_array` |
-| Draft camelCase names (`makeLine`, `makeCircle`; still present as aliases in 1.1.4) | snake_case names (`make_line`, `make_circle`) |
+| `Draft.makeArray(...)` (the name still exists in 26.3) | `Draft.make_ortho_array`, `make_polar_array`, `make_circular_array` |
+| Draft camelCase names (`makeLine`, `makeCircle`; still present as aliases in 26.3) | snake_case names (`make_line`, `make_circle`) |
 | `ViewObject.DiffuseColor` (read) | `ViewObject.ShapeAppearance` (a list of `FreeCAD.Material`) and `ViewObject.Transparency` |
 | the icon path `:/icons/Part_Box.svg` (read) | `:/icons/freecad.svg` or a file path |
 | the `Std_Macro` command (read) | `Std_DlgMacroExecute` |
 | the Raytracing and Drawing workbenches | removed from the core |
 
-The module that holds the CAM workbench is still imported as `import Path`.
+The CAM workbench imports both as `import CAM` and, still, as `import Path`.
 
-A PartDesign feature such as a Pad belongs inside a `PartDesign::Body`: make it with `body.newObject("PartDesign::Pad", ...)`. A Pad made with `doc.addObject` and given a profile also recomputed to a valid solid in a headless check on 1.1.4, so the tool does not stop you; keeping features in a Body is the modelling rule (read), not an error the tool raises.
+A PartDesign feature such as a Pad belongs inside a `PartDesign::Body`: make it with `body.newObject("PartDesign::Pad", ...)`. A Pad made with `doc.addObject` and given a profile also recomputes to a valid solid headless on 26.3, so the tool does not stop you; keeping features in a Body is the modelling rule (read), not an error the tool raises.
 
 ## Shorthand to API
 
@@ -64,4 +74,9 @@ When a request is in shorthand, map the words to calls: box to `Part.makeBox`, c
 | Reading `Shape` before `doc.recompute()` | Recompute, then check `State` |
 | Trusting a number whose unit is unknown | Establish the scale first and print the unit |
 | Copying an older example unchanged | Check it against the table above |
-| Reporting "it ran" as "it is right" | Compare with the source and report the numbers |
+| Reporting "it ran" as "it is right" | Compare with the source, report the numbers and `assert` them |
+| Running `freecadcmd script.py` and trusting exit 0 | Run it as `freecadcmd -c "exec(open('script.py').read())"` and read the exit status |
+| Putting the work of a `.py` script under `if __name__ == "__main__":` | Call `main()` at the end of the file; `freecadcmd` imports a `.py` file under its own name |
+| Naming a script `build.py`, `json.py` or after any module | Give it a distinctive name, or start it with `-c "exec(...)"` |
+| Putting arguments after a `-c` code | Set `sys.argv` inside the code |
+| Comparing `FreeCAD.Version()` parts as text | Convert them to numbers first |

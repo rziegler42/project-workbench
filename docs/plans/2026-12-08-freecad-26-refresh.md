@@ -378,7 +378,8 @@ Review (reviewer agent, round 1 of 3): no blocking findings. Applied, in scratch
   no `freecadcmd` exits 2, not 0; the runner's command is in `docs/development.md`; the test docstring names 26.3.
 - F3, a security observation: the runner executes every python block of the folder it is given, with the user's rights,
   environment, home folder and network, and in B to H it runs blocks the agent drafted before the owner has released them.
-  Not changed; put to the owner as a security-review question.
+  Not changed; put to the owner as a security-review question. The owner accepted the risk on 2026-12-08 and asked for no
+  security review of the runner.
 
 Verification after the fixes:
 - Module tests in scratch: 30 tests OK. The three new and changed tests fail against the first runner (fence check, the
@@ -388,3 +389,75 @@ Verification after the fixes:
 - The full baseline again with the revised runner: the same pass or fail for each of the 160 blocks (95 pass, 65 fail).
 
 Not run: no block was run live (that is C, G and H).
+
+### Increment B
+
+Done in scratch, then copied in: `freecad-python` and `freecad-macros` (`SKILL.md` and `reference.md` of each), and the
+module's tests (both skills in `CHECKED`; a `Corrections26` class of five tests).
+
+What runs on 26.3 showed, and the skills now say:
+- `freecadcmd file.py` imports a `.py` file under its own name (`__name__` is the file name), so a `__main__` check skips
+  the work; a `.FCMacro` started the same way runs as `__main__`. The macros skill's `.FCMacro` layout was therefore right,
+  and what failed in use was the same layout in a `.py` file. The skill now ends a macro with a plain `main()` call and says
+  why.
+- A `.py` file named like a module on FreeCAD's path does not run at all: `freecadcmd build.py` imported the bundled
+  `build` package, printed nothing and exited 0. Found while checking the examples; `json.py` shows it in the example.
+- An exception in `freecadcmd file.py` (`.py` or `.FCMacro`) prints one line and exits 0; through `-c "exec(...)"` it
+  prints a traceback and exits 1.
+- Every row of the removed-API table holds on 26.3, checked by import and attribute probes; `import CAM` now works beside
+  `import Path`. A Pad outside a Body still recomputes valid. `Console` still exposes only `GetObservers`.
+- `freecad-python` gains the `YY.N` version scheme, comparing `Version()` parts as numbers, and the snap command name
+  `freecad.cmd` with its confinement.
+- Example defects from A fixed: every block now stands alone (the `box` used after removal is gone).
+
+Verification as run:
+- Runner on the scratch copies: `freecad-python` 9 pass; `freecad-macros` 5 pass, 2 live, 1 fragment; no failure.
+- Live, under the live-run protocol: `get_rpc_status` healthy and idle, `list_documents` empty; document
+  `wbcheck_macros` created; both selection blocks run as written (with one line first asserting the active document), and
+  the macro text from block 1 run with `runpy` in the GUI (`GuiUp` 1, result 1000 mm³); the document closed unsaved and
+  `list_documents` empty again. The observer received names as strings, and `clearSelection` an empty document name.
+- Module tests: against the unchanged skills the five new tests and the two `CHECKED` tests fail (7 failures of 35); in a
+  scratch copy of the repository with the new skills, 35 tests OK.
+
+Not run: the GUI's own macro dialog, which is modal; the skill marks its `__main__` behaviour (read).
+
+Evidence for statements without a block of their own:
+- The removed-API table, one probe script under `freecadcmd -c` on 26.3.0: `PySide2` no module; `PySide`, `PySide6` load;
+  `FEM` no module, `Fem` loads; `ObjectsFem` lacks `makeSolverCalculixCcxTools` and has `makeSolverCalculiXCcxTools` and
+  `makeSolverCalculiX`; `Drawing`, `importOBJ` and `Raytracing` no module, `TechDraw` loads; `Draft` has `makeArray`,
+  `make_ortho_array`, `makeLine` and `make_line`; `Path` and `CAM` load; a sketch has `AttachmentSupport` and no `Support`;
+  a Gmsh mesh object has `Shape` and no `Part`; `Sketcher.Constraint("Fixed", 0)` raises `TypeError`.
+- The snap note: on the 26.3.0 RC2 snap removed on 2026-12-08, a script in the system temporary folder failed with
+  `Unknown file`, and `execute_code_headless` failed with `Permission denied` on its script in a hidden folder of the home
+  directory; the session logs show the same on the 1.1.4 snap. The AppImage runner reads scripts from the temporary folder.
+- Arguments: `freecadcmd fc_argv.py -- one two` gave `sys.argv` ending `['--', 'one', 'two']`; with anything after a `-c`
+  code FreeCAD opened its console and ran nothing; setting `sys.argv` inside the code worked. The last block of the
+  reference now shows all three.
+
+Review (reviewer agent, round 1 of 3): no blocking findings. Applied, in scratch, then copied in again:
+- F1, statements neither run nor marked: the `--` arguments now have a block; the snap note names its evidence (above);
+  the version scheme is marked read from FreeCAD's announcement; `Version()` parts are asserted to be strings; `test.py`
+  dropped from the list of shadowed names; the `Mod` folder sentence no longer claims what the block does not assert.
+- F2, the "runs both ways" block ran one way only: it now starts its script as a file with arguments, through `-c` with
+  `sys.argv` set, through `-c` alone, and shows arguments after `-c` run nothing.
+- F3, weak asserts: the failing-script block asserts a traceback in one form and none in the other; the `json.py` case
+  asserts exit 0 and no exception text.
+- F5, the macros description offered "a guarded main": it now names the plain `main()` call and why a guard skips a
+  `.py` file.
+- F6, this Result lacked provenance: added below.
+- F7, two tests checked less than their names: the macros test reads the example macro and requires no `__name__` and a
+  final plain call, and the description test; the exit-status test reads the two `freecadcmd` bullets themselves. The
+  revised macros test fails against the first version of B's macros skill.
+- Q1, the table's evidence: recorded above.
+Deferred to Increment F (F4): `freecad-reverse-engineering` starts `mesh_report.py` as a file with `--` arguments, and the
+script runs only when `sys.argv` names it; under the `-c` form it would do nothing. Its hash is pinned, so F rewords how
+the skill starts it.
+
+Verification after the fixes, provenance: FreeCAD 26.3.0 build 20261203 (AppImage), Python 3.13.18, OpenCASCADE 8.0.2,
+skills from scratch copies of what is copied in, on top of commit `9777ab98`:
+- Runner: `freecad-python` 9 pass; `freecad-macros` 5 pass, 2 live, 1 fragment; 0 fail.
+- The live blocks are unchanged since their live run above.
+- Module tests in a scratch copy of the repository with the revised files: 35 OK. After the first copy-in and release
+  they ran in place: 35 OK.
+- The approval records: the first release for B wrote two; the owner removed the four superseded record folders (two
+  empty, two from A), and the release after this copy-in replaces B's two.

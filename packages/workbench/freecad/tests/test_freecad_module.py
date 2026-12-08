@@ -33,7 +33,7 @@ SCRIPT_SHA256 = "4f7930f406d4ef099bedc5c577fb7cbbb539f2fdc28edb5929f3e9206f36266
 SCRIPT_IMPORTS = {"json", "os", "math", "sys", "FreeCAD", "Mesh", "numpy", "Part"}
 # Skills whose examples are marked and checked on FreeCAD 26.3 (plan 2026-12-08-freecad-26-refresh). It grows one increment
 # at a time and is replaced by SKILLS in the plan's last increment.
-CHECKED = ()
+CHECKED = ("freecad-python", "freecad-macros")
 
 
 def read(*parts):
@@ -292,6 +292,39 @@ class Corrections(unittest.TestCase):
         rows = [line for line in skill_text("freecad-python").splitlines() if "Gmsh" in line]
         self.assertEqual(1, len(rows))
         self.assertNotIn("(read)", rows[0])
+
+
+class Corrections26(unittest.TestCase):
+    """What plan 2026-12-08-freecad-26-refresh corrected after use in projects and runs on FreeCAD 26.3."""
+
+    def test_macros_end_with_a_plain_main_call_and_say_why_the_guard_fails_for_a_py_file(self):
+        text = skill_text("freecad-macros")
+        self.assertIn("plain call to `main()`", text)
+        self.assertIn("saved as `.py`", text)
+        self.assertNotIn('so that the file can also be imported', text)
+        self.assertNotIn("a guarded main", description("freecad-macros"))
+        macro = re.search(r"MACRO = '''(.*?)'''", reference_text("freecad-macros"), re.DOTALL).group(1)
+        self.assertNotIn("__name__", macro)                                # the example macro has no guard
+        self.assertEqual("RESULT = main()", macro.strip().splitlines()[-1])  # and ends in a plain call
+
+    def test_python_says_a_script_file_reports_failure_with_exit_status_0(self):
+        bullets = {line.split("`")[1]: line for line in skill_text("freecad-python").splitlines()
+                   if line.startswith("- `freecadcmd")}
+        self.assertIn("exits 0", bullets["freecadcmd script.py"])
+        self.assertIn("no traceback", bullets["freecadcmd script.py"])
+        self.assertIn("exits 1", bullets["freecadcmd -c \"exec(open('script.py').read())\""])
+
+    def test_python_warns_that_a_script_named_like_a_module_does_not_run(self):
+        self.assertIn("does not run at all", skill_text("freecad-python"))
+
+    def test_python_explains_the_year_and_release_version_numbers(self):
+        self.assertIn("`YY.N`", skill_text("freecad-python"))
+
+    def test_python_names_the_snap_command_and_its_confinement(self):
+        text = skill_text("freecad-python")
+        self.assertIn("`freecad.cmd`", text)
+        self.assertIn("hidden folder", text)
+
 
 if __name__ == "__main__":
     unittest.main()
