@@ -1,6 +1,6 @@
 # Continue from one increment to the next without the owner
 
-Status: In Progress
+Status: Completed
 Created: 2026-12-08
 Candidate: workbench-v1#increment-verdict
 Specs: code-work, trust-and-approval, command-permissions, installer-interface, review-engine, review-profiles, safe-git
@@ -1348,3 +1348,24 @@ hashes against the trial's records. It could not compute hashes itself.
 - **F3: the outcome says "the specs".** Left for the owner. Only `code-work.md` is in G's affected areas, so the other specs
   and the skill disagree with it until the todo item is done. The reviewer adds that `command-permissions.md`'s "reports and
   waits" wording was already stale after F.
+
+Committed as `d49c9a3`.
+
+### The plan as a whole (2026-12-08)
+
+- **Confirmed.** Each increment's recorded verification stands. After E, F changed only `code-work` skills, its tests and
+  `code-work.md`, and G changed only `code-work.md` and this plan. No later increment changed the inputs of A to E's checks.
+- **Rerun, on the owner's word to complete the plan:**
+  - `code-work` module tests, because of F's skills and tests: 374 run, OK, 2 skipped;
+  - `test_permissions_drift.py`, because G changed `code-work.md`: 23, OK.
+
+  `wb plan-status` said `approved`.
+- **Deferred work.** The five entries were added to the owner's todo list, none refused.
+- **Left undone, already on the owner's todo list:**
+  - the three texts that still call `delegated` unproven;
+  - the commit prompt at `delegated`;
+  - binding an `ok:` to the bytes committed;
+  - the plan approval's version and the check's record files;
+  - the stale shipped approval records.
+
+The owner set the status to `Completed` through this agent on 2026-12-08.
