@@ -25,7 +25,9 @@ its preview) and ``none``; ``wb release-approvals`` offers ``ask`` (a digest of 
 ``2026-10-30-release-approvals-at-ask``) and ``none``; ``wb install``, ``wb adopt``, ``wb upgrade``, ``wb add``,
 ``wb attach``, ``wb recover``, ``wb approve``, ``wb pin`` and the first acknowledge tier offer ``ask`` (a digest of their preview) and
 ``none``;
-the other owner-run installer commands, ``accept-decision`` and the second acknowledge tier offer ``none``; ``wb rerender`` offers ``block`` only (``2026-10-27-rerender-is-terminal-only``), and so does ``wb enroll``
+the other owner-run installer commands, ``accept-decision`` and the second acknowledge tier offer ``none``; ``increment-verdict``
+offers ``delegated`` and ``none`` and no ``ask``, since no command carries it and a module's ``checkpoint_of`` mapping to it is
+ignored (``NEVER_CARRIED``; ``2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax``); ``wb rerender`` offers ``block`` only (``2026-10-27-rerender-is-terminal-only``), and so does ``wb enroll``
 (``docs/specs/clone-enrollment.md``). No other key
 offers ``ask`` unless an installed command's declaration gives its owner-run argument ``levels``
 (``declarations.ARGUMENT_LEVELS``) and ``checkpoint_of`` maps that argument to a checkpoint (then the checkpoint offers the
@@ -44,6 +46,12 @@ from . import floor
 BLOCK, ASK, DELEGATED, NONE = "block", "ask", "delegated", "none"
 LEVELS = (BLOCK, ASK, DELEGATED, NONE)  # strictest first
 APPROVE_PLAN = "approve-plan"
+# The verdict on an increment's review (decision ``2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax``): a
+# checkpoint the agent follows as a rule, which offers ``delegated`` and ``none`` and no ``ask``, because no command carries it.
+INCREMENT_VERDICT = "increment-verdict"
+# The checkpoints no module command may carry: a ``checkpoint_of`` mapping to one is ignored, so the checkpoint stays a rule the
+# agent follows and offers no level the decision withholds (``ask`` for the increment verdict, which a profile could then set).
+NEVER_CARRIED = (INCREMENT_VERDICT,)
 
 # What a key is.
 COMMAND, ARGUMENT, CHECKPOINT, AGENT_SAFE_KIND = "command", "argument", "checkpoint", "agent-safe"
@@ -82,6 +90,7 @@ INSTALLER_KEYS = collections.OrderedDict([
                                   "wb preview release-approvals", _DEVELOPMENT)),
     (APPROVE_PLAN, Spec(CHECKPOINT, GOVERNS, (DELEGATED, ASK, NONE), APPROVE_PLAN, APPROVE_PLAN, "wb plan-status", _PERMISSIONS)),
     ("accept-decision", Spec(CHECKPOINT, GOVERNS, (NONE,), "", "", "", _PERMISSIONS)),
+    (INCREMENT_VERDICT, Spec(CHECKPOINT, GOVERNS, (DELEGATED, NONE), "", "", "", _PERMISSIONS)),
 ])
 
 
@@ -92,7 +101,8 @@ INSTALLER_KEYS = collections.OrderedDict([
 
 # The skills that state a checkpoint the agent follows as a rule (no command carries it), for increment K to check.
 STATED_BY = {"push-shared-branch": ("push-changes",), "submit-remote-job": ("run-remote-job",),
-             "fetch-remote-output": ("run-remote-job",), "change-direction": ("draft-roadmap", "draft-spec")}
+             "fetch-remote-output": ("run-remote-job",), "change-direction": ("draft-roadmap", "draft-spec"),
+             INCREMENT_VERDICT: ("run-increment",)}
 
 
 def _once(words):
@@ -237,8 +247,9 @@ def checkpoint_commands(checkpoints, commands):
     checkpoint is one of the process module's declared `checkpoints`, and the argument is owner-run and offers a level.
     A mapping to a checkpoint nobody declares does not apply, and its argument keeps its own key. ``RegistryError`` when two
     arguments claim one declared checkpoint. `commands` are the entries ``registry`` takes; the mapping is their fifth item,
-    ``((argument, checkpoint), ...)`` (``2026-10-29-accept-decision-at-ask``)."""
-    declared = set(checkpoints)
+    ``((argument, checkpoint), ...)`` (``2026-10-29-accept-decision-at-ask``). A mapping to a checkpoint of ``NEVER_CARRIED`` does
+    not apply either."""
+    declared = set(checkpoints) - set(NEVER_CARRIED)
     found = {}
     for entry in commands:
         owner = entry[1]

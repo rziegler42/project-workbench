@@ -78,6 +78,13 @@ class DelegateProfiles(unittest.TestCase):
     def test_a_good_list_gives_nothing(self):
         self.assertEqual([], doctor.delegate_profile_findings(("quick",), self.FOUND))
 
+    def test_a_problem_names_both_delegated_checkpoints(self):
+        """Plan ``2026-12-08-continue-increments-without-the-owner``, increment C: the list limits the increment verdict too."""
+        for got in (lines(doctor.delegate_profile_findings(("gone",), self.FOUND)),
+                    lines(doctor.delegate_profile_findings(("quick",), profiles.ProfileError("review-profiles.json is missing")))):
+            self.assertEqual(1, len(got), got)
+            self.assertIn("a delegated plan approval or increment verdict will be refused", got[0])
+
     def test_a_file_that_cannot_be_used_is_a_problem_when_the_setting_is_a_list(self):
         error = profiles.ProfileError("review-profiles.json is missing")
         got = lines(doctor.delegate_profile_findings(("quick",), error))

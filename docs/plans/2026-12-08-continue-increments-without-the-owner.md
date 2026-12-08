@@ -889,3 +889,83 @@ check` and `wb check` were run before the commit.
 - The session's rendered copy of the skill, under `.claude/skills/` and `.workbench/`, keeps the old text until the
   owner upgrades. That is outside B's affected areas.
 - The live use of the new step 6 on a saved output is not yet seen.
+
+Committed as `13026e5`.
+
+### Increment C (2026-12-08)
+
+**What was done.**
+
+- **Installer, `workbench/`:**
+  - `levels.py`:
+    - `INCREMENT_VERDICT`, an `INSTALLER_KEYS` entry (checkpoint, `governs`, offers `delegated` and `none`, default `block`), and
+      `STATED_BY` naming `run-increment`;
+    - after review round 1, `NEVER_CARRIED`. A module's `checkpoint_of` mapping to the checkpoint is ignored, so no command
+      carries it and it never offers `ask`.
+  - `settings.py`: `DELEGABLE`; `delegate` keeps its effect for both checkpoints.
+  - `settingscmd.py`: a `delegate-profiles increment-verdict:` line, printed when the module declares the checkpoint.
+  - `doctor.py`: the two `delegate-profiles` problems name both checkpoints.
+
+  The step said one whole-file edit each. Each change was a set of small edits instead, each leaving the installer importable,
+  checked with `python3 -B -c "import workbench.cli"` after each file.
+- **Package, `code-work`:**
+  - the declaration lists `increment-verdict` after `approve-plan`;
+  - `run-increment` step 9 reads `level increment-verdict:` and reports and waits at every reading until F, and its closed list
+    holds `wb settings`. The skill stays at the 60-line cap;
+  - the packaged plans README is a copy of `docs/plans/README.md`.
+- **Specs:**
+  - `command-permissions.md`: the `delegated` and `none` bullets, and `stated_by`;
+  - `code-work.md`: the count, loop steps 5 and 6, the Checkpoints row and paragraph with decision item 10, and As built;
+  - `trust-and-approval.md`: a paragraph, Effective values and As built;
+  - `review-profiles.md`: the `delegate-profiles` line;
+  - both plans READMEs.
+- **"A project file cannot set it".** Step 1 asked for a test of this; there is none. `settings.effective` takes only the guarded
+  store's file and the module's declaration, so no project file is an input. The class docstring of `IncrementVerdictTest` says
+  so, and the other tests of that class hold the reading.
+- **The release.** The owner released the package three times: once after the first package pass, once after the fix of two
+  slips of mine (below), and once after that fix pass. This commit holds the last pair, `5fd21c88…` and `93ef8ed1…`, whose hashes
+  are the released trees (`wb verify packages/workbench`: `code-work` at `5f6811b306b5`). The other untracked pairs are stale and
+  left for the owner.
+
+**Verification as run.**
+
+- **The six installer test modules,** each by `python3 -m unittest discover -s tests -p '<file>'`:
+  - before the code: `test_levels` 3 failures, `test_levels_facts` 1, `test_settings` 4 failures and 1 error, `test_settingscmd`
+    1, `test_doctor` 1, `test_permissions_drift` 2;
+  - after the code and the package: all OK.
+- **The review round 1 fix:** its test failed first, then all six passed again.
+- **`code-work` module tests:**
+  - edited tests with the old module: 2 expected failures;
+  - the changed module: 2 failures and 1 error, from two slips of mine. The new test had taken the caps assertion of its
+    neighbour, and `run-increment` was 62 lines against a cap of 60;
+  - after a fix pass: 370 run, OK.
+- **`wb check`:** no problems.
+- **Full suite, `python3 -B -W error tests/run_all.py`,** after the review fixes: 9,061 tests in 15 roots. Every package root
+  passes but one, `code-work` included.
+  - `tests`: 4,714 run, 3 failures. `test_boundary` twice and `test_run` once flag `workbench/agent_gate.py`,
+    `workbench/reviewrecords.py` and several tests, none of which this increment changes.
+  - `action-review`: 1,044 run, 1 failure, an environment test that sees `__CF_USER_TEXT_ENCODING`, which macOS adds. In the
+    first full run a threaded writer test failed as well, and it passed in this run.
+
+  None of these were run against the last commit, so "not from this increment" rests on the files they name. They are on the
+  owner's todo list.
+
+**Review.** The `reviewer` agent, two rounds of the cap of 3, two exchanges of 6.
+
+- **Round 1:** one blocking finding. A module's `checkpoint_of` mapping could add `ask` to the checkpoint, and `trusting`
+  would then relax it; my test had asserted only the default. Applied: `NEVER_CARRIED`, and the test under every profile.
+  Also applied:
+  - the order of loop steps 5 and 6 in `code-work.md`;
+  - spec text that described increments E and F as built;
+  - decision item 10's "unproven, keep `block`" in two specs.
+
+  Rejected: `wb doctor` naming the increment verdict before E builds its refusal. The affected areas ask that finding to name
+  both keys, and E is in this plan.
+- **Round 2:** no blocking findings.
+  - Applied: `review-profiles.md` still called `wb increment-check` built, and its last sentence limited the list to
+    `approve-plan`.
+  - Deferred to the owner's todo list: `workbench/ownerargs.py` reads the raw mapping, so the launcher treats such an argument
+    as checkpoint-mapped. It fails closed, and the same was true before for a mapping to an undeclared checkpoint.
+  - Noted above: the missing test of a project file.
+
+**Not done:** the route at `delegated` and `none` (D to F) and the trial (G).

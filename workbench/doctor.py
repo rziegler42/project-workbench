@@ -96,13 +96,14 @@ def delegate_profile_findings(reading, found):
     if not isinstance(reading, tuple):
         return []
     if isinstance(found, profiles.ProfileError):
-        return [Finding(PROBLEM, "problem: delegate-profiles: %s; a delegated approval will be refused" % _name(str(found), 200))]
+        return [Finding(PROBLEM, "problem: delegate-profiles: %s; a delegated plan approval or increment verdict will be refused"
+                        % _name(str(found), 200))]
     findings = []
     for name in reading:
         profile = found.profiles.get(name)
         if profile is None:
             findings.append(Finding(PROBLEM, "problem: delegate-profiles: the listed profile %s is not in review-profiles.json; a "
-                                    "delegated approval will be refused" % _quoted(name)))
+                                    "delegated plan approval or increment verdict will be refused" % _quoted(name)))
         elif profile.model is None:
             findings.append(Finding(RISK, "risk: delegate-profiles: the listed profile %s names no model, so it follows the vendor's "
                                     "default, which can change under the gate" % _quoted(name)))

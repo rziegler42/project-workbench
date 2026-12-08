@@ -160,6 +160,14 @@ The personal settings also hold a `levels` table, and a key's level is its table
 level its risk profile sets (`command-permissions.md`), else its shipped default. A level is `block`, `ask`, `delegated` or `none`; `stop` reads as `block` and `delegate` as `delegated`, and a key
 offers only the levels its command or checkpoint supports (`command-permissions.md`, "A level for every command").
 
+The checkpoints that `delegate` can take effect for are `approve-plan` and, since decision
+`2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax`, `increment-verdict`, the verdict on an increment's
+review. That decision says what its delegate needs: both reviewers' reviews converged on the files committed, on a profile
+the owner allows, as `wb increment-check` (increment E of `2026-12-08-continue-increments-without-the-owner`, not yet built)
+will check. At `none` the owner removes the second reviewer, and the agent's own review is still mandatory. `delegated` is
+unproven until the owner's live trial (increment G of that plan) shows that the engine's reviewer reads an uncommitted change;
+until then keep `block`.
+
 ### Delegated approval
 
 - A delegate may issue the verdict for a checkpoint only when the personal setting
@@ -650,8 +658,9 @@ in `module-contract.md`; the decision that the installer owns the gate is
   `caps` is empty.
 - **Effective values.** A checkpoint is `delegate` only when the owner set exactly `delegate` for a name the
   module declares, and `stop` otherwise. *(Built by plan `2026-10-23-delegated-approval`, increment D:)* `delegate`
-  takes effect for the checkpoint `approve-plan` only, which `delegate-approve-plan` and the reading of a plan's
-  record read. For any other name, `delegate` stays `stop`, and `wb settings` prints `stop` with a `settings:` note
+  takes effect for the checkpoint `approve-plan`, which `delegate-approve-plan` and the reading of a plan's
+  record read, and, since increment C of `2026-12-08-continue-increments-without-the-owner`, for `increment-verdict`, which the
+  `run-increment` skill reads (decision `2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax`). For any other name, `delegate` stays `stop`, and `wb settings` prints `stop` with a `settings:` note
   that delegation of that name has no effect. A cap is the
   owner's value when that is a JSON integer from 1 to the module's ceiling (a boolean, zero, a negative
   number or a larger number is not; a number with a fraction or an exponent makes the strict loader treat the
@@ -705,7 +714,8 @@ in `module-contract.md`; the decision that the installer owns the gate is
   `Write` of more than about 64 KiB is allowed when none is, and refused while one is. Input of more than 16 MiB is
   refused in every state, so the read is always bounded; a `Write` of that size is refused with the hook installed.
   A harness that renders no hook, or whose layout describes none, has no gate, and attach says so.
-- **As built.** `delegate` takes effect for `approve-plan` only; every other checkpoint stops. There is no project-level setting that lowers a
+- **As built.** `delegate` takes effect for `approve-plan` and `increment-verdict` only; every other checkpoint stops.
+  For `increment-verdict` the installer only reads and reports the level; the skill carries it. There is no project-level setting that lowers a
   cap; `code-work.md` says a project may lower and not raise, and that waits for a generic project setting the
   installer can read ("Deferred work" of the plan). Only the Claude harness renders a hook.
 

@@ -74,7 +74,11 @@ def run(guarded, tokens, out, err, *, cwd=None):
             out.write("profiled %s: %s\n" % (name, level))
     if loaded.delegate_profiles is not None:
         reading = loaded.delegate_profiles
-        out.write("delegate-profiles %s: %s\n" % (settings.APPROVE_PLAN, reading if isinstance(reading, str) else ", ".join(reading)))
+        shown = reading if isinstance(reading, str) else ", ".join(reading)
+        # The plan approval's line is printed always; the increment verdict's only when the process module declares it.
+        for name in settings.DELEGABLE:
+            if name == settings.APPROVE_PLAN or name in module.checkpoints:
+                out.write("delegate-profiles %s: %s\n" % (name, shown))
     for name, word, level in effective.translated:
         out.write("translated %s: %s read as %s\n" % (name, word, level))
     for text in list(loaded.problems) + list(effective.notes):

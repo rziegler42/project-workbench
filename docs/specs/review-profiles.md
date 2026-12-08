@@ -223,9 +223,14 @@ and the rest of the report is still printed.
   entry. A workbench that predates version 4 reads such a file as an unsupported version and stops every checkpoint, which fails
   safe. Absent means `any`. Otherwise it is a list of 1 to **8** distinct names of `profiles`, each a string.
   `wb settings` prints `delegate-profiles approve-plan: any` or the list when the file holds the entry (and nothing when it does not, which
-  reads as `any`), and `invalid` for a damaged one. Every other value (an empty list, a list that holds `any`, a
+  reads as `any`), and `invalid` for a damaged one. Since increment C of `2026-12-08-continue-increments-without-the-owner` it also prints
+  `delegate-profiles increment-verdict: ...`, with the same reading, when the process module declares that checkpoint (decision
+  `2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax`, item 11: for the increment verdict the list applies while
+  `increment-verdict` reads `delegated`, whatever `approve-plan` reads; `wb increment-check`, increment E of that plan and not yet
+  built, will apply it). Every other value (an empty list, a list that holds `any`, a
   duplicate, a name that is not a string, a longer list, a damaged entry) is invalid and refuses a delegated approval; it is never read
-  as `any`. It takes effect only while `approve-plan` reads `delegated`, and a project, a plan or a review cannot supply it.
+  as `any`. For the plan approval it takes effect only while `approve-plan` reads `delegated`, and a project, a plan or a review cannot
+  supply it.
 - **The check, for a list.** The installer compares the `last_requested` of the report with the current definition of each listed
   profile on one normal form. The bridge, the model, the effort and the options must all be equal. An absent or `null` model or effort equals
   another absent or `null` one; absent options equal the empty

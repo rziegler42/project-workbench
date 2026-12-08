@@ -39,7 +39,7 @@ Non-goals:
 | writes | `docs/plans/` and its README |
 | ships | one helper (code-bearing, shown at approval) with the subcommands `check`, `plans`, `report`, `region`, `active`, `shared` and `delegable`; the `wb` launcher is a workbench component and not shipped by this module |
 | approval | `region` computes a plan's hashed region; `active` lists the plans under way; `delegable` says whether a plan may be approved by a delegate |
-| checkpoints, caps | the eight checkpoint names and three caps under "Checkpoints" and "Loop caps" (built by plan `2026-10-22-checkpoint-settings-and-caps`) |
+| checkpoints, caps | the nine checkpoint names and three caps under "Checkpoints" and "Loop caps" (built by plan `2026-10-22-checkpoint-settings-and-caps`; `increment-verdict` added by increment C of `2026-12-08-continue-increments-without-the-owner`) |
 
 It also ships neutral items: skills for drafting a plan, running the increment loop,
 reviewing, asking for a delegated approval, and pushing; three general practice skills (`test-first`,
@@ -207,8 +207,11 @@ For each increment, in order:
 3. Peer review the result. Review is mandatory (see "Review").
 4. If the review has blocking findings, fix them and review again, up to the round
    cap. At the cap, or on a repeated finding, stop and report.
-5. When the review passes, commit through the commit helper (`safe-git.md`). The commit is local.
-6. Start the next increment. This is not a checkpoint.
+5. When the review passes, the verdict on it is given, and the work is committed through the commit helper (`safe-git.md`).
+   The commit is local. The verdict is the checkpoint `increment-verdict` ("Checkpoints"), which stops for the owner by default:
+   at `block`, and at any reading the `run-increment` skill gives no route for, the agent reports once the review has passed
+   (step 4) and commits only on the owner's word.
+6. Start the next increment. Starting it is not a checkpoint; the verdict before it is.
 
 After the last increment, review and verify the whole plan, set the status, supply any
 required spec edit and decision record, and commit. Verifying the whole plan confirms that each increment's recorded
@@ -247,6 +250,7 @@ step without a recorded outcome.
 | checkpoint | setting name | default | notes |
 |---|---|---|---|
 | approve a plan | `approve-plan` | stop | delegable on convergence; never delegable if the plan's risks list a hard stop |
+| the verdict on an increment's review | `increment-verdict` | stop | the owner's personal settings only; offers `block`, `delegated` and `none`, and no `ask`, since no command carries it; never relaxed for a plan that is not delegable (decision `2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax`; stated by `run-increment`) |
 | push to a shared branch | `push-shared-branch` | stop | delegable; see "Push" |
 | submit a remote job on a profile the plan declares | `submit-remote-job` | stop | delegable |
 | fetch the output of a remote job | `fetch-remote-output` | stop | delegable; overwriting an existing or tracked file is a hard stop |
@@ -256,14 +260,19 @@ step without a recorded outcome.
 | acknowledge changes made by someone else, second tier | `acknowledge-second-tier` | stop | delegable |
 
 The setting names are what the module declares in `checkpoints` and what the owner writes under `checkpoints` in
-the personal settings (`trust-and-approval.md`). Setting `delegate` takes effect for `approve-plan` only
-(built by `delegated-approval`, increment D); every other checkpoint stops, whatever the setting says. `wb settings`
+the personal settings (`trust-and-approval.md`). Setting `delegate` takes effect for `approve-plan` (built by
+`delegated-approval`, increment D) and for `increment-verdict` (built by increment C of
+`2026-12-08-continue-increments-without-the-owner`); every other checkpoint stops, whatever the setting says. `wb settings`
 reports the effective values. The owner may also set a key, `approve-plan` among them, to `ask` or `none` in the `levels` table
 (`command-permissions.md`); the checkpoint names are the keys of that table. `approve-plan` offers `ask`, `delegated` and `none`;
-`accept-decision` offers `ask` and `none`; `acknowledge-first-tier` offers `ask` and `none`, and `acknowledge-second-tier` offers `none`; `push-shared-branch`, `submit-remote-job`,
+`increment-verdict` offers `delegated` and `none`; `accept-decision` offers `ask` and `none`; `acknowledge-first-tier` offers `ask` and `none`, and `acknowledge-second-tier` offers `none`; `push-shared-branch`, `submit-remote-job`,
 `fetch-remote-output` and `change-direction` offer `block` only. The `delegable` marks above describe what a way of working may
 allow; they do not make a checkpoint delegable until the installer builds it, and the installer builds `delegate` for
-`approve-plan` only.
+`approve-plan` and `increment-verdict` only. For `increment-verdict` the installer reads the level and nothing more: the route
+at `delegated` and `none` is the `run-increment` skill's, with the review engine's review of an increment and
+`wb increment-check` (increments D to F of that plan), and until those are built the skill reports and waits at every level.
+`delegated` is unproven until the owner's live trial (increment G) shows that the engine's reviewer reads an uncommitted change,
+and until then the recommended level is `block` (decision item 10).
 
 Changing a roadmap's direction (`change-direction`) is any change to a roadmap other than correcting a typo, such as adding a
 candidate, and it always stops. The agent shows the owner the candidate it would add and writes it on the owner's word; the owner's request to add a
@@ -520,8 +529,10 @@ effect for `approve-plan` since increment D of `2026-10-23-delegated-approval`, 
 - Built, from plan `2026-10-23-increment-loop-and-review-skills`: the neutral skills `run-increment`,
   `request-review` and `evaluate-findings`, and the neutral agent `reviewer` with `tools` of `read` and `search`, which
   the Claude layout renders as an allowlist of `Read`, `Grep` and `Glob`. The reviewer gives findings and a
-  recommendation, never a verdict, so the loop stops after review and the owner's word is the verdict until
-  `delegated-approval`; the loop commits only when the owner asks, through `wb run safe-git commit`, and never
+  recommendation, never a verdict, so the loop stops after review and the owner's word is the verdict. The plan
+  `delegated-approval` delegated the approval of a plan only; the verdict on an increment is the checkpoint `increment-verdict`
+  (declared by increment C of `2026-12-08-continue-increments-without-the-owner`, `block` by default), and the skill stops at
+  every level of it until that plan's increments D to F are built. The loop commits only when the owner asks, through `wb run safe-git commit`, and never
   pushes. Limits: the skills are advice, and nothing forces an agent to load one, count a round or stop; the caps
   they tell the agent to count are not enforced; a harness that cannot restrict an agent skips the reviewer with a
   report and keeps the skills, and the owner then reviews; the reviewer's restriction was shown by tests on the

@@ -139,6 +139,10 @@ class DelegateProfilesPrinted(Settings):
         self.assertIn("delegate-profiles approve-plan: invalid\n", out)
         self.assertEqual(1, problem_lines(out), out)
 
+    def test_the_entry_is_not_printed_for_an_increment_verdict_the_module_does_not_declare(self):
+        self.owner({"version": 4, "floor": [], "delegate_profiles": ["quick"]})
+        self.assertNotIn("delegate-profiles increment-verdict", self.settings()[1])
+
     def test_a_name_that_was_chosen_by_the_file_cannot_add_a_line(self):
         self.owner({"version": 4, "floor": [], "delegate_profiles": ["a\nsettings: planted"]})
         code, out, err = self.settings()
@@ -337,6 +341,16 @@ class OtherModules(Settings):
         self.assertIn("\nlevel accept-decision: block\n", "\n" + out)
         self.assertNotIn("level accept-decision: none", out)
         self.assertTrue(any(line.startswith("settings: ") for line in out.splitlines()), out)
+
+    def test_the_delegate_profiles_entry_is_printed_for_the_increment_verdict_when_the_module_declares_it(self):
+        """Plan ``2026-12-08-continue-increments-without-the-owner``, increment C (decision
+        ``2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax``, item 11)."""
+        self.use(checkpoints=["approve-plan", "increment-verdict", "beta"])
+        self.owner({"version": 4, "floor": [], "delegate_profiles": ["quick"]})
+        code, out, err = self.settings()
+        self.assertEqual((0, ""), (code, err))
+        self.assertIn("delegate-profiles approve-plan: quick\ndelegate-profiles increment-verdict: quick\n", out)
+        self.assertIn("key increment-verdict: class=governs offers=block,delegated,none\n", out)
 
     def test_an_owner_run_argument_of_an_installed_command_prints_as_a_key(self):
         commands = {"tool": {"helper": support_project.HELPER_PATH, "arguments": ["go", "look"], "owner": ["go"]}}

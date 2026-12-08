@@ -665,6 +665,81 @@ class LevelsTest(SettingsBase):
                 self.assertEqual("stop", got.checkpoints["beta"])
 
 
+class IncrementVerdictTest(SettingsBase):
+    """Plan ``2026-12-08-continue-increments-without-the-owner``, increment C: the checkpoint ``increment-verdict`` (decision
+    ``2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax``, item 1). Only the owner's personal settings set it:
+    ``effective`` reads the guarded store's file and the module's declaration and nothing of the project, so no project file is
+    an input here, and the module's declaration names the checkpoint but gives it no level."""
+
+    CHECKPOINTS = ("approve-plan", "increment-verdict", "beta")
+
+    def effective(self, document=None, checkpoints=CHECKPOINTS):
+        if document is not None:
+            self.put(document)
+        loaded = settings.load(self.store)
+        return loaded, settings.effective(loaded, checkpoints, ())
+
+    def test_with_no_settings_it_reads_block_and_stops(self):
+        for document in (None, {"version": 1}, {"version": 3, "floor": [], "levels": {}}):
+            with self.subTest(document=document):
+                loaded, got = self.effective(document)
+                self.assertEqual(("block", "stop"), (got.levels["increment-verdict"], got.checkpoints["increment-verdict"]))
+                self.assertEqual([], loaded.problems + got.notes)
+
+    def test_delegated_and_none_are_taken_from_the_personal_table(self):
+        for level, word in (("delegated", "delegate"), ("none", "stop"), ("block", "stop")):
+            with self.subTest(level=level):
+                loaded, got = self.effective({"version": 3, "floor": [], "levels": {"increment-verdict": level}})
+                self.assertEqual([], loaded.problems + got.notes)
+                self.assertEqual((level, word), (got.levels["increment-verdict"], got.checkpoints["increment-verdict"]))
+
+    def test_ask_reads_as_block_with_a_note(self):
+        loaded, got = self.effective({"version": 3, "floor": [], "levels": {"increment-verdict": "ask"}})
+        self.assertEqual("block", got.levels["increment-verdict"])
+        self.assertEqual(1, len(got.notes), got.notes)
+        self.assertIn("increment-verdict", got.notes[0])
+        self.assertIn("not offered", got.notes[0])
+
+    def test_a_version_1_checkpoint_of_delegate_reads_as_delegated_with_no_note(self):
+        loaded, got = self.effective({"version": 1, "checkpoints": {"increment-verdict": "delegate"}})
+        self.assertEqual([], loaded.problems + got.notes)
+        self.assertEqual(("delegated", "delegate"), (got.levels["increment-verdict"], got.checkpoints["increment-verdict"]))
+        self.assertIn(("increment-verdict", "delegate", "delegated"), got.translated)
+
+    def test_delegate_still_has_no_effect_for_any_other_checkpoint(self):
+        _, got = self.effective({"version": 1, "checkpoints": {"beta": "delegate", "increment-verdict": "delegate"}})
+        self.assertEqual(("block", "stop"), (got.levels["beta"], got.checkpoints["beta"]))
+        self.assertEqual(["settings set the checkpoint beta to delegate; delegation has no effect for it, so it stops"], got.notes)
+
+    def test_no_named_profile_relaxes_it(self):
+        for profile in settings.PROFILES:
+            with self.subTest(profile=profile):
+                loaded, got = self.effective({"version": 3, "floor": [], "profile": profile})
+                self.assertEqual([], loaded.problems)
+                self.assertEqual("block", got.levels["increment-verdict"])
+                self.assertNotIn("increment-verdict", dict(got.profiled))
+
+    def test_a_module_command_mapped_to_it_cannot_carry_it_or_add_ask(self):
+        """A module's command that maps an owner-run argument to the checkpoint is ignored for it: the checkpoint stays a rule the
+        agent follows, offers no ``ask``, and no profile, ``trusting`` included, relaxes it; the argument keeps its own key
+        (review finding F1 of increment C)."""
+        commands = (("tool", ("go",), ("go",), (("go", ("ask", "none")),), (("go", "increment-verdict"),)),)
+        key = levels.registry(self.CHECKPOINTS, commands)["increment-verdict"]
+        self.assertEqual((("block", "delegated", "none"), "", ("run-increment",)), (key.offers, key.carried_by, key.stated_by))
+        self.assertIn("wb run tool go", levels.registry(self.CHECKPOINTS, commands))
+        for profile in settings.PROFILES:
+            with self.subTest(profile=profile):
+                self.put({"version": 3, "floor": [], "profile": profile})
+                got = settings.effective(settings.load(self.store), self.CHECKPOINTS, (), commands)
+                self.assertEqual("block", got.levels["increment-verdict"])
+        self.put({"version": 3, "floor": [], "levels": {"increment-verdict": "ask"}})
+        got = settings.effective(settings.load(self.store), self.CHECKPOINTS, (), commands)
+        self.assertEqual("block", got.levels["increment-verdict"])
+
+    def test_the_delegable_checkpoints_are_the_plan_approval_and_the_increment_verdict(self):
+        self.assertEqual(("approve-plan", "increment-verdict"), settings.DELEGABLE)
+
+
 class FloorIsNotInTheFileTest(SettingsBase):
     # Structural, not behavioural: effective_stops takes nothing from the file, which
     # test_floor checks by its imports. These tests keep that true if a caller is added,
