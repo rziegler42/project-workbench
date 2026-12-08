@@ -1,0 +1,10 @@
+{
+  "approver": "workbench-release",
+  "declaration_hash": "2006b42e946468e83907c7254e0fa3947699a8874a2c53e72edf5db8e5793a1c",
+  "format": 1,
+  "kind": "module",
+  "subject": "workbench/safe-git",
+  "time": "1970-01-01T00:00:00Z",
+  "tree_hash": "a89267fc744e46a6200f306747e2aab1bc7e4c8fcfcd86a0ed3f1a825623c227",
+  "workbench_version": "0.1.0"
+}

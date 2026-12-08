@@ -608,7 +608,11 @@ only, to use `--trailer` when the project's process asks for one, to run `remove
 never to push. Since plan `2026-11-08-safe-git-commit-state-digest`, increment C, it also tells the agent to run `describe commit` with the
 arguments of the commit just before it, to read `facts.state_digest`, to stop when that is missing or null, to pass it to the commit as
 `--state-digest` exactly as printed, never to write one, and to run `describe` again before the next commit; on the refusal "the staged
-state is not the one the state digest names" it stops and reports. It names no tool but the three commands, `describe`, `commit` and `remove`. The push routine is not this module's skill: it is
+state is not the one the state digest names" it stops and reports. Since plan `2026-12-08-continue-increments-without-the-owner`,
+increment B, it takes the full hash from `git rev-parse HEAD`, run alone, and runs `describe` alone with no pipe, redirect or `cd`. It
+reads the digest where the output is shown, or, when the harness saved a large output to a file, from that file with one plain `grep -o`
+with single-quoted arguments, which the command gate takes as a data read; a file-reading tool may cut the one long line short. Beyond
+those reads it names no tool but the three commands, `describe`, `commit` and `remove`. The push routine is not this module's skill: it is
 `code-work`'s `push-changes`, which composes `push-check` with `wb run code-work shared`.
 
 ## What was and was not taken from the superpowers skills

@@ -820,3 +820,72 @@ problems).
 
 **Acceptance.** The owner accepted the record on 2026-12-08 at level `ask`: `wb run groundwork accept` with the preview's
 digest `a2de4039…`, confirmed at the harness prompt. The record's SHA-256 at acceptance was `da98ff44…`.
+
+Committed as `eca2aa6`.
+
+### Increment B (2026-12-08)
+
+**What was done.**
+
+- **The skill.** In `commit-changes`:
+  - step 3 takes the full hash from `git rev-parse HEAD`, run alone;
+  - step 6 runs `describe` alone, with no pipe, redirect or `cd`. It reads the digest where the output is shown in full.
+    When the harness saved the output to a file, it reads the digest from that file with one plain
+    `grep -o '"state_digest":"[0-9a-f]*"' <file>`.
+  - step 6 also says a digest is printed only when `ok` is true, so a grep that finds none means stop.
+
+  The helper is unchanged.
+- **The Outcome, narrowed.** The Outcome allowed "the read tool or one plain `grep -o`". The skill names only the
+  grep. The saved output is one long JSON line of 30–80 KB, with the digest near its end, and this harness's
+  file-reading tool cuts long lines short. So that route would not reach the digest. It would fail safe, but uselessly.
+- **The tests.** In `test_safegit_module.py`:
+  - three new tests: the wording of steps 3 and 6; the grep form passing `command_gate.reads_as_data` with a
+    saved-file path put in; and the pattern run on compact `describe`-shaped JSON. That last test checks that it takes
+    `state_digest` and not `given_state_digest`, in either order, and finds nothing for a null digest.
+  - the existing no-bare-`git` check now removes only the exact text `` `git rev-parse HEAD` `` before it searches.
+- **The spec.** `docs/specs/safe-git.md`, "The skill", describes the new steps.
+- **The release.** The owner released the package twice: once after the first edit, once after the review fixes.
+  This commit holds the second release's pair of records, `b0a044e9…` and `dcae7e37…`, whose hashes are the released
+  trees. It leaves out the first release's pair, `234305b9…` and `a3459b8d…`, now stale. The 18 stale records the
+  release listed are for the owner to remove by hand.
+
+**Step 3: the gate reading.** `verdict` in `workbench/command_gate.py` returns at once when `reads_as_data` holds. The
+grep form fits `_DATA_COMMAND`:
+
+- `grep` is in `DATA_PROGRAMS`;
+- `-o` and the path are plain tokens (`_RUN_PLAIN`, `[A-Za-z0-9._/:=@,+-]+`);
+- the pattern is a single-quoted string (`'[^']*'`), which may hold `"`, `[`, `]` and `*`.
+
+A saved-file path with a space, `~` or a glob character would not fit, and the gate would then judge the command by its
+other rules. The test `test_the_digest_read_is_a_plain_data_read_for_the_gate` holds this.
+
+**Verification as run.** The plan's line,
+`python3 -B -m unittest discover -s packages/workbench/safe-git/tests -t packages/workbench/safe-git/tests`, from the
+repository root, each time in one scripted pass:
+
+- **First pass.** With the new tests and the old skill: 701 tests, 2 failures. With the new skill: 701, OK.
+- **Second pass, after the review fixes.** With the edited tests and the round-1 skill: 702 tests, 1 failure (the
+  wording). With the fixed skill: 702, OK.
+
+After the second release, `wb verify packages/workbench` printed `safe-git` at tree `a89267fc744e`. `wb run code-work
+check` and `wb check` were run before the commit.
+
+**Review.** The `reviewer` agent, two rounds of the cap of 3, two exchanges of 6.
+
+- **Round 1:** no blocking findings. Applied:
+  - the pattern test on real-shaped output;
+  - grep as the only route for a saved file;
+  - the `ok` sentence;
+  - the spec sentence;
+  - the Result entry for step 3.
+- **Round 2:** no blocking findings. It confirmed the four fixes, and in the helper that a digest is set only when no
+  error was added. Applied: this Result's note of the narrowed Outcome and of the gate reading.
+- **Rejected:** round 2's optional case of a diff that holds the pattern's text. By reading, the helper prints that
+  text with every quote escaped, so it cannot match; and a wrong digest makes the commit refuse. The test would have
+  cost a third release.
+
+**Not done:**
+
+- The session's rendered copy of the skill, under `.claude/skills/` and `.workbench/`, keeps the old text until the
+  owner upgrades. That is outside B's affected areas.
+- The live use of the new step 6 on a saved output is not yet seen.
