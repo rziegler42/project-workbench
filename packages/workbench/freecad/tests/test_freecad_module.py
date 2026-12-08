@@ -33,7 +33,7 @@ SCRIPT_SHA256 = "4f7930f406d4ef099bedc5c577fb7cbbb539f2fdc28edb5929f3e9206f36266
 SCRIPT_IMPORTS = {"json", "os", "math", "sys", "FreeCAD", "Mesh", "numpy", "Part"}
 # Skills whose examples are marked and checked on FreeCAD 26.3 (plan 2026-12-08-freecad-26-refresh). It grows one increment
 # at a time and is replaced by SKILLS in the plan's last increment.
-CHECKED = ("freecad-python", "freecad-macros", "freecad-mcp")
+CHECKED = ("freecad-python", "freecad-macros", "freecad-mcp", "freecad-part", "freecad-sketcher", "freecad-partdesign")
 
 
 def read(*parts):
@@ -340,6 +340,28 @@ class Corrections26(unittest.TestCase):
         for section in ("Choose the tool", "The namespace persists", "Timeouts and get_task_status", "Rollback", "Views"):
             self.assertIn(section, sections)                  # run, so not marked (read)
         self.assertNotIn("# (read)", reference_text("freecad-mcp"))   # no block left unrun
+
+    def test_partdesign_says_removing_the_tip_feature_leaves_the_tip_none(self):
+        text = skill_text("freecad-partdesign")
+        self.assertIn("`body.Tip` as `None`", text)
+        self.assertIn("`body.removeObject(feature)`", text)
+        self.assertIn("assert body.Tip is None", reference_text("freecad-partdesign"))
+
+    def test_partdesign_warns_that_a_fillet_breaks_when_its_edge_is_cut_and_the_body_hides_it(self):
+        text = skill_text("freecad-partdesign")
+        self.assertIn("Invalid edge link", text)
+        self.assertIn("A change that cuts through a filleted edge breaks it", text)
+        self.assertIn("the Body keeps its last good shape", text)
+        self.assertIn("a round drawn as an arc in the sketch", text)
+        reference = reference_text("freecad-partdesign")
+        self.assertIn('assert "Invalid" in fillet.State', reference)
+        self.assertIn("assert body.Shape.Volume == before", reference)
+
+    def test_part_says_a_bodys_shape_is_also_a_compound_without_center_of_mass(self):
+        text = skill_text("freecad-part")
+        self.assertIn("the shape of a PartDesign Body", text)
+        self.assertIn("no `CenterOfMass`", text)
+        self.assertIn('assert shape.ShapeType == "Compound"', reference_text("freecad-part"))
 
 
 if __name__ == "__main__":

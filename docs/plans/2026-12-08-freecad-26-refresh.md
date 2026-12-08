@@ -545,3 +545,89 @@ The revised tests fail against the current module skill (4 of 37: the two new te
 pass with the new files: 37 OK in the scratch copy. Runner unchanged by these wording fixes: 2 pass, 5 live, 0 fail.
 After the copy-in and the owner's release: module tests in place OK (37); `git diff --check` no output. The release wrote
 two records and made B's two (`7c01db08`, `b765876a`) stale.
+- Committed as `cf01a6de`, with the owner's removal of B's two superseded record folders.
+
+### Increment D
+
+Probes on FreeCAD 26.3.0 under `freecadcmd -c`, in scratch, before writing (findings 5 and 9 and step 3):
+- Feature types: `PointPattern`, `PathPattern`, `CircularPattern` and `Defeaturing` exist; there is no `PartDesign::Common`
+  type, `Common` is a `Type` of `PartDesign::Boolean` (`Fuse`, `Cut`, `Common`). Pad, Pocket, Hole, Revolution and Groove
+  have `StartType` (`Profile plane`, `Offset`, `Reference`), `StartOffset` (a length; an angle for Revolution and Groove)
+  and `StartReference`.
+- Tip (finding 5): `body.removeObject(feature)` then `doc.removeObject` moved the Tip back to the previous feature;
+  `doc.removeObject` alone left `body.Tip` `None`.
+- Fillet names (finding 5): changing a Pad's length kept the names and the fillet built; growing a pocket's radius from 3
+  to 12 so that it cut the filleted top edges renumbered them (15 edges to 30): the fillet logged "Invalid edge link",
+  its `Base` names became `?Edge4` and so on, its `State` held `Invalid`, while the Body kept the old volume and
+  `isValid()` true. The same model with arcs drawn at the corners of the sketch rebuilt `Up-to-date` with the smaller
+  volume.
+- Start offsets: Pad start offset 4, length 10: z 4 to 14; Pocket and Hole start offset 2 below a sketch at z 10, depth 3:
+  wall from z 5 to 8; Revolution offset 30 degrees: the quarter ring's volume and a rotated bound box.
+- Patterns: a point pattern put the copies on the points (default `RelativeToFirst` false); a path pattern with the default
+  offset each copy from the original by the path point (one hole fell off the plate at x 98.7), and `RelativeToFirst`
+  true put them on the path; a circular pattern with 2 circles, 20 and 15 mm, gave 7 holes. A polar pattern about an axis
+  outside the part cut nothing and stayed `Up-to-date`.
+- `Defeaturing` with `Base = (pocket, [hole wall])` gave back 100000 of a 100 x 100 x 10 plate.
+- External edge: a circle dimensioned 6 mm (`DistanceX`) from an edge of an `AdditiveBox`, taken by geometry, moved
+  from x 34 to x 54 when the box's length went from 40 to 60, the sketch `Up-to-date`.
+- Finding 9: a Body whose last feature is a Pocket, a pattern or a Boolean gave a `Compound` with one solid and no
+  `CenterOfMass`; a Body with only an `AdditiveBox` gave a `Solid`; a `Part::Feature` copy of the Compound stayed a
+  `Compound` (a first probe that copied a box-only Body said `Solid`, and the skill's first draft was corrected).
+- Also: a Body holding two separate `AdditiveBox` features was `Up-to-date` with two solids. `Shape.multiFuse` warns in
+  26.3 that it is deprecated and will be removed in 27.2; `fuse` with a list gave the same volumes.
+
+Test first: the three skills added to `CHECKED`; three tests in `Corrections26` (Tip `None` and `body.removeObject`;
+"Invalid edge link" and rounds in the sketch; a Body's shape as a Compound). They were written after the probes and before
+the copy-in; against the current module skills 5 of 40 failed (the three new tests, the scope test, the marker test).
+
+Changes: every block of the three skills marked `headless` and asserting the value it printed on 26.3 (all printed values
+were rerun first; none differed from the old comments except `multiFuse`'s warning). `freecad-partdesign/reference.md`
+rewritten so each block stands alone (most from an `AdditiveBox`), fixing the ten baseline NameErrors, with new blocks for
+the Tip, start offsets on all five features, the fillet against sketch rounds, point, path and circular patterns,
+Common, Defeaturing, and a Tip that never built (null Body shape). `freecad-sketcher` gains a dimension to a feature edge
+that follows the model; `freecad-part` the Body-shape Compound block and `fuse` with a list. Carried to Increment H:
+`freecad-draft` also names `multiFuse`.
+
+Verification, provenance: FreeCAD 26.3.0 build 20261203 (AppImage), Python 3.13.18, OpenCASCADE 8.0.2, skills from
+scratch copies, on top of commit `cf01a6de`:
+- Runner on the three skills: 34 pass (part 11, sketcher 8, partdesign 15), 0 fail.
+- Module tests in a scratch copy of the repository whose freecad module differs from the real one only in the seven
+  files of this increment: 40 OK.
+
+Review (reviewer agent, round 1 of 3): blocking findings. Applied, in scratch, before any copy-in:
+- F1 (blocking), the Revolution and Groove start-offset asserts checked only volumes: new probe (`fc_exp10`, `fc_exp11`)
+  measured on the feature's shape (the `AddSubShape` centroid was not usable): a quarter-turn ring's centroid at 45.0
+  degrees with no offset and 75.0 with 30; the block now asserts 75.0 for the Revolution's added ring and 60.0 for the
+  material the Groove (30 degrees from 45) removed. With both offsets set to 0 in a copy, the block fails.
+- F2 (blocking), Pocket's start offset had no block: added (start offset 2, depth 3: wall from z 9 to 12).
+- F3, the fillet and sketch-rounds comparison was not like with like, and the radius-12 slot could split the plate: new
+  probes. `fc_exp12`: a fillet on the four vertical corner edges survived a pocket moved to x 37 and grown to radius 6
+  through the right-hand side (one name renamed, `Up-to-date`, one solid); the sketch-arc model also rebuilt.
+  `fc_exp13`: a fillet on the right-hand top edge failed when the pocket moved to x 38 and cut that edge (`?Edge9`,
+  `Touched, Invalid`), the pocket one solid, the Body's volume unchanged and valid. The block now shows both cases, and
+  the skill says a fillet follows a renumbering but breaks when its edge is cut; the sketch-round advice is marked as
+  from the 1.1.4 sessions and not rerun. The fillet test now checks that wording and the block's asserts.
+- F4, the Sketcher mistakes table contradicted the new paragraph: the row now says to find the edge by geometry.
+- F5: `StartReference` and `Spacing` marked (read). A pattern still does not take the Tip on 26.3 (`fc_exp10`: after a
+  `LinearPattern` the Tip stayed on the cylinder before it); the skill says so again. The longer Pad that kept its fillet
+  names is `fc_exp1` (Length 10 to 25). The polar copies that cut nothing came from the first version of the pattern
+  block, which failed for that reason before the box was centred; no probe script holds it.
+- F6: the failed Pad's state is asserted as `["Touched", "Invalid"]` again. Not restored: "links out of scope", because
+  the loose feature in the example is now an `AdditiveBox` with no sketch, and "the console says why", which no block
+  can assert from the console.
+- F7: the Part block first asserts a `Solid` for the box-only Body, then the `Compound` after a subtractive cylinder; the
+  text names the cylinder as run and the pocket, pattern and boolean as from a probe.
+After the fixes: runner on the three skills 34 pass, 0 fail; module tests in the scratch copy 40 OK; against the
+current module skills 5 of 40 fail.
+
+Review round 2 of 3 (same reviewer): F1 to F7 resolved; no blocking findings. Applied:
+- N1, the Part skill tied the Compound to material being removed, though the probe's boolean was a `Fuse`: it now names
+  the four cases and the box-only `Solid`.
+- N2, the renamed-fillet assert compared lists: it compares sets.
+- N3, "not rerun on 26.3" overstated: the skill says the sketch-round model rebuilt on 26.3 under the renaming change and
+  that the cut-corner case was not run.
+- N4, the Sketcher reason contradicted the fillet result: it now says a cut or split edge can be lost, and that whether
+  an external reference follows a renumbering was not run.
+After the fixes: runner on the three skills 34 pass, 0 fail; module tests in the scratch copy 40 OK.
+After the copy-in and the owner's release: module tests in place 40 OK; `git diff --check` no output. The release wrote
+two records and made C's two (`3ffd5d43`, `ceb26a29`) stale.

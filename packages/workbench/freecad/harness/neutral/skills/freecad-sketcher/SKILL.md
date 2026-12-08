@@ -5,7 +5,7 @@ description: Use when scripting FreeCAD sketches: adding geometry and constraint
 
 # FreeCAD Sketcher
 
-This skill is for sketches in FreeCAD 1.1, made from Python with the Sketcher workbench. If FreeCAD or `freecadcmd` is not available, stop and tell the owner. The environment and the table of removed APIs are in `freecad-python`; the features that use a sketch, such as a Pad or a Pocket, are in `freecad-partdesign`; and dimensions driven by a VarSet or a Spreadsheet are in `freecad-parameters`. The advice was written against FreeCAD 1.1.4, and every example in `reference.md` was run there unless it is marked (read).
+This skill is for sketches in FreeCAD 26.3, made from Python with the Sketcher workbench. If FreeCAD or `freecadcmd` is not available, stop and tell the owner. The environment and the table of removed APIs are in `freecad-python`; the features that use a sketch, such as a Pad or a Pocket, are in `freecad-partdesign`; and dimensions driven by a VarSet or a Spreadsheet are in `freecad-parameters`. Every example in `reference.md` was run headless on FreeCAD 26.3.0 and asserts its result; a statement marked (read) was not run.
 
 ## Attach the sketch
 
@@ -27,7 +27,7 @@ Call `sketch.solve()`: `0` means the solver succeeded, and it is not the number 
 
 ## External geometry
 
-`addExternal(object_name, "Edge1")` references an edge of another sketch, or an axis of the Body's own origin (use the Body's origin object by name, since "Origin" alone is ambiguous with more than one Body). The referenced edge must exist, so recompute first. External edges are addressed from index `-3` downward in the order they were added. An edge of a PartDesign feature was also accepted as external geometry in a check on 1.1.4, but edge names such as `Edge4` change when the model changes (read), so prefer a sketch edge or an origin axis.
+`addExternal(object_name, "Edge1")` references an edge of another sketch, or an axis of the Body's own origin (use the Body's origin object by name, since "Origin" alone is ambiguous with more than one Body). The referenced edge must exist, so recompute first. External edges are addressed from index `-3` downward in the order they were added. An edge of a PartDesign feature is accepted too, and a dimension to it follows the model: a circle dimensioned 6 mm from a box's edge stayed 6 mm from it when the box grew. Find that edge by its geometry, not by a name such as `Edge4` from the first build, because the name of a first build says nothing about which edge you meant, and a change that cuts or splits an edge can lose it (see `freecad-partdesign`; whether an external reference follows a renumbering, as a fillet does, was not run).
 
 ## Common mistakes
 
@@ -38,4 +38,4 @@ Call `sketch.solve()`: `0` means the solver succeeded, and it is not the number 
 | Treating `solve() == 0` as fully constrained | Read `DoF` and `FullyConstrained` |
 | Adding `Coincident` beside an end-point `Tangent` | Let the `Tangent` imply it |
 | Naming a constraint `h`, `mm`, `N` | Use a descriptive name |
-| Referencing a feature's edge by name | Reference a sketch edge or an origin axis |
+| Typing a feature's edge name from the first build | Find the edge by its geometry, then reference it |
