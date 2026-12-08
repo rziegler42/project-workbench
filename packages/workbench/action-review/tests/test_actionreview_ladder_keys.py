@@ -30,7 +30,7 @@ class Drift(unittest.TestCase):
         self.assertEqual({"action-review"}, rungs)
 
     def test_the_four_kinds_of_document_the_default_and_action_review_are_all_there_is(self):
-        self.assertEqual({"plan", "spec", "roadmap", "adr", "default", "action-review"}, set(self.engine.LADDER_KEYS))
+        self.assertEqual({"plan", "spec", "roadmap", "adr", "increment", "default", "action-review"}, set(self.engine.LADDER_KEYS))
 
     def test_no_key_is_listed_twice(self):
         for reader in (self.engine, self.action, self.runner):

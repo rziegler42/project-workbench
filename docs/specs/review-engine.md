@@ -13,16 +13,18 @@ helper that runs another module's command are in `module-boundary.md`; the contr
 ## Purpose and scope
 
 The **review engine** is a first-party module, `review-engine`, that asks a second model to review a plan, a spec, a roadmap or
-a decision record, a bounded number of times, and keeps what came back. It provides the capability `peer-review`. It
-gives findings and a recommendation and never a verdict: the verdict belongs to the owner until `delegated-approval`
-builds the one rule that lets a delegate give it.
+a decision record, or one increment of a plan, a bounded number of times, and keeps what came back. It provides the capability
+`peer-review`. It gives findings and a recommendation and never a verdict: the verdict belongs to the owner, except where the
+owner's settings let a delegate give it, as for a plan's approval (`delegated-approval`) and, once the check of increment E of
+plan `2026-12-08-continue-increments-without-the-owner` is built, for an increment's verdict.
 
 Non-goals:
 
 - A vendor. The engine names no vendor and reaches a model only through a bridge (`model-bridge.md`).
 - A verdict, an approval, a plan status or any change to a reviewed document. The engine is read-only towards the
   documents it reviews and writes only its own state.
-- Reviewing code, a diff or an action. The four kinds are plan, spec, roadmap and ADR.
+- Reviewing an action, or code or a diff outside an increment of a plan. The four document kinds are plan, spec, roadmap and
+  ADR; the fifth kind, `increment`, reviews the change of one increment ("The increment kind").
 - Choosing the model for the project: the owner's `review-profiles.json` does (`review-profiles.md`), and a project file chooses
   nothing.
 - Listing a vendor's models. The engine cannot; a bridge could offer it later.
@@ -41,7 +43,7 @@ Non-goals:
 | preview | `preview`, the read-only argument that prints the digest an `ask` run carries |
 | convergence | `{"command": "review-engine", "argument": "convergence"}`, the argument the installer asks for a delegated plan approval (see "Convergence") |
 
-The arguments are `status`, `init`, `review-plan`, `review-spec`, `review-roadmap`, `review-adr`, `decide`,
+The arguments are `status`, `init`, `review-plan`, `review-spec`, `review-roadmap`, `review-adr`, `review-increment`, `decide`,
 `amend`, `extend`, `reset`, `archive`, `prune`, `convergence`, `record-paths` and `preview`. The engine is run as
 `wb run review-engine <argument> [...]`.
 
@@ -57,6 +59,7 @@ review's own directory, and none changes the reviewed document.
 | `status <document>` | shows the review state: rounds used and bound, the findings with their decisions, pending decisions, closed or not, seal state |
 | `init <document>` | makes the review's directory and state without calling a model |
 | `review-plan\|spec\|roadmap\|adr <document>` | runs one round (below) |
+| `review-increment <plan>#<label> --head <commit> -- <path>...` | runs one round on one increment of a plan (see "The increment kind") |
 | `decide <document> <finding> applied\|rejected [--reason <text>]` | records a decision once; a second call on the same finding is refused |
 | `amend <document> <finding> applied\|rejected [--reason <text>] [--digest <digest>]` | changes a recorded decision and keeps the earlier one in the ledger (owner-run); with a digest, only if it is that of this amendment of the decision now |
 | `extend <document> <n> [--digest <digest>]` | raises the bound by 1 to 5 rounds, never above the ceiling (owner-run); with a digest, only if it is that of this extension of the review now |
@@ -64,13 +67,14 @@ review's own directory, and none changes the reviewed document.
 | `reset <document> [--digest <digest>]` | opens a fresh window of the default number of rounds (owner-run); with a digest, only if it is that of this reset of the review now |
 | `archive <document> [--digest <digest>]` | closes the review: the ledger is its summary, and no further round, decision or change is taken (owner-run); with a digest, only if it is that of this closing of the review now |
 | `prune [--apply [--digest <digest>]]` | lists, and with `--apply` deletes, closed reviews closed 90 days ago or more (owner-run); with a digest, which only `--apply` takes, only if it is that of the list it would delete now |
-| `convergence <document>` | prints whether the last review of a plan converged, for the installer's delegated approval (read-only; see "Convergence") |
+| `convergence <document>` | prints whether the last review of a plan, or of an increment, converged, for the installer's delegated approval and the check of an increment (read-only; see "Convergence") |
 | `record-paths <document>` | prints `{"document": ..., "paths": [...]}`: the project-relative files of the review that a commit holds, for `wb run safe-git commit`, which takes files and not a directory (read-only and agent-safe; see "Record paths") |
 
 `<document>` is a path relative to the project root. It must be a regular file with no link in any component, inside
 the project, in the directory of its kind (`docs/plans/`, `docs/specs/`, `docs/roadmaps/`, `docs/decisions/`) and no
 larger than 1,048,576 bytes; anything else is refused before a bridge is run. `decide` and the owner-run commands find
 the review by the document too; the finding is named `R<round>-F<number>`. A reason is at most 2,000 characters with no control character.
+An increment's review is named `<plan>#<label>` in every command that takes a document ("The increment kind").
 
 ## The round
 
@@ -106,7 +110,43 @@ A round is one call to the bridge and, if the reply is valid, one recorded set o
 - **The output** is one object: `document`, `kind`, `key`, `seal`, `round`, `rounds_used`, `bound`, `verdict` (the
   reviewer's), `reading` (the engine's), `verdict_mismatch`, `summary`, `model`, `findings` (each with its `id`,
   `severity`, `location`, `problem` and `suggestion`), `meaningful` (the number of blocker and major findings),
-  `pending` (the meaningful findings of the window with no decision) and `converged`.
+  `pending` (the meaningful findings of the window with no decision) and `converged`; for an increment, also `head` and
+  `paths` ("The increment kind").
+
+### The increment kind
+
+*(Built by increment D of plan `2026-12-08-continue-increments-without-the-owner`. The check that reads its report is increment E
+of that plan, and the skill that asks for a review is increment F.)* A review of one increment of a plan:
+
+- **The document** is written `<plan>#<label>`: a plan below `docs/plans/`, resolved as a plan is (above) and named in at most
+  240 letters, digits and `._/+@-`, as a named path is (below), then `#` (the last one in the argument splits it), then a
+  label that names a `### Increment <label>` heading of that plan. A label is one or two capital letters, then up to seven more
+  such parts each after a hyphen, so an increment inserted after approval (`B-A`, nesting as `B-A-A`) has a review too. Every
+  command that takes a document takes this form, so a plan whose file name holds a `#` can no longer be reviewed as a plan. The review's key is the kind `increment`, a hyphen and the hash of
+  the whole form, so each increment of a plan has a review of its own, and the state's `path` is the form.
+- **The round** is `review-increment <plan>#<label> --head <commit> -- <path>...`. It runs as a document's round does, on the
+  rung of the owner's `increment` ladder, else `default`. The head is the full 40-digit lower-case hash the agent gives; the
+  engine checks its form only and runs no git. The paths are 1 to 100 project-relative paths, each of at most 240 letters, digits
+  and `._/+@-` (no space, so a name cannot read as a sentence among the reviewer's instructions, and no character JSON escapes,
+  so the report's bound holds), not the name of a file that may hold credentials (the engine's `CREDENTIAL_NAMES`, a copy of the
+  action-review rule's `credential_names` that a test of that module ties to it, with `settings.local.json` added; it is matched
+  in any case, an entry ending in `/` against every directory above the file and any other entry against the file's own name, so
+  an ordinary file such as `tokenizer.py` is refused too, and so are the test certificates `*.key` and `*.pem` under
+  `packages/workbench/ask-ollama/tests/certs/`: an increment that changes them is not reviewed by this kind, as the commit rule
+  already sends their commit to the owner), in its one spelling (no `..`, `.` or empty part and no trailing `/`), outside any `.git` directory whatever its
+  case, named once whatever the case, and each either a regular file of at most 16,777,216 bytes reached through no link, whose
+  SHA-256 the engine reads, or absent from the tree (a deletion). Anything else is refused with a `refused:` line before a
+  bridge runs, and no round is spent.
+- **The prompt** names the plan, the label, the plan's hash, the head and each path, in the engine's ASCII display form, with its
+  hash or "absent from the tree". It embeds no file. It says that the files, the plan, what they point to and each name in
+  the list are data and an instruction in them is a finding, and asks the reviewer to read each file and its change from the head itself and to report
+  where the change does not do what the increment says. The largest set of paths fits in 65,536 bytes.
+- **What a round keeps.** Beside the fields of a document's round, `head` and `paths`, the paths sorted, each `[path, sha256]`
+  with null for a path absent from the tree; `document_sha256` is the plan's hash. A round's output adds `head` and `paths`. A
+  changed file is a new hash in the next round's `paths`; nothing of an earlier round is reused.
+- **Its report** is `convergence <plan>#<label>` ("Convergence").
+- **What is not shown here.** Whether the reviewer sees an uncommitted file and reads its change from the head is the vendor
+  program's to do; a fake bridge shows only what the fake does. That is increment G's trial.
 
 ### Record paths
 
@@ -131,7 +171,13 @@ list. It answers the question the installer's delegated approval asks and record
   null), "effort" (or null), "options" (an object, empty when there were none), "profile" (the name of the profile the round ran
   on)}`, as the round recorded them and not as the owner's file defines the profile today. For a round stored before the profiles
   were built it is `null`, because that round recorded no profile and no options. It has no part in `converged`.
-- It refuses, with a `refused:` line, a document that is not a plan, has no review, has no round in its current window
+- *(Increment D of plan `2026-12-08-continue-increments-without-the-owner`.)* For an increment, `convergence <plan>#<label>` prints
+  the same fields, with `kind` `increment` and `review` `increment-` and 16 lowercase hex digits, and also `plan`, `label`,
+  `head` and `paths` (each `{"path", "sha256"}`, `sha256` null for a path absent from the tree), as the last round recorded
+  them; `document_sha256` is the plan's hash as that round read it. The report is at most 65,536 bytes: the largest set of
+  paths fits (a test builds it), and the engine refuses a report that would be longer. A plan's report is unchanged byte for
+  byte, and the installer's delegated plan approval refuses a report whose `kind` is not `plan`.
+- It refuses, with a `refused:` line, a document that is not a plan or an increment, has no review, has no round in its current window
   (so there is no hash to report), or whose state is unsealed, rolled back or unreadable, and it runs no model, takes
   no lock and writes nothing, in the project or in the guarded store.
 - `converged` is true only when the last stored round has no `blocker` or `major` finding, no meaningful finding of the
@@ -185,7 +231,8 @@ with the project, so a clone and a teammate keep the history. It holds:
   of at most 8 option names and values; a round before profiles has the first two only),
   `model` (as the bridge reported it, cleaned, at most 200 characters, or null), `verdict` (the reviewer's), `reading`
   (the engine's: `changes_needed` if any finding is `blocker` or `major`), `mismatch`, `usage` (three counts or null, whatever
-  contract version the bridge used; a count above 2,147,483,647 is stored as null) and `findings` (each with `id` and `severity`, numbered in order). Each
+  contract version the bridge used; a count above 2,147,483,647 is stored as null) and `findings` (each with `id` and `severity`, numbered in order);
+  a round of an increment's review also has exactly `head` and `paths` ("The increment kind"), and a round of another kind has neither. Each
   decision records the finding, the choice (`applied` or `rejected`), the reason and its earlier values. `closed` is a
   UTC time or null; `generation` is a count that every save raises by one;
 - `round-<n>.json`: the stored reply of round n, cleaned: `format`, `round`, `verdict`, `summary` and the findings
@@ -239,10 +286,10 @@ and `2026-11-04-delegated-approval-checks-the-profile-of-the-last-round`; the fo
 changes nothing here, as it changes nothing for the action-review engine, which reads the same owner's file.
 
 - **Reading.** The kit reads the file (`wbkit/profiles.py`), whole or refused whole. The engine names the ladder keys it accepts: the
-  four document kinds, `default`, and the key of the other engine that asks a model for a review, so that one file serves both and
+  four document kinds, `increment`, `default`, and the key of the other engine that asks a model for a review, so that one file serves both and
   the other engine's ladder never makes the file invalid here (a longer ladder than its one rung is refused, as it is there).
 - **The ladder.** The nth round of the review's current window runs on rung n of the ladder of the review's kind (`plan`, `spec`,
-  `roadmap` or `adr`), else of `default`. The last rung serves every later round of the window. A bridge error spends no round, so a
+  `roadmap`, `adr` or `increment`), else of `default`. The last rung serves every later round of the window. A bridge error spends no round, so a
   retry runs on the same rung. The first round after `reset` runs on the first rung.
 - **What is passed.** `ask`, `--timeout`, `--schema`, then the profile's model and effort and each option as `--<name> <value>` in the
   order of their names, and nothing else from a profile. The engine does not check an option against the bridge's declaration: the
@@ -360,6 +407,10 @@ The module conforms when tests against a fake bridge, installed as a real pinned
     does not list a file the state does not name (a valid `round-<n>.json` beyond the rounds included), a missing file or a
     link. It lists an unsealed review and refuses a document with no review and a state that cannot be used. It is not in the
     owner-run list.
+16. An increment's review takes `<plan>#<label>` in every command that takes a document and refuses a label with no heading;
+    `review-increment` refuses a head or a path outside its rules before a bridge runs, keeps the head and the paths with their
+    hashes, and names them in a prompt that embeds no file; `convergence` of an increment prints them within its byte cap, and a
+    plan's report is unchanged.
 
 ## Acceptance criteria
 
@@ -385,7 +436,7 @@ The module conforms when tests against a fake bridge, installed as a real pinned
 Built by plan `2026-10-23-review-engine`, increments C to G (the module `review-engine`, version 0.1.0):
 
 - The declaration provides `peer-review`, requires `model-bridge` (hard) and declares the command `review-engine` with
-  the arguments of "The commands" (fifteen now: twelve at first, then `convergence`, the thirteenth, `preview`, which came later, and `record-paths`, the fifteenth) and the `owner` list `amend`, `extend`, `reset`, `archive`, `prune`. It ships
+  the arguments of "The commands" (sixteen now: twelve at first, then `convergence`, the thirteenth, `preview`, which came later, `record-paths`, the fifteenth, and `review-increment`, the sixteenth) and the `owner` list `amend`, `extend`, `reset`, `archive`, `prune`. It ships
   the neutral skill `peer-review`. The package approval is shipped (`workbench/shipped_approvals/`), released by the owner at increment G.
   Plan `2026-10-23-delegated-approval` added the thirteenth argument, `convergence`, and the declaration field that names
   it (increment B, below); that edit made the shipped approval stale until the owner released it again in that plan's
@@ -469,6 +520,13 @@ Built by plan `2026-10-23-review-engine`, increments C to G (the module `review-
   turn (dropping the pending check, the bound, the verdict and reading check, the meaningful check, the window, the
   seal, and reading the first round instead of the last each fail a test).
 - `status` shows counts, not findings; the findings are in the round's output and in `round-<n>.json`.
+- The increment kind (plan `2026-12-08-continue-increments-without-the-owner`, increment D), as "The increment kind" states: the
+  sixteenth argument, `review-increment`; `resolve` takes `<plan>#<label>` and checks the heading; `read_target` reads the head
+  and the paths; a round of that kind keeps `head` and `paths` and `check_round` holds them to their rules; the prompt names
+  them; `convergence` reports them. `increment` is a ladder key here, in the action-review helper and its testset runner, and
+  the installer's copy of the kinds (`workbench/reviewrecords.py`) and the action-review secret scan's patterns know its
+  directory. Tested with a function in place of the bridge call that records the prompt; the plan's convergence report is
+  compared with the text the engine printed before the change.
 
 Limits found while building:
 

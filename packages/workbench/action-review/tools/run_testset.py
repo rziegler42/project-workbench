@@ -51,7 +51,7 @@ USAGE = "usage: run_testset.py [--codex-dir <absolute path>]"
 BRIDGE = "ask-codex"
 # The ladder keys the engine accepts and the keys whose ladder holds one rung (`LADDER_KEYS` and `SINGLE_RUNG` in the helper; a test
 # compares them). A file the engine would refuse makes every case a refusal, so it ends the run before anything is sent.
-LADDER_KEYS = ("plan", "spec", "roadmap", "adr", "action-review", "default")
+LADDER_KEYS = ("plan", "spec", "roadmap", "adr", "increment", "action-review", "default")
 SINGLE_RUNG = ("action-review",)
 
 sys.path.insert(0, os.path.join(MODULE, "hook"))

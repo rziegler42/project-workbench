@@ -12,14 +12,15 @@ there; so a forged file of this spelling is shown as a count and is of no use to
 
 The spelling is copied from ``packages/workbench/review-engine/helper/review-engine`` (``KINDS``, ``FILE_NAME``,
 ``NAMESPACE`` and the form of ``review_key``), because installer code cannot import package code. A test reads that
-source and fails when it differs.
+source and fails when it differs. The kinds are the four document kinds and ``increment``, the review of one increment
+of a plan (plan ``2026-12-08-continue-increments-without-the-owner``, increment D).
 """
 
 import re
 
 from .acknowledgement import ADDED
 
-KINDS = ("plan", "spec", "roadmap", "adr")
+KINDS = ("plan", "spec", "roadmap", "adr", "increment")
 FOLDER = ".workbench/workbench/review-engine"
 KEY_DIGITS = 16
 NAME_PATTERN = r"state\.json|ledger\.md|schema\.json|round-[1-9][0-9]{0,3}\.json"

@@ -1225,7 +1225,7 @@ was reviewed by the approver and declines under `describe` (`safe-git.md`).
   that would be declined for that reason alone, and none after the change (plan `2026-11-06-secret-scan-skips-hash-records`). The
   15 patterns still run on both. The residual risk is a hex secret placed in one of those two kinds of file, which only the model,
   GitHub push protection and `safe-git push-check` stand behind. A review's state file
-  (`.workbench/workbench/review-engine/<plan|spec|roadmap|adr>-<16 lowercase hex>/state.json`, an exact shape; the files of a review
+  (`.workbench/workbench/review-engine/<plan|spec|roadmap|adr|increment>-<16 lowercase hex>/state.json`, an exact shape; the files of a review
   are committed since the decision `2026-11-07-review-records-are-committed-with-the-project`) skips the entropy test too, because
   it holds the document hashes and the seal, a 64-hex value on a line that names no checksum (plan
   `2026-11-08-secret-scan-skips-review-state`): on 2026-11-08, at commit `dc572c9`, Python 3.15.0, the same read-only approximation
@@ -1247,7 +1247,7 @@ was reviewed by the approver and declines under `describe` (`safe-git.md`).
   `schema.json` was declined for such a key: 13 of the 75 tracked review directories on 2026-11-08, 55 of the tracked review files, and
   nothing else in them (plan `2026-11-08-secret-scan-skips-review-file-paths`). For a section whose path is exactly one of the four files
   of a review (`state.json`, `ledger.md`, `schema.json` and `round-<n>.json` with `<n>` from 1 to 1000, which is the review engine's
-  `MAX_ROUNDS`, in `.workbench/workbench/review-engine/<plan|spec|roadmap|adr>-<16 lowercase hex>/`) the two header lines are now scanned
+  `MAX_ROUNDS`, in `.workbench/workbench/review-engine/<plan|spec|roadmap|adr|increment>-<16 lowercase hex>/`) the two header lines are now scanned
   with the entropy test off and the 15 patterns on, and the content under the file's own options as before. This loosens little by
   construction: the only free part of such a path is 16 hex characters and a number, so it cannot carry a secret worth catching, and a
   look-alike path is scanned in full. Measured at commit `df724b4` with the same read-only approximation (Python 3.15.0): of the 397

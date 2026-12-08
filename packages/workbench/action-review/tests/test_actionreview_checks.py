@@ -206,7 +206,7 @@ class SecretScan(Base):
         # The line that the scan flags in a real state file is the seal: a 64-hex value on a line that names no checksum.
         seal = '"seal": "%s",' % HEX64
         content = ('"format": 1,', seal, '"generation": 4')
-        for kind in ("plan", "spec", "roadmap", "adr"):
+        for kind in ("plan", "spec", "roadmap", "adr", "increment"):
             path = self.state(kind)
             with self.subTest(path=path):
                 self.assertIsNone(self.helper.diff_secret_kind(section(path, *content)))
@@ -249,7 +249,7 @@ class SecretScan(Base):
                 self.assertEqual("long_hex", self.helper.diff_secret_kind(section(path, '"seal": "%s",' % HEX64)))
 
     def test_the_options_of_a_review_state_path_skip_only_the_entropy_check(self):
-        for kind in ("plan", "spec", "roadmap", "adr"):
+        for kind in ("plan", "spec", "roadmap", "adr", "increment"):
             with self.subTest(kind=kind):
                 self.assertEqual({"entropy": False, "relaxed": False}, self.helper._scan_options(self.state(kind)))
 
@@ -297,14 +297,14 @@ class SecretScan(Base):
         return self._flagged_keys[kind]
 
     def test_the_keys_of_the_tests_are_flagged_by_the_unchanged_rule_in_their_headers(self):
-        for kind in ("plan", "spec", "roadmap", "adr"):
+        for kind in ("plan", "spec", "roadmap", "adr", "increment"):
             with self.subTest(kind=kind):
                 path = self.review_path(kind)
                 self.assertEqual("high_entropy", self.helper.secret_kind(self.header_of(path)))
                 self.assertEqual("high_entropy", self.helper.secret_kind(self.header_of(path), **self.helper._scan_options(path)))
 
     def test_the_header_of_a_review_file_does_not_fail_the_entropy_test(self):
-        for kind in ("plan", "spec", "roadmap", "adr"):
+        for kind in ("plan", "spec", "roadmap", "adr", "increment"):
             for name in self.REVIEW_NAMES:
                 path = self.review_path(kind, name=name)
                 with self.subTest(path=path):
@@ -839,7 +839,7 @@ class RealCommit(Base):
 
     def test_the_hashes_of_a_new_review_state_file_do_not_fail_the_secret_scan(self):
         content = '{\n  "format": 1,\n  "rounds": [\n    {"document_sha256": "%s"}\n  ],\n  "seal": "%s"\n}\n' % (HEX64, HEX64)
-        for kind in ("plan", "spec", "roadmap", "adr"):
+        for kind in ("plan", "spec", "roadmap", "adr", "increment"):
             path = ".workbench/workbench/review-engine/%s-%s/state.json" % (kind, "ab12" * 4)
             with self.subTest(path=path):
                 os.makedirs(os.path.dirname(os.path.join(self.dir, path)), exist_ok=True)

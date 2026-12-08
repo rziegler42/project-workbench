@@ -969,3 +969,107 @@ Committed as `13026e5`.
   - Noted above: the missing test of a project file.
 
 **Not done:** the route at `delegated` and `none` (D to F) and the trial (G).
+
+Committed as `50a4c78`.
+
+### Increment D (2026-12-08)
+
+**What was done.**
+
+- **The engine, `review-engine`:**
+  - `increment` is a fifth kind in `KINDS`, beside the four document kinds (`DOCUMENTS`).
+  - `resolve` takes `<plan>#<label>`. The label must name a `### Increment` heading of the plan, and nested labels such as
+    `B-A` are taken.
+  - `review-increment <plan>#<label> --head <hash> -- <path>...` checks:
+    - the head's form only;
+    - each path, through `read_target`: inside the project, through no `..` or link, outside `.git`, a regular file or absent,
+      in letters, digits and `._/+@-` only, at most 240 characters, at most 100 paths, named once, and not a credential name.
+  - A round keeps `head` and `paths`, and `check_round` holds them to the same rules.
+  - The prompt names the plan, the label, the head and each path with its hash, embeds no file, and calls the files, the plan
+    and the names data.
+  - `convergence <plan>#<label>` adds `plan`, `label`, `head` and `paths`, within 65,536 bytes. A plan's report is unchanged.
+  - The declaration has a sixteenth argument, `review-increment`. That is the installer's cap.
+- **The other copies of the kinds.**
+  - `increment` is a ladder key in the action-review helper and in its testset runner.
+  - The action-review secret-scan patterns and `workbench/reviewrecords.py` know the `increment-` directory.
+  - `reviewrecords.py` was written as one whole file, as step 2 says.
+- **Specs:**
+  - `review-engine.md`: a section, "The increment kind", and the changes it brings elsewhere in the spec;
+  - `review-profiles.md`: the ladder keys;
+  - `action-review.md`: the directory patterns;
+  - `command-permissions.md`: the "Start a review" row.
+- **How the work was done.** It was built and tested in a scratch copy of the tree, then applied to the package in two passes.
+  Each pass refused to write unless every target file was as it expected. The owner released the package after each pass.
+  This commit holds the last three records, `84c5abac…`, `dd07b68a…` and `788093e0…`, which carry the released trees
+  (`wb verify packages/workbench`: `review-engine` at `34e33695883c`, `action-review` at `347198d300d7`). The other untracked
+  records are stale and left for the owner.
+
+**Verification as run.**
+
+- **Before the change, in the scratch copy:**
+  - All 27 first tests of `test_review_increment.py` failed against the engine as committed.
+  - `test_reviewrecords.py` (3 failures) and `test_acknowledge.py` (1 failure) failed against the committed
+    `reviewrecords.py`.
+  - The plan's convergence report was captured from the committed engine and is held as text by a test.
+- **Before each round of fixes, in the scratch copy:**
+  - The new tests for nested labels, the path characters, the plan's path and the prompt wording failed (5 tests).
+  - The tests for the credential names and the narrowed characters failed (26 cases).
+  - The new action-review tie test failed (110 errors) on the engine before those fixes.
+- **In the repository, after the second pass:**
+  - review-engine module tests: 507 run, OK.
+  - `test_reviewrecords.py` (16), `test_acknowledge.py` (46), `test_delegation.py` (121), `test_approvalcmd.py` (50),
+    `test_module_asks.py` (25), `test_owner_argument_levels.py` (29) and `test_permissions_drift.py` (23): all OK.
+  - action-review module tests: 1,046 run, 2 failures, both already on the owner's todo list.
+    - `test_the_environment_holds_exactly_path_home_and_lang` sees `__CF_USER_TEXT_ENCODING`, which macOS adds.
+    - `test_writers_in_threads_do_not_interleave_their_rows` fails some of the time: it failed in the first pass and in the
+      second, and passed in the scratch run and in C's second full run.
+- **The final spec edit:** `test_permissions_drift.py` was rerun after it and passed.
+- **Project checks:** `wb check` found no problems. `wb verify packages/workbench` lists the released trees.
+- **Not run:** the full suite. The plan names the module and installer runs above.
+- **Unconfirmed, as the plan says:** whether a real reviewer sees an uncommitted file and reads its change from the head.
+  That is G's question.
+
+**Security review** (the `security-reviewer` agent, as the owner asked on 2026-12-08). The first launch was refused by the
+agent gate, because the package was unreleased at the time, and ran nothing. The second launch found no critical or high
+finding. It probed FIFOs, hard links, links, `..`, `.git` in any case, worst-case report sizes, forged states against the
+delegated plan approval, and the secret scan.
+
+- **Applied:**
+  - *Medium.* Credential-like names (`.env`, `id_rsa`, `*.pem`, `.aws/`…) were accepted and named to the vendor. The engine
+    now refuses them, with a copy of the action-review rule's `credential_names` plus `settings.local.json`. A new
+    action-review test ties the copy and the matcher to the rule.
+  - *Low.* A name could read as instructions, because an absent name needs no file. Names are now limited to letters, digits
+    and `._/+@-`.
+- **For increment E, and on the owner's todo list:** before E lets a converged review stand for the verdict, it must check
+  that:
+  - the head is the commit's parent;
+  - the named paths are exactly the commit's changed files, in git's spelling;
+  - each hash equals the committed content;
+  - each absent path is a real deletion.
+
+  The same check catches a file swapped during a round, which keeps its old hash.
+- **A slip of the agent's own, reported to the owner.** It ran two leftover scripts from an earlier, unrelated review before
+  reading them. They ran read-only git and that project's tests on another project's worktree, in a copy under `/tmp`. This
+  repository was unchanged: the agent compared every changed path's hash before and after.
+
+**Review.** The `reviewer` agent, two rounds of the cap of 3, two exchanges of 6.
+
+- **Round 1: two blocking findings, both applied.**
+  - The engine refused nested labels.
+  - The plan's security review had not yet run.
+- **Round 1: also applied.**
+  - The report cap was not proven: a JSON-escaped character could pass it. This is now fixed by the narrowed characters, with a
+    worst-case test and a test that makes the refusal fire.
+  - The spec now states that a plan whose file name holds `#` can no longer be reviewed as a plan.
+  - Stale text in `action-review.md`, in `command-permissions.md` and in the module's description.
+  - Names called data in the prompt.
+  - `preview` and `extend` tested on an increment.
+- **Round 1: recorded only.** Both packages had to be released together before an owner adds an `increment` ladder, and they
+  were.
+- **Round 2: no blocking findings.**
+  - Applied: the spec's wording of where a credential entry matches. The spec now also states that the test certificates under
+    `packages/workbench/ask-ollama/tests/certs/` are refused, as the commit rule already sends their commit to the owner.
+  - Deferred to the owner's todo list: the docstring of `read_target` still says "printable ASCII". Fixing it is a package
+    edit, which would need a third release.
+
+**Not done:** the check that reads the report (E), the skill (F) and the trial (G).

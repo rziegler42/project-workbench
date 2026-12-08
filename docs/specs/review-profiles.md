@@ -67,9 +67,10 @@ what was built, with the reason given where the choice was open.
 - **`profiles`** is an object of 1 to **32** named records. A name is 1 to 32 characters of `a-z0-9_-` that start with a letter or a digit
   (the rule for the names of endpoint records). Names are labels for a role (`quick`, `standard`, `deep`, `local`) and the file's
   meaning depends on none of them.
-- **`ladders`** is an object whose keys are among `plan`, `spec`, `roadmap`, `adr`, `action-review` and `default`; each value is a list of
-  1 to 5 names of `profiles` (repeats are allowed: `quick, quick, deep` is a ladder). A key outside the six is refused. The `action-review`
-  list holds exactly one name. `default` serves the four document kinds only and never `action-review`.
+- **`ladders`** is an object whose keys are among `plan`, `spec`, `roadmap`, `adr`, `increment`, `action-review` and `default`; each value is a list of
+  1 to 5 names of `profiles` (repeats are allowed: `quick, quick, deep` is a ladder). A key outside the seven is refused. The `action-review`
+  list holds exactly one name. `default` serves the four document kinds and `increment` (the review of one increment of a plan, since
+  increment D of plan `2026-12-08-continue-increments-without-the-owner`), and never `action-review`.
 
 ### A profile
 
@@ -129,8 +130,8 @@ increment D.)* A module's command declaration may carry `review_options`, an obj
 - A round is counted when it is spent. A bridge error, a refusal and a failure that spends no round leave the count where it was, so a
   retry uses the same rung.
 - After `reset` the window restarts and the first round of the new window uses the first rung.
-- The kind of a review picks the ladder: `plan`, `spec`, `roadmap` or `adr`, else `default`. The action-review engine uses `action-review`
-  and never `default`. A missing ladder, or a document kind with neither its own ladder nor `default`, is refused naming the file.
+- The kind of a review picks the ladder: `plan`, `spec`, `roadmap`, `adr` or `increment`, else `default`. The action-review engine uses `action-review`
+  and never `default`. A missing ladder, or a kind with neither its own ladder nor `default`, is refused naming the file.
 - A ladder that names a profile the file lacks, or a profile whose bridge is not an installed, pinned `model-bridge` provider in the
   project, refuses the round naming the profile. Nothing is skipped and no other bridge is tried.
 - A missing or invalid file is refused naming the file and how it is made. No default bridge exists and the engine never guesses a
