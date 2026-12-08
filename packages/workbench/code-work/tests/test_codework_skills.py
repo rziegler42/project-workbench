@@ -53,7 +53,7 @@ PHRASES = {
         "`%s`" % CHECK, "after the result is written and just before the commit", "change no file between them",
         "run no engine round and no increment check", "and the review record, with the edit tools only",
         "never by appending through a command or a script", "single-quoted in every call",
-        "`delegated` is unproven until the owner's live trial", "recommend `block`", "then start the next increment",
+        "the owner's live trial proved `delegated`", "a commit may still ask the owner", "then start the next increment",
         "set the status to `completed`", "these stop the run at every level", "a cap reached",
         "a reviewer with no reply", "a failed verification", "a `refused:` line from the increment check",
         "any security finding (even one you would reject)", "any recommendation of a wider run or a security review",

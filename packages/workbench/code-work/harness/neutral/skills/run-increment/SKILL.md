@@ -41,7 +41,7 @@ only the owner's approval of the plan does.
    never by appending through a command or a script.
 10. At `level increment-verdict: block`, at any reading but `delegated` or `none`, and for a plan that is not delegable, report and wait.
    Give the owner the changed paths, the verification as run, the findings and your recommendation. The verdict is the owner's; a
-   reviewer's recommendation is not one. `delegated` is unproven until the owner's live trial; recommend `block` until then.
+   reviewer's recommendation is not one. The owner's live trial proved `delegated`; a commit may still ask the owner.
    - At `delegated`: the committed list is the reviewed list, the plan file and the files that
      `wb run --provides peer-review review-engine record-paths '<plan>#<label>'` prints, less any you did not change: a
      commit holds only changed paths, as `commit-changes` says. Run

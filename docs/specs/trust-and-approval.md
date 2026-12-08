@@ -165,8 +165,8 @@ The checkpoints that `delegate` can take effect for are `approve-plan` and, sinc
 review. That decision says what its delegate needs: both reviewers' reviews converged on the files committed, on a profile
 the owner allows, as `wb increment-check` (increment E of `2026-12-08-continue-increments-without-the-owner`; below, "The
 increment check") checks. At `none` the owner removes the second reviewer, and the agent's own review is still mandatory. `delegated` is
-unproven until the owner's live trial (increment G of that plan) shows that the engine's reviewer reads an uncommitted change;
-until then keep `block`.
+proven by the owner's live trial (increment G of that plan, 2026-12-08): the engine's reviewer read an uncommitted change and
+named a defect planted in it. In Claude Code each commit still asks the owner (`code-work.md`, "Checkpoints").
 
 ### Delegated approval
 
