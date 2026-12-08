@@ -461,3 +461,87 @@ skills from scratch copies of what is copied in, on top of commit `9777ab98`:
   they ran in place: 35 OK.
 - The approval records: the first release for B wrote two; the owner removed the four superseded record folders (two
   empty, two from A), and the release after this copy-in replaces B's two.
+- Committed as `abe7aa33`, with the owner's removal of B's two superseded record folders.
+
+### Increment C
+
+Test first: `freecad-mcp` added to `CHECKED`; two tests in `Corrections26` (no "result is lost", `get_task_status`
+named; 0.1.33, rollback named, no "was not run for this module"). Against the old skill: 4 of 37 failed (the two new tests,
+the scope test and the marker test).
+
+Live runs, 2026-12-08, through the MCP tools: FreeCAD 26.3.0 AppImage, addon and server 0.1.33, protocol 6,
+`version_check` ok, `access_policy.mode` trusted, authentication not required. `get_rpc_status` healthy and
+`list_documents` empty before; work in `wbcheck_mcp`, then `wbcheck_mcp2` for the verbatim block runs; both closed unsaved;
+`list_documents` empty and no `WB_` global left after.
+- `execute_code`, no screenshot: output returned; `GuiUp` 1. With a screenshot in `Front`: an image in that view.
+- Globals: a variable set in one call was there in the next (41, then 42); the async job's global was read by
+  `execute_code`, so both tools share one namespace.
+- Timeout: `timeout=3` on an 8 s sleep returned `GUI_DISPATCH_STUCK`, `still_running` and a task id;
+  `get_task_status` gave `timed_out_running`, `get_rpc_status` gave `stuck` and `busy`; polled again, `done`,
+  `completed`, with the printed line.
+- Rollback, with the test document the only one open: a failing script that added an object and changed `Box.Length`
+  returned `rolled_back`; the document was back to `Box` with Length 10 and the Python variable set before the failure
+  remained. The same kind of failure without rollback left the added object and returned `partial_or_unknown`.
+- A failing call returned the output printed before the error.
+- `execute_code_headless`: exit 0 with output; the script runs as `__main__` with `GuiUp` 0, started as
+  `freecadcmd -c "exec(open(...).read())"` from a script in a hidden cache folder of the home directory; its working
+  directory was the MCP server's, the project folder. A script ending in SIGSEGV returned `crashed with SIGSEGV`, return
+  code -11, `partial_or_unknown` and its printed lines. The reference's headless block, sent through the tool: exit 0,
+  `built 1979.2`.
+- `execute_code_async` with `commit`: `get_async_status` gave `done` and `completed` without printed output; the global
+  read back 6429.2 and the object existed.
+- `get_view` with `focus_object` and 600 × 400: an image of that size framed on the object.
+- Camera: four `zoomIn` calls changed the camera, but the screenshot `execute_code` returned was fitted to the whole
+  model; `saveImage(path, 800, 500, "Current")` in the same call kept the zoom (image read, then its folder deleted).
+- Not run: `SCRIPT_BUSY` on overlapping scripts, a restricted access mode, `reload_document`, `run_fem_analysis` and
+  `insert_part_from_library`; the skill marks them (read) or says another mode was not run. The snap symptom comes from
+  B's evidence.
+
+The five `# run: live` blocks of the reference were then run verbatim, each preceded by one line asserting the active
+document: `WB_COUNT 1` then `WB_COUNT 2`; rollback as above; the async block (`done`, 6429.2); the zoom block (image
+read, folder deleted).
+
+Verification, provenance: FreeCAD 26.3.0 build 20261203 (AppImage), Python 3.13.18, OpenCASCADE 8.0.2, skill from scratch
+copies, on top of commit `abe7aa33`:
+- Runner on `freecad-mcp`: 2 pass, 5 live, 0 fail.
+- Module tests in a scratch copy of the repository with the new files: 37 OK.
+- `get_rpc_status` fields as returned before the runs: `gui_dispatch.state` healthy; `script_execution` `idle`,
+  `namespace_lifetime` `FreeCAD process`, `concurrency` `exclusive`; `configuration.applied` remote disabled, allowed IPs
+  127.0.0.1, authentication not required; `access_policy` mode trusted, no project roots; `addon_version` 0.1.33,
+  `protocol_version` 6, `execute_code_timeout` 90, `max_execute_code_timeout` 1800, `version_check` ok. While stuck it named
+  `operation: execute_code` and the task id. The rollback failure message read: "Undo-recorded document changes were
+  rolled back. Python state, files and view settings are not restored."; the async start message said the Report View
+  shows printed output.
+- Documents: `list_documents` was empty before `wbcheck_mcp`, before `wbcheck_mcp2` and before `wbcheck_mcp3`; each was
+  the only one open at its `rollback=True` call. In `wbcheck_mcp2` a setup call made a `Part::Box` named `Box` before the
+  verbatim blocks; it was not recorded above.
+
+Review (reviewer agent, round 1 of 3): blocking findings. Applied, in scratch, before any copy-in:
+- F1 (blocking), statements neither run nor marked: the field values above are now recorded; marked (read): the modal
+  dialog section, the token variable, files and view settings under rollback, `get_async_status` states other than
+  `done`, the no-argument forms of both status tools, and the tool table's arguments and defaults, taken from the tool
+  list the session showed.
+- F2, the rollback block relied on an earlier import and an unstated `Part::Box`: it imports `App` and names its
+  precondition, and the text says a call made the box first. Rerun in `wbcheck_mcp3` (the only document open): setup
+  call, then the block verbatim with `rollback=True`: `rolled_back`; then `['Box']`, Length 10, the variable kept.
+- F3, protocol across documents: recorded above.
+- F4, the first headless block's GUI branch was unrun: run verbatim through `execute_code` in `wbcheck_mcp3`; the GUI
+  branch ran. The text now says it ran both ways.
+- F5, the snap fallback named `freecadcmd`: it names `freecad.cmd` and says "most likely a snap build", with the RC
+  snap as its evidence.
+- F6, the run test checked little: it requires the "was run against" sentence, no source-read wording, the run sections
+  unmarked and no `# (read)` block in the reference; the timeout test reads both files.
+`wbcheck_mcp3` closed unsaved; `list_documents` empty; no `WB_` global left.
+
+After the fixes: runner on `freecad-mcp` 2 pass, 5 live, 0 fail; module tests in the scratch copy 37 OK.
+
+Review round 2 of 3 (same reviewer): F1 to F6 resolved; no blocking findings. Applied:
+- N1, the `get_view` list of views: marked (read), with Isometric and Front named as run.
+- N2, (read) also marked text the calls returned: the skill now defines (read) as from the tools' descriptions or the
+  messages they return, not tested itself.
+- N3, order in `wbcheck_mcp3`: the F4 block ran first and made a `Part::Feature` named `Box`; the setup call removed it
+  and made a `Part::Box` named `Box`; then the rollback block ran.
+The revised tests fail against the current module skill (4 of 37: the two new tests, the scope test, the marker test) and
+pass with the new files: 37 OK in the scratch copy. Runner unchanged by these wording fixes: 2 pass, 5 live, 0 fail.
+After the copy-in and the owner's release: module tests in place OK (37); `git diff --check` no output. The release wrote
+two records and made B's two (`7c01db08`, `b765876a`) stale.

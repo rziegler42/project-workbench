@@ -33,7 +33,7 @@ SCRIPT_SHA256 = "4f7930f406d4ef099bedc5c577fb7cbbb539f2fdc28edb5929f3e9206f36266
 SCRIPT_IMPORTS = {"json", "os", "math", "sys", "FreeCAD", "Mesh", "numpy", "Part"}
 # Skills whose examples are marked and checked on FreeCAD 26.3 (plan 2026-12-08-freecad-26-refresh). It grows one increment
 # at a time and is replaced by SKILLS in the plan's last increment.
-CHECKED = ("freecad-python", "freecad-macros")
+CHECKED = ("freecad-python", "freecad-macros", "freecad-mcp")
 
 
 def read(*parts):
@@ -324,6 +324,22 @@ class Corrections26(unittest.TestCase):
         text = skill_text("freecad-python")
         self.assertIn("`freecad.cmd`", text)
         self.assertIn("hidden folder", text)
+
+    def test_mcp_says_a_timed_out_task_can_still_be_read(self):
+        for text in (skill_text("freecad-mcp"), reference_text("freecad-mcp")):
+            self.assertNotIn("result is lost", text)
+            self.assertIn("`get_task_status`", text)
+
+    def test_mcp_describes_the_server_as_run(self):
+        text = skill_text("freecad-mcp")
+        self.assertIn("was run against server and addon 0.1.33", text)
+        self.assertNotIn("was not run for this module", text)
+        self.assertNotIn("read from the server's source", text)
+        self.assertIn("rollback", text)
+        sections = re.findall(r"^## (.*)$", text, re.MULTILINE)
+        for section in ("Choose the tool", "The namespace persists", "Timeouts and get_task_status", "Rollback", "Views"):
+            self.assertIn(section, sections)                  # run, so not marked (read)
+        self.assertNotIn("# (read)", reference_text("freecad-mcp"))   # no block left unrun
 
 
 if __name__ == "__main__":
