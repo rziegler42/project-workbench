@@ -670,22 +670,44 @@ class LiveClaims(unittest.TestCase):
         self.assertIn("view.setCamera(", reference)
         self.assertIn("view.setCamera(original)", reference)
 
-    def test_the_gui_makes_no_default_solver_and_each_solver_command_makes_its_own(self):
+    def test_the_default_solver_setting_decides_what_a_new_analysis_gets_and_each_solver_command_makes_its_own(self):
         skill = read(NEUTRAL, "skills", "freecad-fem", "SKILL.md")
         reference = read(NEUTRAL, "skills", "freecad-fem", "reference.md")
-        self.assertNotIn("has no scripting entry point", skill)
-        self.assertIn('`FreeCADGui.runCommand("FEM_Analysis")`', skill)
-        self.assertIn("an empty `Group`", skill)
-        self.assertIn("with the default preferences", skill)
-        self.assertIn("Every example in `reference.md` was run headless on FreeCAD 26.3.0 and asserts its result, including the solver, "
-                      "except the last, which was run in a GUI session", skill)
-        self.assertIn("Selection.getSelection()", reference)
-        self.assertIn("FEM_SolverControl", skill)
+        for gone in ("has no scripting entry point", "with the default preferences", "The GUI makes no solver by default",
+                     "one of them opened a dialog"):
+            self.assertNotIn(gone, skill)
+        for text in ("`DefaultSolver`", "Mod/Fem/General", "`get_default_solver()`", '`FreeCADGui.runCommand("FEM_Analysis")`',
+                     "an empty `Group`", "`SolverCalculiX`, `SolverElmer`, `SolverMystran` and `SolverZ88`",
+                     "other values were not run", "`FreeCADGui.Control.closeDialog()`", "showed no message box",
+                     "was not reproduced", "FEM_SolverControl", "FEM_SolverRun", "while the setting was unset",
+                     "removing it when it was unset", "made no difference at 0", "empty when listed later",
+                     "which of the two made it was not checked", "added no object", "ran without a hang"):
+            self.assertIn(text, skill)
+        self.assertIn("Every example in `reference.md` was run headless on FreeCAD 26.3.0 and asserts its result, including the "
+                      "solver, except the last two blocks, which were run in a GUI session", skill)
+        self.assertIn("The last two blocks start", reference)
         self.assertIn("# run: live", reference)
+        self.assertIn("Selection.getSelection()", reference)
+        self.assertIn("get_default_solver() is None", reference)          # the solvers block needs the setting unset
         for command in ("FEM_Analysis", "FEM_SolverCalculiX", "FEM_SolverCalculiXCcxTools", "FEM_SolverElmer",
                         "FEM_SolverMystran", "FEM_SolverZ88"):
             self.assertIn(command, reference)
-        self.assertNotIn('"FEM_SolverRun"', reference)
+        self.assertNotIn('"FEM_SolverRun"', reference)                      # the run that can hold the GUI is not in a block
+        self.assertNotIn('"FEM_SolverControl"', reference)
+
+    def test_the_block_that_sets_the_default_solver_reads_it_first_and_puts_it_back_in_a_finally(self):
+        reference = read(NEUTRAL, "skills", "freecad-fem", "reference.md")
+        block = reference[reference.index("## The default solver setting"):]
+        self.assertLess(block.index('GetInt("DefaultSolver", 0)'), block.index('SetInt("DefaultSolver"'))
+        self.assertIn("finally:", block)
+        self.assertGreater(block.index('RemInt("DefaultSolver")'), block.index("finally:"))
+        for text in ("settings.get_default_solver()", "makeMeshGmsh", "# run: live", "disposable document",
+                      "assert not doc.Objects", 'assert "DefaultSolver" in list(group.GetInts())',
+                      '1: ("CalculiX", ["SolverCalculiX"])', '2: ("Elmer", ["SolverElmer"])',
+                      '3: ("Mystran", ["SolverMystran"])', '4: ("Z88", ["SolverZ88"])', "0: (None, [])"):
+            self.assertIn(text, block)
+        self.assertNotIn("FEM_SolverRun", block)
+        self.assertNotIn("FEM_SolverControl", block)
 
 
 if __name__ == "__main__":

@@ -165,4 +165,82 @@ solver, which the setting does not offer, is made by any analysis command, are n
 
 ## Result
 
-Empty until work starts.
+### Increment A
+
+Approved by the owner (region `212588ff…`, at `ask`; plan committed as `ec131923`, reviewed by the `reviewer` agent and by Codex,
+which converged in round 3). The FreeCAD MCP server is configured only for another project of the owner's, so the live runs
+are made from a Claude session started there, using probe scripts and a short handoff note kept outside the repository; this
+session reads their result files and writes the skill text.
+
+- Step 1, the owner's setting before any change, read from FreeCAD 26.3's saved user configuration (last saved 2026-12-09
+  15:29): the group `Mod/Fem/General` holds no integer, so `DefaultSolver` is **unset** (the program takes it as 0). If a run is
+  interrupted, remove the setting (the FEM preferences, default solver "None") rather than writing a value. The first live probe
+  reads the running session's value too, and this entry is corrected if it differs.
+- Steps 2 to 4, the probes, run through the FreeCAD MCP server from the owner's other project by a second Claude session that ran
+  the five probe scripts in order, in the disposable document `wbcheck_c` (FreeCAD 26.3.0, no dialog appeared, cleanup
+  matched the start: no document open, PartDesign active, `DefaultSolver` unset). Output read from their result files:
+  - The running session agreed with the saved configuration: `DefaultSolver` unset, value 0. Each probe put it back unset.
+  - `get_default_solver()` gave `None` for 0, then `CalculiX`, `Elmer`, `Mystran` and `Z88` for 1 to 4, so the preference path
+    and the mapping read from the source are right.
+  - `FEM_Analysis` with nothing selected made an analysis with an empty group at 0, and at 1, 2, 3 and 4 an analysis with
+    one solver: `SolverCalculiX`, `SolverElmer`, `SolverMystran` and `SolverZ88` (type `Fem::FemSolverObjectPython`, proxy
+    classes `SolverCalculiX`, `SolverElmer`, `Proxy` and `SolverZ88`). Value 1 gave the `SolverCalculiX` kind, not
+    `SolverCcxTools`.
+  - At 0, with a mesh object selected and then a box selected, the new analysis had an empty group both times.
+  - The dialog probe, with `QtGui.QMessageBox.critical` (`femsolver.run.QtGui` is `PySide.QtGui`) replaced by a recorder:
+    `FEM_SolverRun` on an analysis with one solver and no mesh was active and the recorder was called 0 times, so no
+    message box; `FEM_SolverControl` was active, made no solver and left a task panel open (`activeDialog()` true), which the
+    script closed; the replacement was put back (the restored function was the saved one). One new empty temporary folder
+    `fem_` plus a random suffix appeared in the system temporary folder; it was left in place. The dialog that held the GUI
+    thread in the earlier plan was not reproduced; a task panel left open by `FEM_SolverControl` before the next command is a
+    possible cause that was not tested.
+  - Deviation from step 2: the probes did not delete the analysis objects between runs; the disposable document keeps them
+    (`Analysis` to `Analysis006` and their solvers) and is closed afterwards.
+- Step 5, test first: the FEM test of `LiveClaims` was rewritten and one test added; against the unchanged skills 74 tests ran
+  with 1 failure and 1 error, the two new ones.
+- Step 6: the `freecad-fem` sentence now names the setting, the values 0 to 4 and what each gave, the selection cases, and what
+  the dialog probe showed, and says the earlier hang was not reproduced; the header sentences say the last two blocks are
+  live; the first live block asserts the setting is unset; a new live block "The default solver setting and the selection"
+  reads the setting first, sets 0 to 4, asserts `get_default_solver()` and the solver each gave, then the two selection cases,
+  and puts the setting back in a `finally`.
+- Verification in scratch so far: module tests 74 OK; the runner on `freecad-fem` in a scratch copy: pass 2, fail 0, live 2,
+  fragment 0, unmarked 0.
+- Step 7, first run of the two shipped blocks (a second session from the owner's other project, `wbcheck_c2` then
+  `wbcheck_c3`): the solvers block passed; the setting block failed with `AssertionError: 4`. The cause was in the block, not
+  in FreeCAD: it removed trailing digits from each solver's name to ignore FreeCAD's `001` suffixes, which turned
+  `SolverZ88` into `SolverZ`, so value 4 failed its comparison (the probe of value 4 had given `SolverZ88`). The block now
+  removes only a three-digit suffix, checked on `SolverZ88`, `SolverZ88001` and the other names; module tests 74 OK. The
+  failed run's cleanup left no document open and PartDesign active; whether `DefaultSolver` was put back is checked by the
+  precondition read of the rerun (the block's `finally` removes it, and the failure was inside the `try`).
+- Step 7, rerun of the two shipped blocks after the fix (same session setup; FreeCAD healthy and no document open first):
+  the precondition read printed `['wbcheck_c2'] PartDesignWorkbench False 0`, so the failed run had put `DefaultSolver` back
+  (unset); the solvers block printed `b1 passed`; the setting block, in a fresh document `wbcheck_c3`, printed `b2 passed`; the
+  read after it printed `['wbcheck_c3'] PartDesignWorkbench False 0`; the cleanup left no document open, PartDesign active,
+  and `get_rpc_status` healthy. No dialog appeared.
+- Review of A: the `reviewer` agent (read-only, ran nothing), recommendation "no blocking findings", ten items. Applied: the
+  temporary-folder sentence no longer says `FEM_SolverRun` made it (one snapshot covered both commands) and says it was empty
+  when listed later (listed once, by hand, after the run: empty) and that which command made it was not checked; "`FEM_SolverControl`
+  made no solver" now says it added no object in the earlier run, since this plan's probe did not count; the advice about not
+  sending the two commands together now says a script that sent both in one call, with the message box call replaced, ran
+  without a hang, which does not show the cause; the setting block asserts the document is empty, asserts after each `SetInt`
+  that the setting is listed, and the solvers block gives its setting assert a message; the tests check the 0 to 4 mapping, the
+  restore-when-unset sentence, the selection sentence and the new text. The reviewer's point that no run began with the setting
+  set (so `was_set` was never true) was answered in scratch: against a scratch user configuration, headless, `GetInts()` listed
+  `DefaultSolver` after `SetInt(3)` and after `SetInt(0)`, listed nothing after `RemInt`, and `get_default_solver()` gave `Elmer`
+  at 2 and `None` after the removal; the owner's configuration was not touched (no `DefaultSolver` in it afterwards). The
+  restore path for a setting that was set before the run (`SetInt(original)`) has still not run in the GUI session.
+- Deviation, tooltip: step 2 asked to read the command's tooltip text in the session; no probe did. The source read gave it
+  ("Creates an analysis container with default solver") and the skill does not quote it.
+- After the review fixes: module tests 74 OK; the runner on `freecad-fem` in a scratch copy again (the output follows in the
+  next entry); the two changed blocks are rerun live once more.
+- Step 7, third run of the two shipped blocks after the review fixes (same setup; no dialog appeared): the precondition read
+  printed `['wbcheck_c2'] PartDesignWorkbench False 0`; `b1 passed` in `wbcheck_c2`; `b2 passed` in a fresh `wbcheck_c3`, which
+  includes the new assert that the document is empty and the assert that the setting is listed after each `SetInt`; the read
+  after printed `['wbcheck_c3'] PartDesignWorkbench False 0`; cleanup left no document open and PartDesign active, and
+  `get_rpc_status` healthy. The runner on `freecad-fem` in a scratch copy, rerun after the fixes: pass 2, fail 0, live 2,
+  fragment 0, unmarked 0.
+- The owner released the package tree. In place: the module tests 74 OK; the runner on `freecad-fem` pass 2, fail 0, live 2,
+  fragment 0, unmarked 0, with `git status --short -- packages` the same before and after and no `__pycache__`; `wb check` and
+  `wb run code-work check` found no problems; `git diff --check` clean.
+- The owner approved removing the two superseded records (`2d813330…`, `ac4531aa…`) and the commit, which carries the trailer
+  `Plan: 2026-12-09-freecad-fem-default-solver#A`.

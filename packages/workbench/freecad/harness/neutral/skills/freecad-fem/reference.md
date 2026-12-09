@@ -4,8 +4,8 @@ Every example below is self-contained and was run headless with `freecadcmd` on 
 values it gave there. The solver and the mesher that ran were the CalculiX (`ccx`) and Gmsh programs inside the
 AppImage, found on `PATH`. FreeCAD writes its own temporary files for the mesh and the solver; the examples give the
 solver a working folder and remove it afterwards. Gmsh is not exactly repeatable, so a figure that depends on a mesh is
-asserted as a range. The two examples share a helper, written out in each so that each stands alone. The last block starts
-`# run: live`: it needs the interface and was run in a GUI session through the FreeCAD MCP server, on a disposable open document.
+asserted as a range. The two examples share a helper, written out in each so that each stands alone. The last two blocks start
+`# run: live`: they need the interface and were run in a GUI session through the FreeCAD MCP server, on a disposable open document.
 
 ## A complete static analysis, the units of a force, and what goes wrong
 
@@ -303,14 +303,16 @@ shutil.rmtree(folder)
 import FreeCAD
 import FreeCADGui
 import FemGui
+from femsolver import settings
 
 workbench = FreeCADGui.activeWorkbench().name()
 try:
     assert not FreeCADGui.Selection.getSelection()                                     # nothing selected
+    assert settings.get_default_solver() is None, "the DefaultSolver setting is on; this block needs it unset or 0"
     FreeCADGui.activateWorkbench("FemWorkbench")
     FreeCADGui.runCommand("FEM_Analysis")
     analysis = FemGui.getActiveAnalysis()
-    assert analysis.TypeId == "Fem::FemAnalysis" and list(analysis.Group) == []         # no solver by default
+    assert analysis.TypeId == "Fem::FemAnalysis" and list(analysis.Group) == []         # none made while the setting is unset
     names = []
     for command in ("FEM_SolverCalculiX", "FEM_SolverCalculiXCcxTools", "FEM_SolverElmer", "FEM_SolverMystran", "FEM_SolverZ88"):
         before = {o.Name for o in analysis.Group}
@@ -321,4 +323,60 @@ try:
     assert names == ["SolverCalculiX", "SolverCcxTools", "SolverElmer", "SolverMystran", "SolverZ88"]
 finally:
     FreeCADGui.activateWorkbench(workbench)                                              # put the owner's workbench back
+```
+
+## The default solver setting and the selection (needs a GUI session)
+
+```python
+# run: live
+# Needs a disposable document with nothing selected. It changes the FEM preference DefaultSolver and puts it back.
+import re
+
+import FreeCAD
+import FreeCADGui
+import ObjectsFem
+import Part
+from femsolver import settings
+
+group = FreeCAD.ParamGet("User parameter:BaseApp/Preferences/Mod/Fem/General")
+was_set = "DefaultSolver" in list(group.GetInts())                 # an unset setting is put back by removing it
+original = group.GetInt("DefaultSolver", 0)
+doc = FreeCAD.ActiveDocument
+assert not doc.Objects, "needs a disposable document with nothing in it"
+workbench = FreeCADGui.activeWorkbench().name()
+assert not FreeCADGui.Selection.getSelection()
+
+
+def new_analysis():
+    """Run the New Analysis command; return the names of the solvers it put in the new analysis."""
+    before = {o.Name for o in doc.Objects}
+    FreeCADGui.runCommand("FEM_Analysis")
+    analysis = [o for o in doc.Objects if o.Name not in before and o.TypeId == "Fem::FemAnalysis"][0]
+    return [re.sub(r"\d{3}$", "", o.Name) for o in analysis.Group]          # FreeCAD adds 001, 002 to a repeated name
+
+
+try:
+    FreeCADGui.activateWorkbench("FemWorkbench")
+    for value, (chosen, solvers) in {0: (None, []), 1: ("CalculiX", ["SolverCalculiX"]), 2: ("Elmer", ["SolverElmer"]),
+                                     3: ("Mystran", ["SolverMystran"]), 4: ("Z88", ["SolverZ88"])}.items():
+        group.SetInt("DefaultSolver", value)
+        assert "DefaultSolver" in list(group.GetInts())          # a setting that is set is listed, even at 0
+        assert settings.get_default_solver() == chosen
+        assert new_analysis() == solvers, value
+    group.SetInt("DefaultSolver", 0)
+    box = doc.addObject("Part::Feature", "SelBox")
+    box.Shape = Part.makeBox(10, 10, 10)
+    mesh = ObjectsFem.makeMeshGmsh(doc, "SelMesh")
+    for chosen_object in (mesh, box):                              # a selection makes no difference to the group
+        FreeCADGui.Selection.clearSelection()
+        FreeCADGui.Selection.addSelection(chosen_object)
+        assert new_analysis() == []
+finally:
+    FreeCADGui.Selection.clearSelection()
+    if was_set:
+        group.SetInt("DefaultSolver", original)
+    else:
+        group.RemInt("DefaultSolver")
+    FreeCADGui.activateWorkbench(workbench)
+assert ("DefaultSolver" in list(group.GetInts())) == was_set and group.GetInt("DefaultSolver", 0) == original
 ```

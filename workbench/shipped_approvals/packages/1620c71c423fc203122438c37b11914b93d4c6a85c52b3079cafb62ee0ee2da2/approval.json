@@ -38,7 +38,7 @@
     {
       "declaration_hash": "aab082d93bc550753a71da234962ec7f8e1bcc6d866de92a386de8766dcf8724",
       "name": "freecad",
-      "tree_hash": "314ac0afcdb0486d1e58a3c62c6cbebae243cdd2a46a2ab9451052c437c82cf8"
+      "tree_hash": "80e2abf8c0daed4ba7b1790bc94d027fba240930a84782225a5d129b42800e9f"
     },
     {
       "declaration_hash": "924a4745164d400dac22324e048e542bea940161049caec7b2ef1dbab5e85c90",
@@ -78,6 +78,6 @@
   ],
   "subject": "workbench",
   "time": "1970-01-01T00:00:00Z",
-  "tree_hash": "0628b9d56d9fbb22e5b7c03c9d9cb137cde63c0328e08e57c8d6fc8c7b65635a",
+  "tree_hash": "50482177a69928657ec351a1c98d48a4c98807eb33241e042703a86f751ca56f",
   "workbench_version": "0.1.0"
 }
