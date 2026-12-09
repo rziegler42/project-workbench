@@ -1,6 +1,6 @@
 # Make the action-review tests hold on macOS and on Linux
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-09
 Candidate: none (corrections to completed work, found by the full suite on this machine)
 Specs: action-review.md
@@ -193,6 +193,13 @@ and `LANG`. The original assertion line is unchanged.
   "nothing stale" is not met for them.
 - Review: reviewer agent, no findings; codex through the engine, round 1 of 3, no findings, converged.
 - Not run: any test on Linux; `doccheck`, `refcheck`; the rest of the action-review root (that is the whole-plan verification).
+
+**Whole plan.** Increment A is committed as `4f72c8a` and increment B as `9c4b7c6`. The owner gave the verdict for B on
+2026-12-09 although the engine's review stood at its cap with one finding about the plan text. The whole action-review root
+passed once after both increments, 1,059 tests (recorded under B), with nothing edited while it ran; nothing in it was rerun
+since. The full suite was not rerun. The three installer boundary failures remain open, as the non-goals say, and no test was
+run on Linux. The thread test is explained and fixed, so it is no longer deferred. Completion criterion 5's "nothing stale" is
+met for the records this plan made stale; four older stale records were left.
 
 **Increment A** is committed as `4f72c8a`.
 
