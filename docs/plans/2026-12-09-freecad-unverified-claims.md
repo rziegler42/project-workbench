@@ -1,6 +1,6 @@
 # Check the unverified claims left in the FreeCAD skills
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-09
 Candidate: none (a correction that follows from the review of increments G and H of plan `2026-12-08-freecad-26-refresh`)
 Specs: module-contract
@@ -291,3 +291,13 @@ afterwards with `list_documents` empty; the active workbench (PartDesign) and th
   `wb run code-work check` found no problems; `git diff --check` clean.
 - The owner approved removing Increment A's two records (`5711fb6a…`, `878e063c…`) and the commit, which carries the trailer
   `Plan: 2026-12-09-freecad-unverified-claims#B`.
+
+### Plan as a whole
+
+Both increments are committed (A as `9d250892`, B as `7e740dde`). All eight claims are backed by an asserting example (headless
+or live), corrected, or marked "was not checked": the `InitGui.py` half of claim 8 and a new analysis made with a mesh selected
+(claim 7). B changed `freecad-gui-and-workbenches` again after A; the module's tests and the runner were rerun on it in place
+and passed. No full-repository run was made; the four failing tests of the repository's root suite are outside this plan.
+The owner's list of deferred work: the two items this plan implemented were dropped (the framework solver and workbench folder
+item, and the unverified advice item); two items were added: the Curves addon version the earlier plan text gives (carried over
+from the first dropped item) and the FEM live-check leftovers.
