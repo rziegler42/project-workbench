@@ -238,3 +238,56 @@ round 1, no findings left). Probes ran on FreeCAD 26.3.0 (build 20261203), Pytho
   after and no `__pycache__`; `wb check` and `wb run code-work check` found no problems; `git diff --check` clean.
 - The owner approved removing the previous release's two folders (`24c1d7dd…`, `af92601c…`) and the commit, which carries the
   trailer `Plan: 2026-12-09-freecad-unverified-claims#A`.
+
+### Increment B
+
+Run in the owner's open FreeCAD session (26.3.0, MCP server protocol 6) under the live-run protocol: RPC healthy and no document
+open first; one disposable document each time (`wbcheck_b`, then `wbcheck_b2` for the block runs), no `rollback`; both closed
+afterwards with `list_documents` empty; the active workbench (PartDesign) and the camera put back. Preferences were the defaults
+(the FEM preference groups held no values).
+
+- Claim 1, `QUiLoader`: in the GUI a `.ui` file with a label and a spin box loaded as a `QWidget`; the label text and the spin
+  value were read back. The skill now says what was seen under `freecadcmd` (segmentation fault) and in the GUI (loads).
+- Claim 2, `claimChildren`: a read of the tree straight after the view provider was made still showed the child at top level,
+  even after `processEvents` in the same call; after a 500 ms `QEventLoop` the child stood under its parent. The skill says so.
+- Claim 3, colour properties: `ShapeAppearance` is `App::PropertyMaterialList` and `Transparency` is `App::PropertyPercent`;
+  `ShapeColor` is not in `PropertiesList` but reads and writes, and setting it changed the diffuse colour of `ShapeAppearance`,
+  as setting `ShapeAppearance` changed `ShapeColor`; `DiffuseColor` is also not listed and also reads and writes, so the
+  gui skill's phrase "the removed `DiffuseColor`" was wrong and is replaced (the row in `freecad-python`, "use
+  `ShapeAppearance`", stays true and is unchanged). `Transparency` 0, 40 and 100 read back, 150 gave 100 and -5 gave 0, and 40 gave
+  a material transparency of 0.4.
+- Claim 4, camera: `getCamera` returns Open Inventor text; `setCamera` with a changed `position` line moved the camera, a
+  `PerspectiveCamera` text switched the type to Perspective, and setting back the first text restored the text and the type.
+- Claim 7, the default solver: after `activateWorkbench("FemWorkbench")`, `runCommand("FEM_Analysis")` with nothing selected made
+  an analysis whose `Group` was empty, so the GUI makes no default solver; the five creation commands each added one
+  `Fem::FemSolverObjectPython` (`SolverCalculiX`, `SolverCcxTools`, `SolverElmer`, `SolverMystran`, `SolverZ88`). The mesh
+  selected case was not tried.
+- Incident: my first probe loop also ran `FEM_SolverControl` and `FEM_SolverRun`, which create nothing; one of them opened a
+  dialog, the call timed out at 90 s and the GUI dispatch was `stuck` until the owner clicked Ok in the dialog. The call then
+  finished with its output intact. The text now says not to run those two through the MCP server, and the live block does not.
+  No file of the owner's was opened or saved by me; whether that run wrote anything to disk was not checked.
+- Test first: five tests in a new class `LiveClaims`; against the unchanged skills 73 tests, 5 failures, the new ones.
+- Changes: `freecad-gui-and-workbenches` (`SKILL.md` text for claims 1 to 4 and four new live blocks: `.ui` file, children in the
+  tree, colour properties, camera) and `freecad-fem` (`SKILL.md` sentence for claim 7, the header sentence about a live block,
+  and one live block).
+- Verification in scratch: module tests 73 OK; runner on the two skills in a scratch copy: pass 10, fail 0, live 11,
+  fragment 1, unmarked 0; the five new live blocks run once each through the MCP server, extracted from the scratch skill
+  files so that the text run is the text shipped, all passed.
+- Review of B: the `reviewer` agent (read-only, ran nothing), recommendation "no blocking findings", eight items. Applied: the
+  `freecad-fem` skill header no longer says every example ran headless (the last block ran in a GUI session); the `DiffuseColor`
+  claim was backed only by a read in the block, so the block now writes it and asserts that `ShapeColor` follows (the probe had
+  seen this); the tree sentence now says what was seen (a read after `processEvents` still showed the child at top level, the
+  child nested after a 500 ms event loop, a shorter wait was not tried) and does not name a cause; the FEM sentence says "with
+  the default preferences", and its block asserts that nothing is selected. Not changed: the five tests read text and cannot
+  tell a wrong block (as in A, per the plan's step 2); the camera block's `Perspective` assertion shows a switch only if the
+  camera was Orthographic, which it was here (read at the start of the probes); the blocks add objects and the active analysis
+  to the open document, so they are for a disposable document, as the references' headers say; whether the stuck dialog wrote a
+  file was not checked.
+- After the fixes: module tests 73 OK; runner on the two skills in a scratch copy pass 10, fail 0, live 11, fragment 1,
+  unmarked 0; the two changed blocks (colour, FEM) rerun through the MCP server in `wbcheck_b3`, both passed, document closed,
+  `list_documents` empty, workbench PartDesign.
+- The owner released the package tree. In place: the module tests 73 OK; the runner on the two skills pass 10, fail 0, live 11,
+  fragment 1, unmarked 0, with `git status --short -- packages` the same before and after and no `__pycache__`; `wb check` and
+  `wb run code-work check` found no problems; `git diff --check` clean.
+- The owner approved removing Increment A's two records (`5711fb6a…`, `878e063c…`) and the commit, which carries the trailer
+  `Plan: 2026-12-09-freecad-unverified-claims#B`.

@@ -633,5 +633,60 @@ class Claims(unittest.TestCase):
         self.assertIn('not os.path.exists(os.path.join(empty, "Mod"))', reference)
 
 
+class LiveClaims(unittest.TestCase):
+    """The claims that were checked in a GUI session: the text says what was seen and the reference holds the live block."""
+
+    def gui(self):
+        return (read(NEUTRAL, "skills", "freecad-gui-and-workbenches", "SKILL.md"),
+                read(NEUTRAL, "skills", "freecad-gui-and-workbenches", "reference.md"))
+
+    def test_a_ui_file_is_loaded_in_a_gui_session_and_the_block_is_live(self):
+        skill, reference = self.gui()
+        self.assertNotIn("that it loads there was not checked", skill)
+        self.assertIn("segmentation fault", skill)
+        self.assertIn("QtUiTools", reference)
+        self.assertIn("QUiLoader().load(", reference)
+
+    def test_children_are_claimed_into_the_tree_after_the_event_loop_has_run(self):
+        skill, reference = self.gui()
+        self.assertIn("`claimChildren` returns the objects to nest", skill)
+        self.assertIn("even after `processEvents`", skill)
+        self.assertIn("a shorter wait was not tried", skill)
+        self.assertIn("QEventLoop", reference)
+        self.assertIn("def claimChildren(self)", reference)
+
+    def test_the_colour_properties_are_read_back_and_diffuse_color_is_not_called_removed(self):
+        skill, reference = self.gui()
+        self.assertNotIn("the removed `DiffuseColor`", skill)
+        self.assertIn("`ShapeColor` is not in `PropertiesList`", skill)
+        self.assertIn("is a percent that is clamped to 0 to 100", skill)
+        self.assertIn("vo.DiffuseColor = ", reference)
+        for text in ("vo.ShapeColor = ", "vo.ShapeAppearance", "vo.Transparency = 150", "vo.Transparency = -5"):
+            self.assertIn(text, reference)
+
+    def test_the_camera_is_read_changed_and_put_back_in_a_live_block(self):
+        skill, reference = self.gui()
+        self.assertIn("`getCamera` returns Open Inventor text", skill)
+        self.assertIn("view.setCamera(", reference)
+        self.assertIn("view.setCamera(original)", reference)
+
+    def test_the_gui_makes_no_default_solver_and_each_solver_command_makes_its_own(self):
+        skill = read(NEUTRAL, "skills", "freecad-fem", "SKILL.md")
+        reference = read(NEUTRAL, "skills", "freecad-fem", "reference.md")
+        self.assertNotIn("has no scripting entry point", skill)
+        self.assertIn('`FreeCADGui.runCommand("FEM_Analysis")`', skill)
+        self.assertIn("an empty `Group`", skill)
+        self.assertIn("with the default preferences", skill)
+        self.assertIn("Every example in `reference.md` was run headless on FreeCAD 26.3.0 and asserts its result, including the solver, "
+                      "except the last, which was run in a GUI session", skill)
+        self.assertIn("Selection.getSelection()", reference)
+        self.assertIn("FEM_SolverControl", skill)
+        self.assertIn("# run: live", reference)
+        for command in ("FEM_Analysis", "FEM_SolverCalculiX", "FEM_SolverCalculiXCcxTools", "FEM_SolverElmer",
+                        "FEM_SolverMystran", "FEM_SolverZ88"):
+            self.assertIn(command, reference)
+        self.assertNotIn('"FEM_SolverRun"', reference)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -287,6 +287,40 @@ assert not FreeCADGui.Control.activeDialog()
 assert round(FreeCAD.ActiveDocument.getObject("Box").Shape.Volume, 1) == 1250.0
 ```
 
+## A `.ui` file (needs a GUI session)
+
+```python
+# run: live
+import os
+import tempfile
+
+from PySide import QtCore, QtUiTools, QtWidgets
+
+ui = """<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>Probe</class>
+ <widget class="QWidget" name="Probe">
+  <layout class="QVBoxLayout" name="lay">
+   <item><widget class="QLabel" name="label"><property name="text"><string>hello</string></property></widget></item>
+   <item><widget class="QSpinBox" name="count"><property name="value"><number>7</number></property></widget></item>
+  </layout>
+ </widget>
+</ui>
+"""
+with tempfile.TemporaryDirectory() as folder:
+    path = os.path.join(folder, "probe.ui")
+    with open(path, "w") as handle:
+        handle.write(ui)
+    source = QtCore.QFile(path)
+    source.open(QtCore.QFile.ReadOnly)
+    widget = QtUiTools.QUiLoader().load(source)
+    source.close()
+assert type(widget).__name__ == "QWidget" and widget.objectName() == "Probe"
+assert widget.findChild(QtWidgets.QLabel, "label").text() == "hello"
+assert widget.findChild(QtWidgets.QSpinBox, "count").value() == 7
+widget.deleteLater()
+```
+
 ## A command (needs a GUI session)
 
 ```python
@@ -378,6 +412,120 @@ assert FreeCAD.GuiUp and type(obj.ViewObject.Proxy).__name__ == "ViewProviderBox
 assert obj.ViewObject.DisplayMode == "Standard" and obj.State == ["Up-to-date"]
 obj.ViewObject.Transparency = 40                           # 0 to 100
 assert obj.ViewObject.Transparency == 40
+```
+
+## Children in the tree and the colour properties (needs a GUI session)
+
+```python
+# run: live
+import FreeCAD
+import FreeCADGui
+import Part
+from PySide import QtCore, QtWidgets
+from pivy import coin
+
+
+class Parent:
+    def __init__(self, obj):
+        obj.Proxy = self
+
+    def execute(self, obj):
+        obj.Shape = Part.makeBox(5, 5, 5)
+
+
+class ViewProviderParent:
+    def __init__(self, vobj):
+        vobj.Proxy = self
+
+    def attach(self, vobj):
+        self.Object = vobj.Object
+        self.standard = coin.SoGroup()
+        vobj.addDisplayMode(self.standard, "Standard")
+
+    def getDisplayModes(self, vobj):
+        return ["Standard"]
+
+    def getDefaultDisplayMode(self):
+        return "Standard"
+
+    def setDisplayMode(self, mode):
+        return mode
+
+    def claimChildren(self):
+        return [FreeCAD.ActiveDocument.getObject("TreeChild")]
+
+    def __getstate__(self):
+        return None
+
+    def __setstate__(self, state):
+        return None
+
+
+def tree_of(label):
+    """The tree of the document with that label, one indented line for each item."""
+    lines = []
+
+    def walk(item, depth):
+        lines.append("  " * depth + item.text(0))
+        for index in range(item.childCount()):
+            walk(item.child(index), depth + 1)
+
+    for widget in FreeCADGui.getMainWindow().findChildren(QtWidgets.QTreeWidget):
+        for index in range(widget.topLevelItemCount()):
+            if widget.topLevelItem(index).text(0) == label:
+                walk(widget.topLevelItem(index), 0)
+    return lines
+
+
+doc = FreeCAD.ActiveDocument
+child = doc.addObject("Part::Feature", "TreeChild")
+child.Shape = Part.makeSphere(2)
+parent = doc.addObject("Part::FeaturePython", "TreeParent")
+Parent(parent)
+doc.recompute()
+ViewProviderParent(parent.ViewObject)
+doc.recompute()
+loop = QtCore.QEventLoop()
+QtCore.QTimer.singleShot(500, loop.quit)                 # the tree is updated lazily: let the event loop run
+loop.exec()
+lines = tree_of(doc.Label)
+assert lines.index("    TreeChild") == lines.index("  TreeParent") + 1, lines          # the child stands under its parent
+```
+
+```python
+# run: live
+import FreeCAD
+import Part
+
+doc = FreeCAD.ActiveDocument
+box = doc.addObject("Part::Feature", "ColourBox")
+box.Shape = Part.makeBox(10, 10, 10)
+doc.recompute()
+vo = box.ViewObject
+assert "ShapeAppearance" in vo.PropertiesList and "Transparency" in vo.PropertiesList
+assert vo.getTypeIdOfProperty("ShapeAppearance") == "App::PropertyMaterialList"
+assert vo.getTypeIdOfProperty("Transparency") == "App::PropertyPercent"
+assert "ShapeColor" not in vo.PropertiesList and hasattr(vo, "ShapeColor")          # not listed, yet it reads and writes
+vo.ShapeColor = (1.0, 0.0, 0.0)
+assert vo.ShapeColor == (1.0, 0.0, 0.0, 1.0)
+assert [tuple(m.DiffuseColor) for m in vo.ShapeAppearance] == [(1.0, 0.0, 0.0, 1.0)]    # ShapeColor changed ShapeAppearance
+material = vo.ShapeAppearance[0]
+material.DiffuseColor = (0.0, 1.0, 0.0, 1.0)
+vo.ShapeAppearance = (material,)
+assert vo.ShapeColor == (0.0, 1.0, 0.0, 1.0)                                       # and the other way round
+assert "DiffuseColor" not in vo.PropertiesList and [tuple(c) for c in vo.DiffuseColor] == [vo.ShapeColor]
+vo.DiffuseColor = [(0.0, 0.0, 1.0, 1.0)]                                           # written, it changes ShapeColor too
+assert vo.ShapeColor == (0.0, 0.0, 1.0, 1.0)
+vo.Transparency = 40
+assert vo.Transparency == 40 and round(vo.ShapeAppearance[0].Transparency, 3) == 0.4
+vo.Transparency = 0
+assert vo.Transparency == 0
+vo.Transparency = 100
+assert vo.Transparency == 100
+vo.Transparency = 150                                                              # outside 0 to 100: clamped
+assert vo.Transparency == 100
+vo.Transparency = -5
+assert vo.Transparency == 0
 ```
 
 ## A workbench (needs the workbench loader)
@@ -530,6 +678,41 @@ try:
     assert os.path.getsize(path) > 0
 finally:
     shutil.rmtree(folder)
+```
+
+The camera is text in the Open Inventor format; `getCamera` reads it and `setCamera` takes it back.
+
+```python
+# run: live
+import re
+
+import FreeCADGui
+
+view = FreeCADGui.ActiveDocument.ActiveView
+original = view.getCamera()
+original_type = view.getCameraType()
+try:
+    assert original.startswith("#Inventor V2.1 ascii") and re.search(r"(Orthographic|Perspective)Camera", original)
+    moved = re.sub(r"position .*", "position 30 -40 25", original)
+    view.setCamera(moved)
+    assert re.search(r"position 30 -40 25", view.getCamera())                      # the position line moved the camera
+    perspective = """#Inventor V2.1 ascii
+PerspectiveCamera {
+  viewportMapping ADJUST_CAMERA
+  position 30 -40 25
+  orientation 0.8 0.3 0.5  1.0
+  nearDistance 0.1
+  farDistance 500
+  aspectRatio 1
+  focalDistance 50
+  heightAngle 0.78539816
+}
+"""
+    view.setCamera(perspective)
+    assert view.getCameraType() == "Perspective"                                   # the text names the camera type
+finally:
+    view.setCamera(original)                                                       # put the owner's camera back
+assert view.getCameraType() == original_type and view.getCamera().split() == original.split()
 ```
 
 The image that the MCP `execute_code` tool returns is fitted to the whole model in the view it names, so a zoom or a camera

@@ -4,7 +4,8 @@ Every example below is self-contained and was run headless with `freecadcmd` on 
 values it gave there. The solver and the mesher that ran were the CalculiX (`ccx`) and Gmsh programs inside the
 AppImage, found on `PATH`. FreeCAD writes its own temporary files for the mesh and the solver; the examples give the
 solver a working folder and remove it afterwards. Gmsh is not exactly repeatable, so a figure that depends on a mesh is
-asserted as a range. The two examples share a helper, written out in each so that each stands alone.
+asserted as a range. The two examples share a helper, written out in each so that each stands alone. The last block starts
+`# run: live`: it needs the interface and was run in a GUI session through the FreeCAD MCP server, on a disposable open document.
 
 ## A complete static analysis, the units of a force, and what goes wrong
 
@@ -293,4 +294,31 @@ displacement = vtk_to_numpy(point_data.GetArray("Displacement"))
 tip = float(np.linalg.norm(displacement, axis=1).max())
 assert abs(tip - ccx_tools_tip) < 0.01 * ccx_tools_tip             # the two solvers agree on the same mesh
 shutil.rmtree(folder)
+```
+
+## The solvers the GUI makes (needs a GUI session)
+
+```python
+# run: live
+import FreeCAD
+import FreeCADGui
+import FemGui
+
+workbench = FreeCADGui.activeWorkbench().name()
+try:
+    assert not FreeCADGui.Selection.getSelection()                                     # nothing selected
+    FreeCADGui.activateWorkbench("FemWorkbench")
+    FreeCADGui.runCommand("FEM_Analysis")
+    analysis = FemGui.getActiveAnalysis()
+    assert analysis.TypeId == "Fem::FemAnalysis" and list(analysis.Group) == []         # no solver by default
+    names = []
+    for command in ("FEM_SolverCalculiX", "FEM_SolverCalculiXCcxTools", "FEM_SolverElmer", "FEM_SolverMystran", "FEM_SolverZ88"):
+        before = {o.Name for o in analysis.Group}
+        FreeCADGui.runCommand(command)
+        added = [o for o in analysis.Group if o.Name not in before]
+        assert len(added) == 1 and added[0].TypeId == "Fem::FemSolverObjectPython", command
+        names.append(added[0].Name)
+    assert names == ["SolverCalculiX", "SolverCcxTools", "SolverElmer", "SolverMystran", "SolverZ88"]
+finally:
+    FreeCADGui.activateWorkbench(workbench)                                              # put the owner's workbench back
 ```
