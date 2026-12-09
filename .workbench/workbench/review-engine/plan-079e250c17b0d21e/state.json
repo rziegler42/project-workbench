@@ -1,0 +1,112 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-09T16:16:11Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The release writes tracked approval files; the scope, affected areas, order of steps and evidence now name them and the removal of the two older folders."
+    },
+    {
+      "at": "2026-12-09T16:17:36Z",
+      "choice": "rejected",
+      "earlier": [],
+      "finding": "R2-F1",
+      "reason": "The kept-earlier-record text belongs to the approve command, not to release records; the release command itself tells the owner to remove stale records by hand, and each earlier increment removed the previous two folders on the owner word. The plan now says the removal is the owner choice and the commit holds the new records only if declined."
+    }
+  ],
+  "format": 1,
+  "generation": 6,
+  "kind": "plan",
+  "path": "docs/plans/2026-12-09-freecad-runner-writes-no-bytecode.md",
+  "rounds": [
+    {
+      "at": "2026-12-09T16:15:59Z",
+      "bridge": "ask-codex",
+      "document_sha256": "eb1f6e7247bf4fcb7e9680af578d99f56e0246c58991819ba5167b447268edcf",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        }
+      ],
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "39dd7dfd358f48d84ec6f8abda8df1393fb0d75853eae5c24f2b68ac9a36265b",
+      "usage": {
+        "input_tokens": 203163,
+        "output_tokens": 3135,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-09T16:17:21Z",
+      "bridge": "ask-codex",
+      "document_sha256": "64f982bf9397d45b6579da0d3b5d394875621dd4118f9f31229ac5cacbe1dbd5",
+      "file": "round-2.json",
+      "findings": [
+        {
+          "id": "R2-F1",
+          "severity": "major"
+        }
+      ],
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "8db51e03ce8038a0416d6580ee853b457db4cd88bdaf4f709b1a352e3d334985",
+      "usage": {
+        "input_tokens": 148293,
+        "output_tokens": 1830,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-09T16:17:55Z",
+      "bridge": "ask-codex",
+      "document_sha256": "7bfdfef721e39276d185479d9421bb9681af9584cf57420725ffcc94769f1169",
+      "file": "round-3.json",
+      "findings": [],
+      "mismatch": false,
+      "model": "gpt-6.1-sol",
+      "n": 3,
+      "profile": "second-opinion",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "low",
+        "model": "gpt-6.1-sol",
+        "options": {}
+      },
+      "sha256": "d5a4dd5e94341cdb2d1f0c7f0a963467b254ea7e55f5e91917d1a924a793c303",
+      "usage": {
+        "input_tokens": 113626,
+        "output_tokens": 277,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "5be7ed6e35d9072091e7ee7e40e5fcc501b5e0f3b00b2ceb600bfc9bf9bef918",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

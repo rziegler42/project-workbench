@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "Scope; Increment A — Affected areas, step 6, and Evidence",
+      "problem": "The plan removes the two prior shipped-approval folders. That contradicts the release-record contract: earlier records are retained and reported, and `release-approvals` does not delete them. The planned manual deletion would also make the stated release behavior inaccurate.",
+      "severity": "major",
+      "suggestion": "Keep both existing approval folders. Limit the release changes and commit evidence to the two newly generated records, unless an approved change to the approval-record contract separately authorizes retention changes."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The bytecode-prevention change is aligned with the module contract, but the planned deletion of prior approval records conflicts with the release-record contract.",
+  "verdict": "changes_needed"
+}
