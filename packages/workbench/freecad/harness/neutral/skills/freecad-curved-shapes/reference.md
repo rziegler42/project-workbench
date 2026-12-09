@@ -107,3 +107,73 @@ assert len(moved.Shape.Wires) == 3 and moved.State == ["Up-to-date"] and moved.I
 twisted = CurvedShapes.makeCurvedArray(Items=4, Twist=90.0, **hulls)
 assert twisted.State == ["Up-to-date"] and len(twisted.Shape.Wires) == 4
 ```
+
+## Twist and Twists
+
+```python
+# run: headless
+import math
+
+import FreeCAD
+import Part
+import CurvedShapes
+
+V = FreeCAD.Vector
+doc = FreeCAD.newDocument("CS")
+
+
+def feat(name, shape):
+    o = doc.addObject("Part::Feature", name)
+    o.Shape = shape
+    return o
+
+
+# a rectangular rib, so that a turn about the axis moves its corners (a round rib would look the same)
+rib = feat("Rib", Part.makePolygon([V(0, -10, -5), V(0, 10, -5), V(0, 10, 5), V(0, -10, 5), V(0, -10, -5)]))
+top = feat("HullTop", Part.makeLine((0, 0, 10), (100, 0, 30)))
+bottom = feat("HullBottom", Part.makeLine((0, 0, -10), (100, 0, -30)))
+doc.recompute()
+hulls = dict(Base=rib, Hullcurves=[top, bottom], Axis=V(1, 0, 0))
+
+
+def corners(obj):
+    return [[(v.Y, v.Z) for v in w.Vertexes] for w in obj.Shape.Wires]
+
+
+def rotated(points, degrees):
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return [(y * c - z * s, y * s + z * c) for y, z in points]
+
+
+def turned(obj, angles):
+    """True when rib i has the corners of the untwisted rib i turned by angles[i] about the axis."""
+    got_all, want_all = corners(obj), corners(plain_for(obj))
+    return len(got_all) == len(want_all) == len(angles) and all(
+        all(abs(p[0] - q[0]) < 1e-6 and abs(p[1] - q[1]) < 1e-6 for p, q in zip(got, rotated(want, angle)))
+        for got, want, angle in zip(got_all, want_all, angles))
+
+
+def plain_for(obj):
+    return CurvedShapes.makeCurvedArray(Items=int(obj.Items), **hulls) if int(obj.Items) != int(plain.Items) else plain
+
+
+plain = CurvedShapes.makeCurvedArray(Items=4, **hulls)
+assert plain.getTypeIdOfProperty("Twist") == "App::PropertyFloat" and plain.getTypeIdOfProperty("Twists") == "App::PropertyFloatList"
+assert plain.Twist == 0.0 and list(plain.Twists) == []
+
+# Twist is a total: the first rib stays and the last turns by Twist, the others in equal steps
+assert turned(CurvedShapes.makeCurvedArray(Items=4, Twist=90.0, **hulls), [0, 30, 60, 90])
+assert turned(CurvedShapes.makeCurvedArray(Items=3, Twist=90.0, **hulls), [0, 45, 90])       # Twist / (Items - 1) a rib
+
+# Twists is one angle per rib, as the keyword or as the property
+listed = CurvedShapes.makeCurvedArray(Items=4, Twists=[0.0, 45.0, 10.0, 0.0], **hulls)
+assert list(listed.Twists) == [0.0, 45.0, 10.0, 0.0] and turned(listed, [0, 45, 10, 0])
+by_property = CurvedShapes.makeCurvedArray(Items=4, **hulls)
+by_property.Twists = [0.0, 30.0, 60.0, 90.0]
+doc.recompute()
+assert by_property.State == ["Up-to-date"] and by_property.Items == 4 and turned(by_property, [0, 30, 60, 90])
+
+# a short list leaves the later ribs unturned; given both, Twists is used and Twist is ignored
+assert turned(CurvedShapes.makeCurvedArray(Items=4, Twists=[0.0, 45.0], **hulls), [0, 45, 0, 0])
+assert turned(CurvedShapes.makeCurvedArray(Items=4, Twist=90.0, Twists=[0.0, 10.0, 20.0, 30.0], **hulls), [0, 10, 20, 30])
+```

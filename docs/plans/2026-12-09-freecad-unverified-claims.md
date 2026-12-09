@@ -190,4 +190,51 @@ None.
 
 ## Result
 
-Empty until work starts.
+### Increment A
+
+Approved by the owner (region `b991fac3…`, at `ask`; plan committed as `7221ffe0`, reviewed by the `reviewer` agent and Codex
+round 1, no findings left). Probes ran on FreeCAD 26.3.0 (build 20261203), Python 3.13.18, in scratch, never against `packages/`.
+
+- Claim 1, `QUiLoader`: with the import fine, loading a `.ui` under `freecadcmd` (no `QApplication`) ends the process with a
+  segmentation fault, exit status 139. It cannot run headless, so claim 1 moves to Increment B and is tried in the live session.
+- Claim 5, `Twist` and `Twists`: on a rectangular rib, `Twist` is an `App::PropertyFloat`; with `Twist=90.0` and four ribs the
+  first rib is unchanged and rib i has the corners of the untwisted rib i turned by 30 i degrees about the axis (right-handed).
+  `Twists` is an `App::PropertyFloatList`, one angle per rib, as the keyword or the property (`Items` is not changed, state
+  up to date); a list shorter than `Items` leaves the later ribs unturned; given both, the ribs follow `Twists` and `Twist` is
+  ignored. The old text said only that they rotate the ribs.
+- Claim 6, the defaults of `Draft.makeArray`: `inspect.signature` shows `arg4=None, arg5=None, arg6=None, name='Array',
+  use_link=False` (the wrapper exposes them, `__wrapped__` is set), exactly as the skill said; the claim holds and is now asserted.
+- Claim 8, a workbench folder at start-up: `freecadcmd` has no option for the user data folder (`--set-config UserAppData=...`
+  was ignored, `getUserAppDataDir()` stayed the owner's), but the environment variable `FREECAD_USER_DATA` replaces it: with a
+  temporary folder holding `Mod/WbProbe/Init.py` and `InitGui.py`, `Init.py` ran, `getUserAppDataDir()` returned the temporary
+  folder, `InitGui.py` did not run without a GUI, FreeCAD wrote only a `CrashReports` folder there, and with an empty folder it
+  did not create `Mod` (as `freecad-macros` says). `InitGui.py` at GUI start-up cannot be run headless and is marked "was not
+  checked"; whether a GUI started with such a folder loads it is left unchecked (it needs a second GUI process).
+- Test first: three tests in a new class `Claims` of `test_freecad_module.py` (one per claim 5, 6 and 8). Against the unchanged
+  skills: 68 tests, 3 failures, the three new ones.
+- Changes: `freecad-curved-shapes` (SKILL text on `Twist` and `Twists`, a new asserting block "Twist and Twists" in the reference);
+  `freecad-draft` (one assert of the defaults in "The old array function", and a pointer in the SKILL sentence);
+  `freecad-gui-and-workbenches` (the workbench paragraph says what was run and what was not, and a new asserting block in the
+  reference that starts a nested `freecadcmd` with `FREECAD_USER_DATA`). `freecad-python` is unchanged (its `makeArray` row held).
+- Verification in scratch: module tests 68 OK; the runner on the three skills in a scratch copy: pass 35, fail 0, live 6,
+  fragment 1, unmarked 0.
+- Review of A: the `reviewer` agent (read-only, it ran nothing), recommendation "no blocking findings", seven items. Applied:
+  the `Twist / (Items - 1)` formula is asserted at a second value (`Items=3` gives 0, 45, 90); `turned` checks the number of
+  ribs against the list of angles; "it does not make `Mod`" is now said for an empty folder and asserted by a second nested run;
+  the skill states what was seen for claim 1 (a segmentation fault under `freecadcmd`, exit 139) and that loading in a GUI was
+  not checked, with a test. After the fixes: module tests 68 OK; runner on the three skills pass 35, fail 0, live 6, fragment 1.
+- Correction to the plan's Risks text: the nested `freecadcmd` of claim 8 writes the marker files and a `CrashReports` folder
+  into its temporary data folder, which is removed, but `FREECAD_USER_DATA` does not move FreeCAD's configuration folder
+  (`getUserConfigDir()` stayed `~/.config/FreeCAD/v26-3/`), so FreeCAD may still write its configuration there, as it does for
+  every block the runner starts (the runner's docstring says so). The plan's text said the check "reads and writes only that
+  folder"; that is true of the data folder only.
+- For Increment B: claim 1 is stated in the skill as seen under `freecadcmd` and "was not checked" in a GUI session. B must try
+  it in the live session (a probe, a test, and a `# run: live` block if it loads, or a corrected sentence if it does not), as its
+  Outcome says; B's steps 1 to 3 list only claims 2, 3, 4 and 7, so claim 1 is added to them when B starts, as the Outcome
+  allows. Recorded but not changed: the three tests of `Claims` read text and substrings and cannot tell a block is `# run:
+  fragment` or that a skill sentence is wrong; the plan's step 2 asks for that.
+- The owner released the package tree. In place: the module tests 68 OK; the runner on the three skills (safe in place since
+  the copy change) pass 35, fail 0, live 6, fragment 1, unmarked 0, with `git status --short -- packages` the same before and
+  after and no `__pycache__`; `wb check` and `wb run code-work check` found no problems; `git diff --check` clean.
+- The owner approved removing the previous release's two folders (`24c1d7dd…`, `af92601c…`) and the commit, which carries the
+  trailer `Plan: 2026-12-09-freecad-unverified-claims#A`.

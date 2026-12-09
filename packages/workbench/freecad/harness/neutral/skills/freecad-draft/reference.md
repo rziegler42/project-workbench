@@ -443,6 +443,7 @@ assert inspect.signature(Draft.make_path_array).parameters["count"].default == 4
 
 ```python
 # run: headless
+import inspect
 import warnings
 
 import FreeCAD as App
@@ -452,6 +453,8 @@ V = App.Vector
 doc = App.newDocument("d")
 rect = Draft.make_rectangle(10, 5)
 doc.recompute()
+defaults = {n: p.default for n, p in inspect.signature(Draft.makeArray).parameters.items() if p.default is not inspect.Parameter.empty}
+assert defaults == {"arg4": None, "arg5": None, "arg6": None, "name": "Array", "use_link": False}
 with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always")
     old = Draft.makeArray(rect, V(15, 0, 0), V(0, 15, 0), 3, 2)

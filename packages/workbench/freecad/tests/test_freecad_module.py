@@ -602,5 +602,36 @@ class RunnerCopy(unittest.TestCase):
         self.assertIn("temporary copy", self.out)
 
 
+class Claims(unittest.TestCase):
+    """What increment A of plan `2026-12-09-freecad-unverified-claims` found by running FreeCAD 26.3 on claims left unchecked."""
+
+    def reference(self, name):
+        return read(NEUTRAL, "skills", name, "reference.md")
+
+    def test_twist_is_one_total_angle_and_twists_a_list_with_one_angle_per_rib(self):
+        text = skill_text("freecad-curved-shapes")
+        for phrase in ("`Twist` is one angle", "`Twists` is a list of one angle per rib", "`Twists` is used and `Twist` is ignored"):
+            self.assertIn(phrase, text, phrase)
+        reference = self.reference("freecad-curved-shapes")
+        self.assertIn("Twists=[", reference)
+        self.assertIn("def rotated(", reference)
+
+    def test_the_defaults_of_make_array_are_asserted_in_the_reference(self):
+        reference = self.reference("freecad-draft")
+        for text in ('inspect.signature(Draft.makeArray)', '"arg4": None', '"name": "Array"', '"use_link": False'):
+            self.assertIn(text, reference, text)
+
+    def test_a_workbench_folder_is_loaded_through_the_user_data_variable_and_the_gui_half_is_marked(self):
+        skill = skill_text("freecad-gui-and-workbenches")
+        self.assertIn("FREECAD_USER_DATA", skill)
+        self.assertRegex(skill, r"`InitGui\.py`[^.\n]*was not checked")
+        reference = self.reference("freecad-gui-and-workbenches")
+        self.assertIn("FREECAD_USER_DATA", reference)
+        self.assertIn("subprocess.run", reference)
+        self.assertNotIn("which was not run", skill)
+        self.assertIn("segmentation fault", skill)
+        self.assertIn('not os.path.exists(os.path.join(empty, "Mod"))', reference)
+
+
 if __name__ == "__main__":
     unittest.main()

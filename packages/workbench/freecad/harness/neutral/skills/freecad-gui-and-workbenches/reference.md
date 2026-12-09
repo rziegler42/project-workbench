@@ -470,6 +470,37 @@ FreeCAD.addExportType("My Format (*.myf)", "MyExporter")
 assert (FreeCAD.getImportType("myf"), FreeCAD.getExportType("myf")) == (["MyImporter"], ["MyExporter"])
 ```
 
+### The folder is loaded at start-up (headless: `Init.py` only)
+
+```python
+# run: headless
+import os
+import shutil
+import subprocess
+import tempfile
+
+exe = shutil.which("freecadcmd")
+assert exe
+with tempfile.TemporaryDirectory() as data:                      # a user data folder of its own, never the owner's
+    mod = os.path.join(data, "Mod", "WbProbe")
+    os.makedirs(mod)
+    with open(os.path.join(mod, "Init.py"), "w") as handle:
+        handle.write("import FreeCAD\nopen(%r, 'w').write(FreeCAD.getUserAppDataDir())\n" % os.path.join(data, "init_ran.txt"))
+    with open(os.path.join(mod, "InitGui.py"), "w") as handle:
+        handle.write("open(%r, 'w').write('gui')\n" % os.path.join(data, "initgui_ran.txt"))
+    env = dict(os.environ, FREECAD_USER_DATA=data)
+    done = subprocess.run([exe, "-c", "pass"], env=env, capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0
+    with open(os.path.join(data, "init_ran.txt")) as handle:
+        assert os.path.realpath(handle.read()) == os.path.realpath(data)      # the variable replaced the user data folder
+    assert not os.path.exists(os.path.join(data, "initgui_ran.txt"))           # InitGui.py is left alone without a GUI
+
+with tempfile.TemporaryDirectory() as empty:                      # and FreeCAD does not make Mod in an empty folder
+    done = subprocess.run([exe, "-c", "pass"], env=dict(os.environ, FREECAD_USER_DATA=empty), capture_output=True, text=True,
+                          timeout=120)
+    assert done.returncode == 0 and not os.path.exists(os.path.join(empty, "Mod"))
+```
+
 ## The 3D view (needs a GUI session)
 
 ```python
