@@ -2,7 +2,7 @@
 (criteria 1 to 3 of plan `2026-10-28-freecad-module`). The package tree hash changes with this module, so the shipped
 approvals are stale until the last increment of that plan. The tests prove structure and scope; the skills' technical
 advice is checked by running FreeCAD where a plan says so, and recorded in that plan, not tested here: on 1.1.4 for the
-first two plans, and on 26.3 with `run_examples.py` for the skills in `CHECKED` (plan `2026-12-08-freecad-26-refresh`)."""
+first two plans, and on 26.3 with `run_examples.py` for every skill (plan `2026-12-08-freecad-26-refresh`)."""
 
 import ast
 import hashlib
@@ -31,12 +31,6 @@ SCRIPT = os.path.join(NEUTRAL, "skills", "freecad-reverse-engineering", "scripts
 # The sha-256 of the owner's script as read on 2026-10-28 (plan 2026-10-28-freecad-module, Assumptions).
 SCRIPT_SHA256 = "4f7930f406d4ef099bedc5c577fb7cbbb539f2fdc28edb5929f3e9206f362667"
 SCRIPT_IMPORTS = {"json", "os", "math", "sys", "FreeCAD", "Mesh", "numpy", "Part"}
-# Skills whose examples are marked and checked on FreeCAD 26.3 (plan 2026-12-08-freecad-26-refresh). It grows one increment
-# at a time and is replaced by SKILLS in the plan's last increment.
-CHECKED = ("freecad-python", "freecad-macros", "freecad-mcp", "freecad-part", "freecad-sketcher", "freecad-partdesign",
-           "freecad-parameters", "freecad-measure-and-inspection", "freecad-mesh", "freecad-reverse-engineering",
-           "freecad-image-to-model", "freecad-import-export", "freecad-assembly", "freecad-fem", "freecad-draft",
-           "freecad-surface", "freecad-techdraw", "freecad-curves", "freecad-curved-shapes", "freecad-gui-and-workbenches")
 
 
 def read(*parts):
@@ -66,6 +60,11 @@ class Declaration(unittest.TestCase):
         result = verify.verify_package(PACKAGE, first_party=True, select=("freecad",), harness_required=False)
         self.assertTrue(result.accepted, [str(p) for p in result.problems])
         self.assertIn("freecad", [m.name for m in result.modules])
+
+    def test_the_description_names_freecad_26_3_and_no_older_version(self):
+        text = declaration()["description"]
+        self.assertIn("FreeCAD 26.3", text)
+        self.assertNotIn("1.1", text)
 
     def test_it_provides_nothing_and_ships_no_program(self):
         document = declaration()
@@ -148,8 +147,7 @@ class Skills(unittest.TestCase):
         for name in SKILLS:
             body = skill_text(name).split("\n---\n", 1)[1]
             opening = body.strip().split("\n\n")[1]  # the paragraph after the heading
-            version = "FreeCAD 26.3" if name in CHECKED else "FreeCAD 1.1"
-            for phrase in (version, "stop and tell the owner"):
+            for phrase in ("FreeCAD 26.3", "stop and tell the owner"):
                 self.assertIn(phrase, opening, "%s: %s" % (name, phrase))
 
     def test_each_points_to_its_reference_file(self):
@@ -214,8 +212,8 @@ class Examples(unittest.TestCase):
             text = "```python\n# run: fragment\nx\n```\n" + fence + "x = 1\n```\n"
             self.assertEqual(["2 python fences but 1 blocks read"], run_examples.problems(text), fence)
 
-    def test_every_block_of_a_checked_skill_is_marked_and_a_headless_one_asserts(self):
-        for name in CHECKED:
+    def test_every_block_of_a_skill_is_marked_and_a_headless_one_asserts(self):
+        for name in SKILLS:
             for leaf in ("SKILL.md", "reference.md"):
                 self.assertEqual([], run_examples.problems(read(NEUTRAL, "skills", name, leaf)), "%s/%s" % (name, leaf))
 

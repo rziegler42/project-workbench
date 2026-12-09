@@ -2,5 +2,5 @@
   "name": "freecad",
   "version": "0.1.0",
   "type": "module",
-  "description": "Advice for scripting FreeCAD 1.1 from Python: a core skill now, with skills for single workbenches and tasks added to it."
+  "description": "Advice for scripting FreeCAD 26.3 from Python: a core skill and skills for single workbenches, addons and tasks, with examples run on 26.3."
 }

@@ -1,10 +1,10 @@
 {
   "approver": "workbench-release",
-  "declaration_hash": "3d21c4e5f53370afa1a9fe9785683bcbf37a5a3d261dc8bffe8fc36538768625",
+  "declaration_hash": "aab082d93bc550753a71da234962ec7f8e1bcc6d866de92a386de8766dcf8724",
   "format": 1,
   "kind": "module",
   "subject": "workbench/freecad",
   "time": "1970-01-01T00:00:00Z",
-  "tree_hash": "b7f976baa30c9eabf5c42505a54466fd655627a1b74a6c54351eed9c333a8289",
+  "tree_hash": "37bf8401768ac4ec29906150ffb940f5acf368a06a1462e34463bc0b6bbee742",
   "workbench_version": "0.1.0"
 }

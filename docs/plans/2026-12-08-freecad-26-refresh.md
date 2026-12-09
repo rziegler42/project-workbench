@@ -1010,3 +1010,49 @@ blocking findings", five non-blocking items:
   the ones those trials left out. It is one run of a model's choice, so it shows the change did something on this request,
   not that it will every time; the first part of the increment (table and descriptions) was not shown to help on its own
   in trial 2, and the chain sentences were added after it, so the two are not separated.
+- Committed as `a9d77db6`, with the owner's removal of H's two superseded record folders and of the two never-committed
+  records of this increment's first release.
+
+### Increment J
+
+- Test first: with `CHECKED` removed (every test that used it now uses `SKILLS`) and the scope test requiring "FreeCAD
+  26.3" of all twenty openings, the declaration gets a test that its description names FreeCAD 26.3 and not 1.1. See it
+  fail against the current `module.json`, then change the description. Run against the unchanged declaration, 59 tests,
+  1 failure: the new declaration test only (the scope test already held, as the twenty openings name 26.3).
+- Changes: `tests/test_freecad_module.py` without `CHECKED` (the docstring, the scope test, the marked-blocks test now
+  over all twenty skills, and the new declaration test); `module.json`: the description is now "Advice for scripting
+  FreeCAD 26.3 from Python: a core skill and skills for single workbenches, addons and tasks, with examples run on 26.3."
+- The runner over all twenty skills, run from the repository's own skills folder (provenance: FreeCAD 26.3.0 build 20261203
+  (Git shallow), Python 3.13.18, OpenCASCADE 8.0.2, repository at commit `a9d77db6`, run 2026-12-09): pass 150, fail 0,
+  live 17, fragment 3, unmarked 0, exit 0. This output came from the in-place run (see the mistake below); the files are
+  unchanged since. The 17 live blocks (curves 4, gui 6, macros 2, mcp 5) and 3 fragments are not run by the runner; the live
+  blocks were run through the MCP server in B, C and H and are recorded there; G ran the live FEM analysis, which is not a
+  marked block. "Examples run on 26.3" in the description therefore means the 150 headless blocks plus those live runs.
+- Module tests in the scratch repository with both changed files: 59 OK.
+- Not yet run at this point: the copy-in, the release, the module tests in place, `tests/run_all.py`, `wb check`,
+  `wb run code-work check` and `git diff --check`.
+- Review of J: the `reviewer` agent (read-only, it ran nothing), round 3 of 3 for the increment, recommendation "no blocking
+  findings". It found the test diff exactly as step 1 says, nothing weakened or dropped, and no other test or document that
+  reads the old description. Applied: the Result's live-run letters (B, C, H, not G), the passing scratch run, the list of
+  checks not yet run, and the note that the runner output came from the in-place run. Recorded, not changed: "examples run on
+  26.3" counts live runs as well as the runner (stated above); a historical docstring in `Corrections` still says 1.1.4,
+  which is accurate for those corrections; the plan's finding 7 criterion is only partly met (the failing boolean was not
+  reproduced on 26.3, the owner accepted this in E). Todos added for what the Result lists as undone: the runner's
+  in-place `__pycache__` hazard, the leftover solver folder and registered test commands, and the two unverified claims
+  (framework solver default, workbench folder loading) with the Curves version; the finding 7 reproduction and the unverified
+  advice were already listed. The roadmap still says "FreeCAD 1.1" in two places; a roadmap change is the owner's
+  decision and was not made.
+- The owner released the package tree. In place: the module tests 59 OK; `git diff --check` clean; `wb check` "found no
+  problems"; `wb run code-work check` "checked 129 plans, found no problems".
+- The full suite, `python3 -B -W error tests/run_all.py`, ran 9080 tests in 15 roots. Every root passed except the
+  repository's own `tests` (4701 tests, 4 failures, 3 skipped); the freecad module root passed. The four failures:
+  two in `test_boundary` (the scan finds module names in `workbench/agent_gate.py`, `workbench/reviewrecords.py` and
+  several of their tests), one in `test_run` (`reviewrecords.py` names a module command), and one in `test_install`
+  (a profile file has mode 0o664 under the owner's umask 0002, the test wants no group write). None of those files is in
+  this plan's changes (the tracked changes are the plan, `module.json` and the freecad test file), and the last commits
+  to those sources are not this plan's. They are reported to the owner as outside this plan and not fixed here; the suite
+  was not run on an earlier commit to prove they predate it.
+- A mistake in this increment: running the runner against the in-place skills folder made FreeCAD import the bundled
+  `mesh_report.py` and write a `scripts/__pycache__` under `packages/`, which differed the tree from its release and locked
+  the agent's tools. The owner listed the directory (it was the only `__pycache__` there) and deleted it; the tree was
+  then as released and no release was made. Later runs of the runner use a scratch copy of the skills.
