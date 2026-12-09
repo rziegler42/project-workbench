@@ -5,15 +5,15 @@ description: Use when scripting a FreeCAD FEM analysis: the analysis, solver, ma
 
 # FreeCAD FEM
 
-This skill is for finite element analysis from Python in FreeCAD 1.1, with the CalculiX solver and the Gmsh mesher. If FreeCAD, `freecadcmd`, `ccx` or `gmsh` is not available, stop and tell the owner. On the FreeCAD used here the solver and the mesher came with it, and the runs had their folder on `PATH`. The environment and the table of removed APIs are in `freecad-python`, and checking a number against another is `freecad-measure-and-inspection`. The advice was written against FreeCAD 1.1.4, and every example in `reference.md` was run there, including the solver.
+This skill is for finite element analysis from Python in FreeCAD 26.3, with the CalculiX solver and the Gmsh mesher. If FreeCAD, `freecadcmd`, `ccx` or `gmsh` is not available, stop and tell the owner. On the FreeCAD used here (the AppImage) the solver and the mesher came with it, and the runs had their folder on `PATH`. The environment and the table of removed APIs are in `freecad-python`, and checking a number against another is `freecad-measure-and-inspection`. Every example in `reference.md` was run headless on FreeCAD 26.3.0 and asserts its result, including the solver; a statement marked (read) was not run.
 
 ## Build the analysis
 
 1. `ObjectsFem.makeAnalysis(doc, name)`.
-2. A solver: `ObjectsFem.makeSolverCalculiXCcxTools(doc, name)`, then set `AnalysisType = "static"`, `GeometricalNonlinearity = "linear"`, `ThermoMechSteadyState = False` and `MatrixSolverType = "default"`. The name with a lower-case `x` (`makeSolverCalculixCcxTools`) no longer exists. `ObjectsFem.makeSolverCalculiX` is the newer framework solver; it exists and was not exercised (read).
+2. A solver: `ObjectsFem.makeSolverCalculiXCcxTools(doc, name)`, then set `AnalysisType = "static"`, `GeometricalNonlinearity = False`, `ThermoMechSteadyState = False` and `MatrixSolverType = "default"`. `GeometricalNonlinearity` is a bool on 26.3: the string `"linear"` that earlier versions took raises `TypeError: type must be bool, not str`. The name with a lower-case `x` (`makeSolverCalculixCcxTools`) no longer exists. `ObjectsFem.makeSolverCalculiX` is the framework solver, run with `run_fem_solver` (below).
 3. A material: `ObjectsFem.makeMaterialSolid`, then copy its `Material` dictionary, set `YoungsModulus` (`"210000 MPa"`), `PoissonRatio` and `Density`, and assign it back.
 4. Constraints: `makeConstraintFixed` and `makeConstraintForce`, with `References = [(object, "FaceN")]`. A force also takes a `Direction`, an edge or a face of the solid as `(object, ["Edge2"])`, and `Reversed`.
-5. A mesh: `ObjectsFem.makeMeshGmsh`. The property that names the solid is `Shape`; `Part` no longer exists and assigning it raises an `AttributeError`. Set `CharacteristicLengthMax` for the element size.
+5. A mesh: `ObjectsFem.makeMeshGmsh`. The property that names the solid is `Shape`; `Part` no longer exists and assigning it raises an `AttributeError`. Set `CharacteristicLengthMax` for the element size. The mesh gives tetrahedra by default; `SubdivisionAlgorithm = "All Hexahedra"` turns them into hexahedra (below).
 6. Add each of these to the analysis with `analysis.addObject(...)`.
 
 ## A force is not a bare number
@@ -24,9 +24,21 @@ This skill is for finite element analysis from Python in FreeCAD 1.1, with the C
 
 The mesh must be made explicitly: `err = GmshTools(mesh).create_mesh()` from `femmesh.gmshtools`, which returns `None` on success. Then `ccxtools.FemToolsCcx(analysis, solver)` from `femtools`, and in order `update_objects()`, `setup_working_dir(folder)`, `setup_ccx()`, `check_prerequisites()` (an empty string when ready), `purge_results()`, `write_inp_file()`, `ccx_run()` (0 on success) and `load_results()`. Give the solver a working folder you made and remove afterwards; FreeCAD also writes its own temporary files for the mesher. With no mesh, `check_prerequisites()` returned "FEM mesh has neither volume nor shell or edge elements" and nothing ran; the source reports that the solver fails with a missing node set instead, which was not seen.
 
+## Hexahedra
+
+`RecombineAll = True` and `Recombine3DAll = True` alone left a box meshed with tetrahedra (3590 of them, no hexahedra), as did `Algorithm3D = "HXT"`. `SubdivisionAlgorithm = "All Hexahedra"` gave a mesh of hexahedra only, from the same `CharacteristicLengthMax`: 2008 at 5 mm, against 502 tetrahedra. Count the kinds with `mesh.FemMesh.TetraCount` and `HexaCount`. On the cantilever below, hexahedra at 5 mm gave 0.97 of the beam-theory tip where tetrahedra gave 0.60, so they are worth the cost for a bending part.
+
+## The framework solver
+
+`ObjectsFem.makeSolverCalculiX(doc, name)` makes the framework solver, which has `WorkingDirectory` and not `WorkingDir`. Run it with `from femsolver.run import run_fem_solver` and `run_fem_solver(solver, folder, blocking=True)`; it sets `WorkingDirectory` to the folder, writes the input and result files there and returns `None`. Its result is not a `Fem::FemResultObject` but a `Fem::FemPostPipeline` named after the solver (`FrameworkSolverResult`), and `pipeline.getDataSet()` gives a VTK grid whose point data holds `Displacement`, `Stress`, `Strain` and `von Mises Stress`. On the same hexahedral mesh the framework solver gave a tip within 1% of the ccx tools solver's. Which solver the GUI makes by default for a new analysis has no scripting entry point that was found, and was not checked.
+
+## Through the FreeCAD MCP server
+
+`run_fem_analysis` solves an analysis that already has a material, constraints and a generated mesh. If the analysis has no solver it makes a ccx tools one (a `Fem::SolverCcxTools`, named `CalculiX`), not the framework solver, and the result is a `Fem::FemResultObjectPython` named `CCX_Results`. On the cantilever it reported a tip of 1.578 mm, a maximum von Mises stress of 456 MPa and 1061 nodes for 3526 elements. Its reply lists the loads it applied in newtons, so read that and check it is the 1000 N you meant.
+
 ## Read the result
 
-The result is a `Fem::FemResultObject` in the document. Its properties include `DisplacementLengths` and `DisplacementVectors`, the node stresses and strains (`NodeStressXX` and so on), `NodeNumbers` and `MaxShear`. `max(result.DisplacementLengths)` is the largest displacement, in millimetres.
+The result of the ccx tools solver is a `Fem::FemResultObject` (a Python-object class of it, `Fem::FemResultObjectPython`, when made by `run_fem_analysis`) in the document. Its properties include `DisplacementLengths` and `DisplacementVectors`, the node stresses and strains (`NodeStressXX` and so on), `NodeNumbers` and `MaxShear`. `max(result.DisplacementLengths)` is the largest displacement, in millimetres.
 
 ## Check the answer against a hand calculation
 
@@ -34,9 +46,10 @@ A solver that ran has not shown that the answer is right. For a cantilever of 10
 
 | Element size | Elements | Tip deflection | Share of 1.905 |
 |---|---|---|---|
-| 5.0 mm | about 500 | about 1.15 mm | about 0.60 |
-| 2.5 mm | about 3600 | about 1.59 mm | about 0.84 |
-| 1.5 mm | about 15300 | about 1.78 mm | about 0.94 |
+| 5.0 mm, tetrahedra | about 500 | about 1.15 mm | about 0.60 |
+| 2.5 mm, tetrahedra | about 3600 | about 1.59 mm | about 0.84 |
+| 1.5 mm, tetrahedra | about 15300 | about 1.78 mm | about 0.94 |
+| 5.0 mm, hexahedra | about 2000 | about 1.85 mm | about 0.97 |
 
 First-order elements are too stiff on a coarse mesh, so the answer approaches the true value from below as the mesh is refined. Refine until the result stops changing, say so, and report the element size and the figure at each level. Gmsh is not exactly repeatable: counts and tips varied by about 1% between runs.
 
@@ -49,3 +62,5 @@ First-order elements are too stiff on a coarse mesh, so the answer approaches th
 | `mesh.Part = obj` | `mesh.Shape = obj` |
 | Trusting one coarse mesh | Refine until the answer settles, and compare with a hand calculation |
 | `ObjectsFem.makeSolverCalculixCcxTools` | `makeSolverCalculiXCcxTools` |
+| `solver.GeometricalNonlinearity = "linear"` | `= False` |
+| Looking for a `Fem::FemResultObject` after `run_fem_solver` | Read the `FemPostPipeline` named after the solver |

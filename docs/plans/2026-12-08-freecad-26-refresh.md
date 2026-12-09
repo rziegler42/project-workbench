@@ -755,3 +755,79 @@ all applied:
 - F6: the image-to-model skill says the libraries were present "in the 26.3 AppImage".
 - After the fixes: runner 25 pass, 0 fail; module tests in the scratch repository 46 OK.
 - The owner released the package tree; in place, the module tests ran 46 OK and `git diff --check` was clean.
+- Committed as `db1a2601`, with the owner's removal of E's two superseded record folders.
+
+### Increment G
+
+Test first, before any probe: both skills added to `CHECKED`; two tests in `Corrections26` (the FEM skill names
+`GeometricalNonlinearity = False`, `SubdivisionAlgorithm = "All Hexahedra"`, `run_fem_solver` and `Fem::FemPostPipeline`, and
+its reference calls the last two; the assembly skill names `JointObject.RigidGroupJoint` and `Placement1`, and its reference
+creates one and reads `ObjectsToRigidGroup`). Against the current module skills 4 of 48 failed (the two tests, the scope
+test, the marker test).
+
+Runs on FreeCAD 26.3.0 (AppImage, OpenCASCADE 8.0.2) under `freecadcmd -c`, in scratch:
+- Old examples: the FEM blocks, chained with their helper after replacing `GeometricalNonlinearity = "linear"` by `False`
+  (the baseline's only API break; the property is `App::PropertyBool` on both solver makers), gave the values of the old
+  text: tip 1.591 mm (0.835 of the 1.905 of beam theory), 0.604, 0.834 and 0.935 at 5.0, 2.5 and 1.5 mm, a force of 1000.0
+  and 1000000.0 mm*kg/s^2 for a bare number and for 1000 N, the "neither volume nor shell or edge elements" message, and
+  `Part` an `AttributeError`. `ccx` and `gmsh` are in the AppImage and on `PATH`. The assembly blocks, chained, gave the
+  structure and joint types, the Fixed joint (z 10 to 20), the wrong form accepted (z 0 to 10, both placements the identity),
+  the flip and second flip, the Revolute joint unmoved (45.0 deg, change 0.0); two values differed (below).
+- Differences in the assembly skill on 26.3: with the correct form `Placement1` is (0, 0, 10) and `Placement2` the identity
+  (the old text had `Placement2` at (0, 0, 10)); a joint `Offset2` of +5 in X moved the block to `XMin` -5.0, and the
+  expression-driven shifts of 8 and 12 gave -8.0 and -12.0 (the old text said 5.0, 8.0 and 12.0).
+- Rigid Group: the GUI command for it calls `JointObject.RigidGroupJoint(joint, objects)` on an `App::FeaturePython` made in
+  the joint group; made so, headless, with a block (joined to the base) and a third link: after a 5 mm offset of the block's
+  joint the third link's placement went from (100, 50, 40) to (95, 50, 40); with no group it stayed. `JointTypes` has no
+  Rigid Group (13 entries, unchanged). Creating the group logs an `AttributeError` ("Property container has no property
+  'RigidPlacements'") from `onChanged`; it does not stop it and `RigidPlacements` and `ObjectsToRigidGroup` exist afterwards.
+- Gmsh hexahedra, on a 100 x 10 x 10 mm box at `CharacteristicLengthMax` 2.5: default 3585 tetrahedra; `RecombineAll` with
+  `Recombine3DAll` 3590 tetrahedra; `Algorithm3D = "HXT"` 3684 tetrahedra; `SubdivisionAlgorithm = "All Hexahedra"` 14172
+  hexahedra and no tetrahedra (with the recombine flags too, 14236). At 5.0 mm: 502 tetrahedra, tip 1.121 to 1.149 mm
+  (0.59 to 0.60), against 1984 to 2008 hexahedra, 1.851 mm (0.972); at 10 mm, 888 hexahedra, 0.952.
+- The framework solver: `ObjectsFem.makeSolverCalculiX` makes a `Fem::FemSolverObjectPython` with `WorkingDirectory` and no
+  `WorkingDir`; `femsolver.run.run_fem_solver(solver, folder, blocking=True)` returned `None` and wrote `FEMMesh.inp`,
+  `.frd`, `.dat` and a `.vtm`; no `Fem::FemResultObject` appeared, but a `Fem::FemPostPipeline` `FrameworkSolverResult`
+  (and a `FrameworkSolverOutput` text document); `getDataSet()` is a `vtkUnstructuredGrid` of 2779 points whose point data
+  holds `Displacement`, `Stress`, `Strain`, `Error`, the principal stresses and their directions, `von Mises Stress`,
+  `Tresca Stress`; the largest displacement 1.853 mm (0.973), against 1.851 mm from the ccx tools solver on a hexahedral
+  mesh of the same size. Not checked: whether the GUI makes it the default solver of a new analysis.
+
+Live FEM run (step 3), under the live-run protocol, through the MCP tools: `get_rpc_status` healthy (`version_check: ok`,
+addon 0.1.33, protocol 6, `quiescent`), `list_documents` `[]`; `create_document wbcheck_fem`; one `execute_code` (no
+screenshot) built the 100 x 10 x 10 mm beam, material, fixed face, 1000 N force along `Edge2`, and a Gmsh mesh of 3526
+tetrahedra (`create_mesh()` returned `None`), with no solver; `run_fem_analysis` (`include_screenshot` false, timeout 300)
+returned success: max von Mises 456 MPa, max displacement 1.578 mm (0.828 of 1.905), 1061 nodes, the load "Force = 1000 N
+... direction [0, 1, 0] (along Beam:Edge2)", result object `CCX_Results`, solver object `CalculiX`, and a working folder under
+the system temporary folder. A following `execute_code` showed the solver it made to be a `Fem::SolverCcxTools` (the ccx
+tools solver, not the framework one) with both `WorkingDir` and `WorkingDirectory`, and the analysis holding `CalculiX`,
+`CCX_Results`, `Pipeline_CCX_Results` and `ccx_dat_file`. Every call of the run named `wbcheck_fem` (`create_document`, the
+build call through `App.getDocument("wbcheck_fem")`, `run_fem_analysis` with `doc_name`, the check call, and the close);
+`rollback` was not used. Cleanup: `closeDocument` through `execute_code`, nothing saved; `list_documents` `[]`;
+`get_rpc_status` healthy and `quiescent` again. Left behind: the solver's working folder under the system temporary folder,
+which `run_fem_analysis` made, outside the document and outside the protocol; the owner may remove it.
+
+Changes: every block of both skills marked `headless` and asserting, each standing alone (the 12 baseline failures fixed:
+two blocks for assembly, two for FEM, with Gmsh-dependent figures asserted as ranges); the FEM skill gains the bool
+property, hexahedral meshing, the framework solver and `run_fem_analysis`; the assembly skill gains the corrected
+placements and offset sign and the Rigid Group.
+
+Verification, provenance: FreeCAD 26.3.0 build 20261203 (AppImage), Python 3.13.18, OpenCASCADE 8.0.2, skills from scratch
+copies, on top of commit `db1a2601`:
+- Runner on the two skills: 4 pass (assembly 2, FEM 2), 0 fail, three times in a row; mutated copies (a reversed sign, a
+  reversed order of tips) failed as they should.
+- Module tests in a scratch copy of the repository whose freecad module differs from the real one only in the five files of
+  this increment: 48 OK.
+
+Review of G: the `reviewer` agent (read-only), round 1 of 3, recommendation "no blocking findings", four non-blocking items,
+all applied:
+- F1: the framework-solver block's "no result object" assert passed on the ccx tools run's leftover; it now counts the
+  result objects before and after `run_fem_solver` and requires the count unchanged.
+- F2: the live record now says every call named `wbcheck_fem`, that `rollback` was not used, and that the solver's working
+  folder under the system temporary folder was left behind.
+- F3: the FEM skill now says the `run_fem_analysis` result is the Python-object class `Fem::FemResultObjectPython` of the
+  `Fem::FemResultObject` the ccx tools solver makes.
+- F4: the skill now says which solver the GUI makes by default has no scripting entry point that was found; the plan's
+  "as the default" part of the outcome is therefore recorded as having none, not as verified.
+- After the fixes: runner 4 pass, 0 fail; module tests in the scratch repository 48 OK.
+- The owner released the package tree; in place, the module tests ran 48 OK and `git diff --check` was clean.

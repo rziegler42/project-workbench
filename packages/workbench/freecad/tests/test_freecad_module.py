@@ -35,7 +35,7 @@ SCRIPT_IMPORTS = {"json", "os", "math", "sys", "FreeCAD", "Mesh", "numpy", "Part
 # at a time and is replaced by SKILLS in the plan's last increment.
 CHECKED = ("freecad-python", "freecad-macros", "freecad-mcp", "freecad-part", "freecad-sketcher", "freecad-partdesign",
            "freecad-parameters", "freecad-measure-and-inspection", "freecad-mesh", "freecad-reverse-engineering",
-           "freecad-image-to-model", "freecad-import-export")
+           "freecad-image-to-model", "freecad-import-export", "freecad-assembly", "freecad-fem")
 
 
 def read(*parts):
@@ -403,6 +403,24 @@ class Corrections26(unittest.TestCase):
         self.assertIn("`getSelfIntersections()`", text)
         self.assertIn("two facet indices", text)
         self.assertIn(".getSelfIntersections()", reference_text("freecad-mesh"))
+
+    def test_fem_says_how_the_solver_options_and_hexahedra_are_set(self):
+        text = skill_text("freecad-fem")
+        self.assertIn("`GeometricalNonlinearity = False`", text)
+        self.assertIn('`SubdivisionAlgorithm = "All Hexahedra"`', text)
+        self.assertIn("`run_fem_solver`", text)
+        self.assertIn("Fem::FemPostPipeline", text)
+        reference = reference_text("freecad-fem")
+        self.assertIn('SubdivisionAlgorithm = "All Hexahedra"', reference)
+        self.assertIn("run_fem_solver(", reference)
+
+    def test_assembly_says_how_a_rigid_group_is_made_and_what_a_solve_returns(self):
+        text = skill_text("freecad-assembly")
+        self.assertIn("`JointObject.RigidGroupJoint`", text)
+        self.assertIn("Placement1", text)
+        reference = reference_text("freecad-assembly")
+        self.assertIn("JointObject.RigidGroupJoint(", reference)
+        self.assertIn("ObjectsToRigidGroup", reference)
 
 
 if __name__ == "__main__":
