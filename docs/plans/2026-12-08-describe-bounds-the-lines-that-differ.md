@@ -305,9 +305,150 @@ real key shape it flagged before.
 
 ## Result
 
-### Increment A: built to the revised plan, reviewed, waiting for the security checkpoint and the owner's verdict
+### Increment B: accepted by the owner, committed with the trailer `#B`
 
-The work is in a scratch copy and is applied to `packages/` in one pass after the owner's word.
+**Step 1, the sample** (2026-12-08, Python 3.15.0, git 2.54.0). The engine's scan functions were imported from a scratch
+copy at `5ccd19b`, with `-B`, and run over each commit's `git show -U3` read as `describe` sections, with each file's
+own options. The last 200 commits of each repository were read:
+
+- this repository: 16 commits with a hit;
+- knowledge-base: 45 commits with a hit.
+
+Every pattern hit is a fixture credential in a test file. No hit looked like a live credential. Each shape is recorded
+as character classes and length only.
+
+**Step 2, the shapes, with hits here and in knowledge-base, and the owner's list.** The owner's word, on 2026-12-08,
+was to narrow #1, #2, #4 and #9, by token form only, and to leave the others as they are.
+
+| # | Shape | Here / KB | Class | The owner's word |
+|---|---|---|---|---|
+| 1 | a name, then `=`, then a plain value: an all-caps environment variable or a lowercase keyword, set to digits or a path | 4 / 17 | not a credential | narrow: judge each side of `=` on its own |
+| 2 | a character-set literal: runs of consecutive letters and digits | 2 / 0 | not a credential | narrow |
+| 3 | a snake-case identifier with mixed letter-and-digit words | 3 / 3 | not a credential | leave: loosening it risks passing random tokens |
+| 4 | a review-engine directory path or key, `<kind>-<16 hex>` | 3 / 2 | not a credential | narrow: the exact form only |
+| 5 | a 26-character Crockford base32 ID (ULID) | 0 / 9 | random by design | leave |
+| 6 | other test IDs with a 16-hex suffix | 0 / 2 | not a credential | leave |
+| 7 | hex digests of 32 or 64 characters | 8 / 17 | the same form as a hex key | leave: no token form separates them |
+| 8 | fixture credentials in tests (`glpat-`, `AKIA`, `user:pw@`) | 2 / 4 | credential-like by design | leave |
+| 9 | a `{placeholder}` as the quoted value of a generic assignment | 1 / 0 | not a credential | narrow: a value that is wholly `{name}` |
+
+**Step 3 and 4, built in a scratch copy, then stopped on a security finding (2026-12-08).**
+
+- **Built.** `test_actionreview_scan_shapes.py` has 11 tests.
+  - Against the unchanged engine, 19 cases failed, all in the four "is not a secret" tests, and every guard passed.
+  - The narrowing was then built in `_token_kind`, in `_alphabet_runs`, in `REVIEW_KEY_RE` and in the quoted
+    generic-assignment pattern. The 11 tests passed.
+  - The sample went from 16 to 11 commits here, and from 45 to 30 in knowledge-base. Only the shapes the owner left
+    remain.
+- **The existing suite, run on a partial scratch copy:**
+  - The existing `HEX64` fixture, `0123456789abcdef` repeated, is a run of consecutive characters, so shape #2 passes it.
+    It was changed to a hex value that is not such a run, in the scratch copy only.
+  - 16 review-file tests then failed. They search for a review key that the scan flags, to show that the header
+    exemption of plan `2026-11-08-secret-scan-skips-review-file-paths` does something, and shape #4 makes every review
+    key pass. The owner was asked whether to keep #4 and rewrite those tests around a fixed key, or to drop #4.
+  - The errors that remained came from the partial copy, which lacks the other packages.
+- **The `reviewer` agent, round 1: one blocking security finding, F1, and three not blocking.** Both F1 and F3 were
+  confirmed by a run on both engines, which printed kinds only:
+  - **F1, blocking.** Shape #1 judges only the value after a plain name, and nothing bounds the value. A value of 13
+    characters or fewer, an exact 40-hex value, or a hex value of 24 to 31 characters is never suspect. So a plain name
+    set to a short random value, a 40-hex value or a 28-hex value is caught before the change and missed after it, when
+    no pattern names the variable. The guards used only long values, which survive the split.
+  - **F2.** The placeholder guards also match the unquoted generic pattern, so they would pass with the changed pattern
+    removed.
+  - **F3.** The placeholder lookahead accepts any identifier of any length, in any case, with either quote. So
+    `password = "{<random 12>}"` is matched before the change and missed after it.
+  - **F4.** The spec's wording on #1 and #4 is looser than what is built.
+- **The fix, on the owner's word (2026-12-08).**
+  - Shape #1 splits only when the value is plain, and any other value is judged with its name.
+  - Shape #9 passes only one to five lowercase words in braces, inside matching quotes.
+  - Guards were added for each escaping case. The placeholder guards now reach only the changed pattern.
+  - The review-file tests moved into a class `ReviewFilePath` that turns `REVIEW_KEY_RE` off.
+  - The spec wording was corrected.
+  - On the unchanged engine only the four "not a secret" tests failed, and every guard passed. On the changed engine all
+    passed. The sample stayed at 11 here and 30 in knowledge-base.
+- **The `reviewer` agent, round 2: F2, F3 and F4 resolved. F1 came back with new evidence, still blocking.** Two kinds
+  of value still pass as plain, and both were confirmed by a run on both engines that printed kinds only. Each is
+  caught before the change and missed after it, in `src/` and in `tests/`:
+  - a path of single-case words and numbers, such as `DB_ADMIN_PASS=/qmzx_8371_PLKQ`;
+  - one single-case word of up to 24 letters, such as `SERVICE_SIGNING_KEY=` followed by 24 random lowercase letters.
+- **The same finding twice stops the run.** Measured on the same sample, the alternatives for shape #1 give:
+  - shape #1 cut to a value of digits only: 11 here, 40 in knowledge-base;
+  - shape #1 removed: 13 here, 43 in knowledge-base.
+- **The full action-review suite, on a full copy at `5ccd19b` with the round-2 files: 1,058 tests, 4 failures.**
+  - The known `test_the_environment_holds_exactly_path_home_and_lang` failed.
+  - Two `RealCommit` tests searched for a flagged review key, the same premise as the moved tests. Their key search now
+    runs with the review-key rule off, and the commit itself runs with it on. The 23 `RealCommit` tests then passed.
+  - `test_writers_in_threads_do_not_interleave_their_rows` failed on a row count, in a test that does not touch the
+    scan. It passed alone on the same files, so the failure is timing.
+- **Shape #1 cut to a number, on the owner's word (2026-12-08).** A plain name followed by `=` passes only with nothing
+  after the `=` or a number of up to 6 digits. Any other value is judged with its name, as before.
+  - The guards add the reviewer's two round-2 values, and a word or a number past 6 digits after a plain name. Each pair
+    was first checked to be flagged by the unchanged engine. Over every candidate pair checked, the two engines gave the
+    same kind.
+  - On the unchanged engine only the four "not a secret" tests failed (19 subtests), and every guard passed. On the
+    changed engine all 13 tests passed.
+  - The sample: 16 to 11 here, and 45 to 40 in knowledge-base. Plain names set to a path stay flagged.
+  - The spec names what is given up: a number of up to 6 digits after a plain name, such as a PIN.
+- **The `reviewer` agent, round 3 of 3: no blocking findings, and F1 resolved.** Two of its points are security points,
+  confirmed by a run on both engines that printed kinds only:
+  - **R3-F1.** Shape #9 passes a value in braces of up to five lowercase words of up to 24 letters. So
+    `password = "{<24 random lowercase letters>}"` in a code file is matched before the change and missed after it.
+    The spec's residual-risk list says no secret can pass this way, and it says the value of a plain name is caught as
+    before; both overstate what is built.
+  - **R3-F3.** A name of single-case runs and short numbers, such as `qmzxwplk_837164_PLKQZXWV`, followed by `=` and
+    nothing or a number of up to 6 digits, is flagged before the change and clear after it. The same text without the
+    `=` was already clear before the change.
+  - **Not security:** R3-F2, where the spec says a review-key look-alike "is caught" when it is in fact scanned as
+    before, and R3-F4, two stale docstrings in the shapes test.
+  - Shape #9 alone is worth one commit in the sample: removing it gives 12 here and 40 in knowledge-base.
+- **The full action-review suite, on a full copy at `5ccd19b` with the digits-only files: 1,059 tests.** One failed,
+  the known `test_the_environment_holds_exactly_path_home_and_lang`.
+- **The review cap is reached, and a security point stops the run.** It waited for the owner.
+- **On the owner's word (2026-12-08):**
+  - shape #9 is dropped, and the quoted generic-assignment pattern is again the line at `5ccd19b`;
+  - R3-F3 is accepted and named in the spec as a residual risk;
+  - R3-F2 and R3-F4 are fixed in the wording.
+  - No fourth review round, which the cap would need the owner's word for: the change since round 3 returns one pattern
+    to its line at `5ccd19b` and removes its tests.
+- **Verification after dropping #9:**
+  - The shapes test has 10 tests. On the unchanged engine only the three "not a secret" tests failed (16 subtests), and
+    every guard passed. On the changed engine all 10 passed.
+  - On a full copy at `5ccd19b` with the final files, the 550 `test_actionreview_*` tests passed. The rest of the
+    suite does not reach the scan, and passed in the full run before, apart from the known environment failure.
+  - The sample: 16 to 12 commits here, and 45 to 40 in knowledge-base.
+- **Security review, on the owner's word (2026-12-08), by the `security-reviewer` agent on its own copies: no
+  Critical, High or Medium finding.**
+  - **What it ran:**
+    - 400,000 random token compositions compared on both engines;
+    - 5.7 million credential-in-context comparisons, covering AWS, GitHub, Slack, Stripe, Google, JWT, base64, hex,
+      base62 and base32 in 19 contexts;
+    - diff-level cases around the review-file header exemption.
+  - **What it found:** every input that is flagged before the change and missed after it falls in a narrowing the spec
+    names, and the header exemption is not widened.
+  - **Three Low points on the spec's wording, all applied:**
+    - the residual-risk list did not name a hex or base64 secret set as a path segment beside a review key. The same
+      secret in any other path already passed, since the review key, not the secret, was what the scan flagged. One
+      example checked here (40 and 28 hex) stayed flagged on both engines, so the misses come from other arrangements;
+    - "neither can carry a secret" overstated: a deliberate encoding in runs carries about 60 bits in 40 characters;
+    - "single-case runs" also covers capitalized words.
+  - **Noted, not done:** no guard yet for a secret followed by a character-set run; the reviewer's probe showed it is
+    caught.
+- **The owner's verdict (2026-12-08): accepted.**
+  - The three files were copied into `packages/workbench/action-review/` in one pass, and the owner released them with
+    digest `d71dbeb42afc71b6abd8f32ea395ec14`.
+  - `wb check` said "check found no problems".
+  - Each of the three files is byte-identical (`cmp`) to the copy the 550 `test_actionreview_*` tests ran on.
+  - The shapes test, rerun in the project, passed its 10 tests.
+- **Committed:**
+  - the helper and the two test files;
+  - the spec `docs/specs/action-review.md`;
+  - this plan;
+  - the two release records under `workbench/shipped_approvals/packages/`.
+
+### Increment A: committed as `5ccd19b`, on the owner's verdict
+
+The work was built in a scratch copy and applied to `packages/` in one pass after the owner's word. After the owner's
+release, `wb check` found no problems.
 
 **What changed:**
 - **`helper/safe-git`:**
