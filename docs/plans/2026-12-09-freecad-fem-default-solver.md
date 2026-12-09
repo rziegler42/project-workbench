@@ -1,6 +1,6 @@
 # Check the default-solver setting and the Run Solver dialog in the FreeCAD FEM skill
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-09
 Candidate: none (a correction that follows from the open items of plan `2026-12-09-freecad-unverified-claims`)
 Specs: module-contract
@@ -244,3 +244,13 @@ session reads their result files and writes the skill text.
   `wb run code-work check` found no problems; `git diff --check` clean.
 - The owner approved removing the two superseded records (`2d813330…`, `ac4531aa…`) and the commit, which carries the trailer
   `Plan: 2026-12-09-freecad-fem-default-solver#A`.
+
+### Plan as a whole
+
+Increment A is committed as `e25a7b8d`. The skill now says what the `DefaultSolver` setting does for the values 0 to 4, what a
+selected mesh or box does (nothing), and what the Run Solver and Solver Control commands showed; each is backed by a run in the
+owner's GUI session, and the two shipped live blocks passed three times, the last time after the review fixes. Still open: values
+above 4 and the CCX Tools solver were not run; the restore path for a setting that was already set before a run has not run in
+the GUI; which of the two solver commands made the empty temporary folder, and the cause of the hang in the earlier plan, are
+not known. The owner's list of deferred work: the item for these leftovers was dropped and one item added for the restore path.
+No full-repository run was made; the four failing tests of the repository's root suite are outside this plan.
