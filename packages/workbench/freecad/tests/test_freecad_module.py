@@ -34,7 +34,8 @@ SCRIPT_IMPORTS = {"json", "os", "math", "sys", "FreeCAD", "Mesh", "numpy", "Part
 # Skills whose examples are marked and checked on FreeCAD 26.3 (plan 2026-12-08-freecad-26-refresh). It grows one increment
 # at a time and is replaced by SKILLS in the plan's last increment.
 CHECKED = ("freecad-python", "freecad-macros", "freecad-mcp", "freecad-part", "freecad-sketcher", "freecad-partdesign",
-           "freecad-parameters", "freecad-measure-and-inspection")
+           "freecad-parameters", "freecad-measure-and-inspection", "freecad-mesh", "freecad-reverse-engineering",
+           "freecad-image-to-model", "freecad-import-export")
 
 
 def read(*parts):
@@ -177,6 +178,14 @@ class Skills(unittest.TestCase):
 
 class Examples(unittest.TestCase):
     """Every python block of a checked skill says how it is run, and a block run headless checks its own result."""
+
+    def test_the_runner_puts_the_skill_folder_where_a_block_names_it(self):
+        code = 'sys.path.insert(0, "<skill folder>/scripts")\n'
+        self.assertEqual('sys.path.insert(0, "/a/skill/scripts")\n', run_examples.with_folder(code, "/a/skill"))
+        self.assertEqual("assert 1\n", run_examples.with_folder("assert 1\n", "/a/skill"))
+        for folder in ('/a/"skill', "/a/\\skill", "/a/'skill", "/a/\nskill"):
+            with self.assertRaises(ValueError, msg=folder):
+                run_examples.with_folder(code, folder)
 
     def test_the_parser_reads_each_block_with_its_marker(self):
         text = ("intro\n```python\n# run: headless\nassert 1\n```\n"
@@ -382,6 +391,18 @@ class Corrections26(unittest.TestCase):
     def test_inspection_says_how_scripts_reach_mass_properties(self):
         self.assertIn("no scripting entry point", skill_text("freecad-measure-and-inspection"))
         self.assertIn('PrincipalProperties["Moments"]', reference_text("freecad-measure-and-inspection"))
+
+    def test_mesh_says_cross_sections_of_an_unrepaired_mesh_break_up(self):
+        text = skill_text("freecad-mesh")
+        self.assertIn("`crossSections` on an unrepaired mesh returns fragments", text)
+        self.assertIn("one closed polyline", text)
+        self.assertIn(".crossSections(", reference_text("freecad-mesh"))
+
+    def test_mesh_gives_the_shape_of_self_intersections(self):
+        text = skill_text("freecad-mesh")
+        self.assertIn("`getSelfIntersections()`", text)
+        self.assertIn("two facet indices", text)
+        self.assertIn(".getSelfIntersections()", reference_text("freecad-mesh"))
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@ description: Use when scripting FreeCAD meshes: loading and writing STL or OBJ, 
 
 # FreeCAD Mesh
 
-This skill is for the Mesh and MeshPart modules in FreeCAD 1.1: reading, checking, repairing and converting triangle meshes from Python. If FreeCAD or `freecadcmd` is not available, stop and tell the owner. The environment and the table of removed APIs are in `freecad-python`. Turning a scanned mesh into an editable model, with a script that reports on it, is `freecad-reverse-engineering`. The advice was written against FreeCAD 1.1.4, and every example in `reference.md` was run there unless it is marked (read).
+This skill is for the Mesh and MeshPart modules in FreeCAD 26.3: reading, checking, repairing and converting triangle meshes from Python. If FreeCAD or `freecadcmd` is not available, stop and tell the owner. The environment and the table of removed APIs are in `freecad-python`. Turning a scanned mesh into an editable model, with a script that reports on it, is `freecad-reverse-engineering`. Every example in `reference.md` was run headless on FreeCAD 26.3.0 and asserts its result; a statement marked (read) was not run.
 
 ## Load, make and write
 
@@ -17,11 +17,11 @@ This skill is for the Mesh and MeshPart modules in FreeCAD 1.1: reading, checkin
 
 ## Operations
 
-`unite`, `intersect` and `difference` return a new mesh and do not change the one they are called on. On two boxes with coincident faces they gave wrong volumes (1166.7, 541.7 and 333.3, where 1500, 500 and 500 are right) and open meshes. Check `isSolid()` and compare the volume with a number you can compute, or do the Boolean on shapes and mesh the result. `offset` and `smooth` change the mesh in place. Smoothing shrank a finely meshed sphere by about 2.6%, and it collapsed a 12-facet cube to a tenth of its volume, so compare the volume before and after.
+`unite`, `intersect` and `difference` return a new mesh and do not change the one they are called on. On two boxes with coincident faces they gave wrong volumes and open meshes: `unite` 1166.7 where 1500 is right, and `intersect` and `difference`, where 500 is right, a different wrong volume from one call to the next (416.7 to 791.7, and 208.3 or 333.3, over 20 calls each). Without coincident faces `unite` gave the right volume every time, but 35 or 36 facets and `isSolid()` true or false from call to call. So a mesh Boolean is not repeatable. Check `isSolid()` and compare the volume with a number you can compute, or do the Boolean on shapes and mesh the result. `offset` and `smooth` change the mesh in place. Smoothing shrank a finely meshed sphere by about 2.6%, and it collapsed a 12-facet cube to a tenth of its volume, so compare the volume before and after.
 
 ## Check a mesh before you use it
 
-Read these first: `isSolid()`, `hasNonManifolds()`, `hasSelfIntersections()`, `countNonUniformOrientedFacets()` (flipped normals), `hasCorruptedFacets()` and `len(getSeparateComponents())`. Check the units: a bounding box under 1 mm or over 2 m is almost always a unit error, so ask for one real dimension.
+Read these first: `isSolid()`, `hasNonManifolds()`, `hasSelfIntersections()`, `countNonUniformOrientedFacets()` (flipped normals), `hasCorruptedFacets()` and `len(getSeparateComponents())`. `isSolid()` alone is not enough: two overlapping box meshes put together with `addMesh`, and a mesh with 40 facets doubled, both read as solid. `getSelfIntersections()` returns a tuple with one entry per crossing, each of two facet indices and two vectors, the ends of the segment where the facets cross; the overlapping boxes gave 12. Check the units: a bounding box under 1 mm or over 2 m is almost always a unit error, so ask for one real dimension.
 
 ## Repair a copy, one step at a time
 
@@ -31,7 +31,11 @@ Do not apply these without looking (read, from the owner's measurements on a rea
 
 ## Read a mesh
 
-`crossSections([((x, y, z), (nx, ny, nz))], min_distance)` cuts it with planes, `getPlanarSegments(deviation, min_facets)` finds planes (the minimum is in facets, so a 12-facet cube has none at 30), `getCurvaturePerVertex()` gives one value per vertex, `MeshPart.wireFromMesh(mesh)` returns boundary wires (none for a closed mesh), `trimByPlane(base, normal)` cuts the mesh and leaves it open, so its volume means nothing, and `MeshPart.projectShapeOnMesh(shape, mesh, distance)` projects a shape onto it.
+`crossSections([((x, y, z), (nx, ny, nz))], min_distance)` cuts it with planes and returns, for each plane, a list of polylines (lists of points), `getPlanarSegments(deviation, min_facets)` finds planes (the minimum is in facets, so a 12-facet cube has none at 30), `getCurvaturePerVertex()` gives one value per vertex, `MeshPart.wireFromMesh(mesh)` returns boundary wires (none for a closed mesh), `trimByPlane(base, normal)` cuts the mesh and leaves it open, so its volume means nothing, and `MeshPart.projectShapeOnMesh(shape, mesh, distance)` projects a shape onto it.
+
+## Repair before taking a cross-section
+
+`crossSections` on an unrepaired mesh returns fragments. A cut through a sound cylinder mesh gave one closed polyline of 85 points. With three facets removed it gave one open polyline; with 40 facets doubled, a closed one and an extra fragment of 41 points; and two overlapping box meshes gave more than one polyline. After `fillupHoles` or `removeDuplicatedFacets` the single closed polyline came back. Check and repair the mesh, then check that each section is one closed polyline per outline before measuring from it.
 
 ## Common mistakes
 
@@ -40,5 +44,8 @@ Do not apply these without looking (read, from the owner's measurements on a rea
 | `mesh.unite(other)` and ignoring the return value | `result = mesh.unite(other)`, then check `result.isSolid()` |
 | `removeComponents(n)` with `n` larger than the part | Choose `n` below the facet count of the part |
 | Reporting a volume from a mesh that is not solid | Check `isSolid()` first |
+| Trusting `isSolid()` alone | Also check self-intersections and duplicated facets |
+| Measuring a cross-section of an unrepaired mesh | Repair it, then check each polyline is closed |
+| Expecting the same mesh Boolean twice | Do the Boolean on shapes and mesh the result |
 | Treating a `makeSolid` result as a model | It is faceted; use `freecad-reverse-engineering` to rebuild it |
 | Running a repair on the original | Repair a copy and log each step |

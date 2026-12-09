@@ -8,7 +8,8 @@ it, and it must assert on its result), `# run: live` (run through the MCP server
 baseline of unmarked skills is taken. With no skill named, every skill is run. `--skills-dir` reads the skills from
 another folder, so an edited copy can be checked before it is copied into the module.
 
-Each block runs in a fresh temporary directory as `freecadcmd -c "exec(open(path).read())"`: run that way, an exception
+A block's `<skill folder>` is replaced with the skill's folder, as an agent does. Each block runs in a fresh temporary
+directory as `freecadcmd -c "exec(open(path).read())"`: run that way, an exception
 prints a traceback and the process exits 1, where `freecadcmd path` prints one line and exits 0. Python's `tempfile`
 in the block uses that directory too, so what a block puts in its own temporary folders is removed with it; FreeCAD's
 own user configuration in the home folder is still written. The block runs with the user's rights and environment: run only
@@ -116,6 +117,13 @@ def run(argv, cwd, timeout, env=None):
         return None, output or ""
 
 
+def with_folder(code, folder):
+    """Put the skill's folder where a block writes `<skill folder>`, the text an agent replaces in the same way."""
+    if any(c in folder for c in "\"'\\\n"):
+        raise ValueError("a skill folder with a quote, a backslash or a line break: %r" % folder)
+    return code.replace("<skill folder>", folder)
+
+
 def run_block(command, code, timeout):
     """Run one block; return (passed, first error line or '')."""
     with tempfile.TemporaryDirectory(prefix="fc-example-") as work:
@@ -186,7 +194,7 @@ def main(argv=None):
                     totals["unmarked"] += 1
                     print("%-8s %s" % ("unmarked", label))
                     continue
-                passed, error = run_block(command, code, args.timeout)
+                passed, error = run_block(command, with_folder(code, os.path.join(root, name)), args.timeout)
                 totals["pass" if passed else "fail"] += 1
                 print("%-8s %s%s" % ("pass" if passed else "FAIL", label, "" if passed else "  " + error))
                 sys.stdout.flush()

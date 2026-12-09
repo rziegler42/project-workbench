@@ -690,3 +690,68 @@ Review of E: the `reviewer` agent (read-only), round 1 of 3, recommendation "blo
   remaining blocking item is the owner's decision, not a text fix.
 - The owner accepted the F2 deviation (finding 7's failing boolean left unmet on 26.3, followed up outside this plan) and
   released the package tree; in place, the module tests ran 43 OK and `git diff --check` was clean.
+- Committed as `bee21899`, with the owner's removal of D's two superseded record folders.
+
+### Increment F
+
+Test first, before any probe: the four skills added to `CHECKED`; two tests in `Corrections26` (the mesh skill says a
+cross-section of an unrepaired mesh breaks up and names `crossSections` and `repair`; it gives the shape of
+`getSelfIntersections()` as two facet indices and two vectors, and the reference calls both); one test for the runner
+(below). Against the current module skills 4 of 46 failed (the two mesh tests, the scope test, the marker test).
+
+Runs on FreeCAD 26.3.0 (AppImage, OpenCASCADE 8.0.2) under `freecadcmd -c`, in scratch:
+- Old examples: image-to-model and import-export gave the values in their comments (image blocks chained with their
+  helper; import-export blocks 1 to 5 as written). The mesh blocks chained gave all but the mesh Booleans: the skill's
+  `intersect` 541.7 and `difference` 333.3 were each one of several values (below).
+- Finding 8, cross-sections of a 164-facet cylinder cut at z = 10: sound, one closed polyline of 85 points; three facets
+  removed, one open polyline of 82 points, and `fillupHoles` returned the closed 85; 40 facets doubled, a closed polyline
+  of 85 and an open fragment of 41 points with `isSolid()` still true, and `removeDuplicatedFacets` returned one closed 85;
+  two box meshes joined with `addMesh`, three polylines of 3, 5 and 9 points. Flipped normals (55 of them) and unmerged
+  vertices at 1e-3 did not change the section (`isSolid()` stayed true for the first).
+- `getSelfIntersections()` on two overlapping box meshes: a `tuple` of 12, each `(int, int, Vector, Vector)`, the first
+  `(3, 16, Vector(10, 5, 5), Vector(10, 5, 10))`. `hasSelfIntersections()` true and `isSolid()` true together.
+  `fixSelfIntersections` left 14 facets, no intersections and `isSolid()` false.
+- Mesh Booleans are not repeatable: 20 calls on two boxes with coincident faces gave `unite` 1166.7 every time,
+  `intersect` 416.7, 541.7, 666.7 or 791.7 (1, 9, 7 and 3 times) and `difference` 208.3 or 333.3 (12 and 8 times), all open;
+  20 calls on two boxes with no coincident face gave volume 1875.0 every time, 35 or 36 facets, and `isSolid()` true 11
+  times and false 9 times.
+- `mesh_report.py` (sha256 `4f7930f4…`, the pinned value, file untouched) on a generated 1025-facet part with one stray
+  triangle: started as `freecadcmd <script> -- part.stl --repair --json out.json`, exit 0, 1 tiny component before the
+  repair, a closed solid after, coverage 0.992, cylinders of radius 4.0 and 8.0; started as `-c` with `sys.argv` set,
+  the same report byte for byte; started as `-c "exec(open(script).read())"` with no argv, nothing printed, exit 0; a
+  `--json` target equal to the input, exit 2 with "refusing"; a missing mesh file, one line `Exception while processing
+  file`, exit 0. This settles F4: the skill now says how to start it each way.
+- `getSegmentsOfType("Plane", 0.05, 30)` on that part: three segments (130, 130, 252 facets), not all of its faces;
+  "Cylinder": none. `cv2` and `skimage` raise `ModuleNotFoundError`; `PIL`, `numpy`, `scipy` import.
+
+Changes: every block of the four skills marked `headless` and asserting, each standing alone (the 15 baseline failures
+fixed); a new mesh block for self-intersections and one for cross-sections of a defective mesh; a new reverse-engineering
+block that starts the script all four ways through `subprocess`; mesh Boolean claims rewritten as ranges; the `isSolid()`
+caveat and the cross-section caveat added to the mesh skill; the import-export text no longer uses the word "installs".
+
+One change outside the five skill folders, in the module's tests: `run_examples.py` now replaces the text `<skill folder>`
+in a block with the skill's own folder (`with_folder`, refusing a folder with a quote, a backslash or a line break; one
+test), because the reverse-engineering blocks name the bundled script by that placeholder, the baseline's one
+`ModuleNotFoundError` came from it, and a block runs in an empty temporary folder.
+
+Verification, provenance: FreeCAD 26.3.0 build 20261203 (AppImage), Python 3.13.18, OpenCASCADE 8.0.2, skills from scratch
+copies, on top of commit `bee21899`:
+- Runner on the four skills: 25 pass (mesh 9, reverse-engineering 7, image-to-model 4, import-export 5), 0 fail; the mesh
+  skill three more times, 9 pass each.
+- Module tests in a scratch copy of the repository whose freecad module differs from the real one only in the eleven files
+  of this increment: 46 OK.
+
+Review of F: the `reviewer` agent (read-only), round 1 of 3, recommendation "no blocking findings", six non-blocking items,
+all applied:
+- F1: the reverse-engineering reference said three ways to start the script and showed two; it now says two, and the
+  third (no `sys.argv`, nothing runs) is in the paragraph under it.
+- F2: the skill and the reference now use one spelling, `<skill folder>`.
+- F3: the vacuous `none.json` assert became an assert on the output; the upside-down block now measures a mask and
+  flips it (centre 5.45 mm down, 42.55 mm up).
+- F4: the cross-section test now needs "`crossSections` on an unrepaired mesh returns fragments" and "one closed
+  polyline"; still 4 of 46 fail against the current module skills.
+- F5: the overlapping-boxes cut in the mesh block is at z = 7 and only asserts more than one polyline; the skill says
+  "more than one polyline" and no longer "several that cross". (The 3, 5 and 9 points above were at z = 10.)
+- F6: the image-to-model skill says the libraries were present "in the 26.3 AppImage".
+- After the fixes: runner 25 pass, 0 fail; module tests in the scratch repository 46 OK.
+- The owner released the package tree; in place, the module tests ran 46 OK and `git diff --check` was clean.

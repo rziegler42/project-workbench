@@ -5,7 +5,7 @@ description: Use when moving FreeCAD geometry in or out of files: STEP, IGES, BR
 
 # FreeCAD import and export
 
-This skill is for writing geometry from FreeCAD to files and reading files back, from Python in FreeCAD 1.1. If FreeCAD or `freecadcmd` is not available, stop and tell the owner. The environment is in `freecad-python`, mesh checks are in `freecad-mesh`, and number checks are in `freecad-measure-and-inspection`. Write exports to a folder the owner named, never into the project by default. The advice was written against FreeCAD 1.1.4, and every example in `reference.md` was run there, each in a temporary folder.
+This skill is for writing geometry from FreeCAD to files and reading files back, from Python in FreeCAD 26.3. If FreeCAD or `freecadcmd` is not available, stop and tell the owner. The environment is in `freecad-python`, mesh checks are in `freecad-mesh`, and number checks are in `freecad-measure-and-inspection`. Write exports to a folder the owner named, never into the project by default. Every example in `reference.md` was run headless on FreeCAD 26.3.0 in a temporary folder and asserts its result; a statement marked (read) was not run. STEP export and import print OCCT transfer statistics to the console, many lines for each file; they are not errors and a script should not parse them.
 
 ## Solid shapes: STEP, IGES and BREP
 
@@ -19,7 +19,7 @@ This skill is for writing geometry from FreeCAD to files and reading files back,
 
 3MF from FreeCAD is in millimetres (the file's XML says `unit="millimeter"`), so a slicer needs no scale factor.
 
-How finely a Part object is meshed on export comes from FreeCAD's own tessellation setting, which differs between installs: the owner measured 124 facets for the default export of a cylinder, and this run measured 500. For a repeatable result, mesh the shape yourself with `MeshPart.meshFromShape(Shape=shape, LinearDeflection=..., AngularDeflection=...)`, put it in a `Mesh::Feature` and export that. A `LinearDeflection` of 0.02 and an `AngularDeflection` of 0.2 gave 280 facets for the cylinder, fewer than the default here. Choose the deflection below the printer's resolution (0.01 to 0.05 mm is typical, read); a smaller value makes a bigger file.
+How finely a Part object is meshed on export comes from FreeCAD's own tessellation setting, which differs from one FreeCAD setup to another: the owner measured 124 facets for the default export of a cylinder (read), and this run measured 500. For a repeatable result, mesh the shape yourself with `MeshPart.meshFromShape(Shape=shape, LinearDeflection=..., AngularDeflection=...)`, put it in a `Mesh::Feature` and export that. A `LinearDeflection` of 0.02 and an `AngularDeflection` of 0.2 gave 280 facets for the cylinder, fewer than the default here. Choose the deflection below the printer's resolution (0.01 to 0.05 mm is typical, read); a smaller value makes a bigger file.
 
 Check the file before it goes to a slicer. Read it back and require `isSolid()` true and `hasNonManifolds()` false. Compare `Volume` with the shape's and the bounding box with the intended size, to catch a unit or scale mistake, and allow for the meshing: at a deflection of 0.02 the cylinder read back as 6275.0 against 6283.2, and 19.99 mm against 20 mm. Ask the owner for the printer's minimum wall and overhang limits and do not assume them (read).
 
@@ -29,7 +29,7 @@ Loop over `doc.Objects`, keep those with `obj.Shape.Solids`, and export each und
 
 ## Whole documents and the Import module
 
-`doc.saveAs(path)` writes a `.FCStd` file and `FreeCAD.openDocument(path)` reopens it with its objects and shapes. The `Import` module offers `export`, `insert`, `open`, `StepShape`, `readDXF`, `writeDXFObject` and `writeDXFShape` on 1.1.4. `Import.insert(path, document_name)` brings a STEP file into an open document as a new object, whose name comes from the file (it was `Part__Feature` for a part labelled `Part`). The DXF functions were listed and not exercised (read).
+`doc.saveAs(path)` writes a `.FCStd` file and `FreeCAD.openDocument(path)` reopens it with its objects and shapes. The `Import` module offers `export`, `insert`, `open`, `StepShape`, `readDXF`, `writeDXFObject` and `writeDXFShape` on 26.3. `Import.insert(path, document_name)` brings a STEP file into an open document as a new object, whose name comes from the file (it was `Part__Feature` for a part labelled `Part`). The DXF functions were listed and not exercised (read).
 
 ## Common mistakes
 

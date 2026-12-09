@@ -5,7 +5,7 @@ description: Use when building a FreeCAD model from a photo, drawing or screensh
 
 # FreeCAD model from an image
 
-This skill is for building a model in FreeCAD 1.1 that matches a photo, a drawing or a screenshot. If FreeCAD or `freecadcmd` is not available, stop and tell the owner. An image has no scale, and a photo has perspective, so the job is to establish the scale, measure, build with named dimensions, then compare and correct. The environment is in `freecad-python`, the named dimensions in `freecad-parameters`, the features in `freecad-partdesign`, and checking numbers in `freecad-measure-and-inspection`. The advice was written against FreeCAD 1.1.4, and every Python example in `reference.md` was run there; statements from the owner's practice are marked (read).
+This skill is for building a model in FreeCAD 26.3 that matches a photo, a drawing or a screenshot. If FreeCAD or `freecadcmd` is not available, stop and tell the owner. An image has no scale, and a photo has perspective, so the job is to establish the scale, measure, build with named dimensions, then compare and correct. The environment is in `freecad-python`, the named dimensions in `freecad-parameters`, the features in `freecad-partdesign`, and checking numbers in `freecad-measure-and-inspection`. Every Python example in `reference.md` was run headless on FreeCAD 26.3.0 and asserts its result; a statement marked (read) is from the owner's practice or was not run.
 
 ## The workflow
 
@@ -18,7 +18,7 @@ This skill is for building a model in FreeCAD 1.1 that matches a photo, a drawin
 
 ## Measure from pixels
 
-Take numbers from pixels and not by eye. `PIL`, `numpy` and `scipy` are part of FreeCAD's own Python on 1.1.4, so a script run with `freecadcmd` can use them; OpenCV is not part of it (read). `reference.md` finds a dark part on a light background and a reference bar of known length, and reports millimetres. On a synthetic image it recovered 64.0 by 48.0 mm and a hole of 15.99 mm against the true 64, 48 and 16.
+Take numbers from pixels and not by eye. `PIL`, `numpy` and `scipy` were part of FreeCAD's own Python in the 26.3 AppImage, so a script run with `freecadcmd` can use them; OpenCV (`cv2`) and `skimage` are not, and importing them raised `ModuleNotFoundError`. `reference.md` finds a dark part on a light background and a reference bar of known length, and reports millimetres. On a synthetic image it recovered 64.0 by 48.0 mm and a hole of 15.99 mm against the true 64, 48 and 16.
 
 The limits, to state for the image at hand: a threshold fails on low contrast, shadows and glare; edges are anti-aliased, so expect about one pixel of error (read); and image Y points down while FreeCAD Y points up, so flip it when you transfer a coordinate.
 
