@@ -6,7 +6,11 @@ Every python block in a skill's SKILL.md and reference.md starts with a marker l
 it, and it must assert on its result), `# run: live` (run through the MCP server, its result recorded in the plan) or
 `# run: fragment` (not run). With `--unmarked`, a block with no marker is also run headless, which is how the first
 baseline of unmarked skills is taken. With no skill named, every skill is run. `--skills-dir` reads the skills from
-another folder, so an edited copy can be checked before it is copied into the module.
+another folder, so an edited copy can be checked before it is copied into the module. The skills are copied into a temporary
+folder first (links kept as links, `__pycache__` left out) and every block runs against the copy, which is removed when the
+runner ends: what a block, or a FreeCAD process it starts, writes next to a skill (the bytecode of an imported script, for one)
+lands in the copy and not in the module's tree, as long as no link in the skills points out of their folder (a link is copied
+as a link).
 
 A block's `<skill folder>` is replaced with the skill's folder, as an agent does. Each block runs in a fresh temporary
 directory as `freecadcmd -c "exec(open(path).read())"`: run that way, an exception
@@ -174,32 +178,35 @@ def main(argv=None):
         return 2
     for line in provenance(command):
         print("# " + line)
-    if root != os.path.abspath(SKILLS):
-        print("# skills read from a copy, not the module")
-    totals = {"pass": 0, "fail": 0, "live": 0, "fragment": 0, "unmarked": 0}
-    for name in names:
-        for leaf in ("SKILL.md", "reference.md"):
-            path = os.path.join(root, name, leaf)
-            if not os.path.isfile(path):
-                continue
-            with open(path, encoding="utf-8") as handle:
-                found = blocks(handle.read())
-            for number, (marker, code) in enumerate(found, 1):
-                label = "%s/%s#%d" % (name, leaf, number)
-                if marker in ("live", "fragment"):
-                    totals[marker] += 1
-                    print("%-8s %s" % (marker, label))
+    print("# skills read from a temporary copy of %s, not from the folder itself" % root)
+    with tempfile.TemporaryDirectory(prefix="fc-skills-") as holder:
+        source = root
+        root = os.path.join(holder, "skills")
+        shutil.copytree(source, root, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
+        totals = {"pass": 0, "fail": 0, "live": 0, "fragment": 0, "unmarked": 0}
+        for name in names:
+            for leaf in ("SKILL.md", "reference.md"):
+                path = os.path.join(root, name, leaf)
+                if not os.path.isfile(path):
                     continue
-                if marker is None and not args.unmarked:
-                    totals["unmarked"] += 1
-                    print("%-8s %s" % ("unmarked", label))
-                    continue
-                passed, error = run_block(command, with_folder(code, os.path.join(root, name)), args.timeout)
-                totals["pass" if passed else "fail"] += 1
-                print("%-8s %s%s" % ("pass" if passed else "FAIL", label, "" if passed else "  " + error))
-                sys.stdout.flush()
-    print("# " + ", ".join("%s %d" % item for item in totals.items()))
-    return 1 if totals["fail"] or (totals["unmarked"] and not args.unmarked) else 0
+                with open(path, encoding="utf-8") as handle:
+                    found = blocks(handle.read())
+                for number, (marker, code) in enumerate(found, 1):
+                    label = "%s/%s#%d" % (name, leaf, number)
+                    if marker in ("live", "fragment"):
+                        totals[marker] += 1
+                        print("%-8s %s" % (marker, label))
+                        continue
+                    if marker is None and not args.unmarked:
+                        totals["unmarked"] += 1
+                        print("%-8s %s" % ("unmarked", label))
+                        continue
+                    passed, error = run_block(command, with_folder(code, os.path.join(root, name)), args.timeout)
+                    totals["pass" if passed else "fail"] += 1
+                    print("%-8s %s%s" % ("pass" if passed else "FAIL", label, "" if passed else "  " + error))
+                    sys.stdout.flush()
+        print("# " + ", ".join("%s %d" % item for item in totals.items()))
+        return 1 if totals["fail"] or (totals["unmarked"] and not args.unmarked) else 0
 
 
 if __name__ == "__main__":

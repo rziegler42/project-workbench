@@ -1,6 +1,6 @@
 # The FreeCAD example runner leaves the skills folder as it found it
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-09
 Candidate: none (a correction that follows from a finding: the runner left a cache folder under `packages/` on 2026-12-09)
 Specs: module-contract
@@ -172,4 +172,35 @@ owner's word this text replaces it, built on a temporary copy. It needs the owne
 
 ### Increment A
 
-Empty until work starts.
+Approved by the owner on the rewritten text (region `0749b250…`, at `ask`; plan committed as `8626f521`, review: the `reviewer`
+agent and Codex round 4, both no blocking findings left).
+
+- Step 1: the skills folder holds no link (0) and is 520 KB. The before-case on a fresh scratch copy, unchanged runner,
+  variable unset: pass 7, and `scripts/__pycache__` appeared.
+- Step 2, tests first: a new class `RunnerCopy` of six tests in `test_freecad_module.py` (the block is run in a copy that is
+  gone afterwards and what it writes stays in it; the copy leaves out a cache and keeps a link as a link; the copy is gone when
+  a block raises; no copy without `freecadcmd`; none for an unknown skill; the note names the source). Against the unchanged
+  runner, 65 tests, 4 failures (the first three and the note); the two "no copy" tests pass before the change by construction.
+- Step 3, change: `main` in `run_examples.py` copies `root` with `shutil.copytree(symlinks=True, ignore=__pycache__)` into a
+  `with tempfile.TemporaryDirectory(prefix="fc-skills-")` block after the unknown-skill and `freecadcmd` checks, runs every
+  block against the copy, and always prints the note naming the source; the docstring says so.
+- Step 4, verification in scratch (FreeCAD 26.3.0, Python 3.13.18): module tests in the scratch repository 65 OK. The changed
+  runner on a fresh scratch copy of the skills over `freecad-reverse-engineering`: pass 7, fail 0, no `__pycache__` in the
+  source copy; over all twenty skills: pass 150, fail 0, live 17, fragment 3, unmarked 0, exit 0, the recorded counts; no
+  `fc-skills-*` folder left in the temporary directory.
+- Step 5, review of the change: the `reviewer` agent (read-only, it ran nothing), recommendation "no blocking findings", six
+  items. Applied: the new test class was appended after the file's `__main__` guard, so a direct run of the file skipped it (it
+  is now above the guard); a positive-case `assert_called_once` so the two "no copy" tests cannot pass because the patch stopped
+  taking effect; the docstring claimed more than the copy gives when a link points out of the folder (it now says so). Recorded,
+  not changed: a skill name that is a link dangling in the copy is skipped silently, and a `--skills-dir` that contains the
+  temporary directory copies into itself (misuse); `with_folder` now also refuses a temporary directory path with a quote or a
+  backslash; the import order of the three new imports. It found no write into the module tree and no deletion outside the
+  temporary folder. After the fixes: module tests in the scratch repository 65 OK.
+- Step 6: the owner released the package tree. In place: the module tests 65 OK. The changed runner on the in-place skills
+  folder over `freecad-reverse-engineering` (the run that caused the finding): pass 7, fail 0; `git status --short -- packages`
+  printed the same two lines (the two changed files, modified) before and after; no `__pycache__` anywhere under `packages/`;
+  no `fc-skills-*` folder left. Criterion 1 holds; criterion 2's counts were shown in step 4 on a scratch copy (150, 0, 17, 3, 0)
+  and the in-place run was limited to the one skill, as the plan says.
+- `wb check` found no problems, `wb run code-work check` found no problems, `git diff --check` clean.
+- The owner approved removing the previous release's two folders (`a4629f4c…`, `ce9530fc…`) and the commit, which carries the
+  trailer `Plan: 2026-12-09-freecad-runner-writes-no-bytecode#A`. The plan is set to Completed in that commit.

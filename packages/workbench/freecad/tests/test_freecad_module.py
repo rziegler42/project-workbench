@@ -10,8 +10,11 @@ import json
 import os
 import re
 import shutil
+import contextlib
+import io
 import tempfile
 import unittest
+from unittest import mock
 
 import run_examples
 from tests import support_install
@@ -507,6 +510,96 @@ class Routing(unittest.TestCase):
 
     def test_the_partdesign_opening_names_the_mcp_skill_for_a_live_run(self):
         self.assertIn("`freecad-mcp`", self.opening("freecad-partdesign"))
+
+
+
+class RunnerCopy(unittest.TestCase):
+    """The runner runs every block against a temporary copy of the skills (plan `2026-12-09-freecad-runner-writes-no-bytecode`)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.source = os.path.join(self.tmp.name, "skills")
+        skill = os.path.join(self.source, "freecad-demo")
+        os.makedirs(os.path.join(skill, "scripts", "__pycache__"))
+        with open(os.path.join(skill, "reference.md"), "w", encoding="utf-8") as handle:
+            handle.write("# Demo\n\n```python\n# run: headless\nfolder = \"<skill folder>\"\n```\n")
+        with open(os.path.join(skill, "scripts", "helper.py"), "w", encoding="utf-8") as handle:
+            handle.write("X = 1\n")
+        with open(os.path.join(skill, "scripts", "__pycache__", "helper.cpython-313.pyc"), "wb") as handle:
+            handle.write(b"x")
+        os.symlink("helper.py", os.path.join(skill, "scripts", "link.py"))
+
+    def run_main(self, recorder, which="/bin/freecadcmd", argv=None):
+        out = io.StringIO()
+        with mock.patch("shutil.which", return_value=which), \
+                mock.patch.object(run_examples, "provenance", return_value=[]), \
+                mock.patch.object(run_examples, "run_block", recorder), \
+                mock.patch.object(tempfile, "TemporaryDirectory", wraps=tempfile.TemporaryDirectory) as made, \
+                contextlib.redirect_stdout(out):
+            try:
+                code = run_examples.main(argv if argv is not None else ["--skills-dir", self.source, "freecad-demo"])
+            finally:
+                self.made = made
+                self.out = out.getvalue()
+        return code
+
+    def recorder(self, seen, raises=False):
+        def record(command, code, timeout):
+            folder = re.search(r'folder = "(.*)"', code).group(1)
+            skill = os.path.join(folder, "scripts")
+            seen.append({
+                "folder": folder,
+                "files": sorted(os.listdir(skill)),
+                "link": os.path.islink(os.path.join(skill, "link.py")),
+                "cache": os.path.exists(os.path.join(skill, "__pycache__")),
+            })
+            with open(os.path.join(skill, "written.txt"), "w", encoding="utf-8") as handle:
+                handle.write("from a block\n")
+            if raises:
+                raise RuntimeError("a block failed hard")
+            return True, ""
+        return record
+
+    def test_a_block_is_run_in_a_copy_that_is_gone_afterwards_and_what_it_writes_stays_in_it(self):
+        seen = []
+        self.assertEqual(0, self.run_main(self.recorder(seen)))
+        self.made.assert_called_once()
+        folder = seen[0]["folder"]
+        self.assertNotEqual(os.path.join(self.source, "freecad-demo"), folder)
+        self.assertEqual(["helper.py", "link.py"], seen[0]["files"])
+        self.assertFalse(os.path.exists(folder))
+        self.assertEqual(["__pycache__", "helper.py", "link.py"], sorted(os.listdir(os.path.join(self.source, "freecad-demo", "scripts"))))
+
+    def test_the_copy_leaves_out_a_cache_and_keeps_a_link_as_a_link(self):
+        seen = []
+        self.run_main(self.recorder(seen))
+        self.assertFalse(seen[0]["cache"])
+        self.assertTrue(seen[0]["link"])
+
+    def test_the_copy_is_gone_when_a_block_raises(self):
+        seen = []
+        with self.assertRaises(RuntimeError):
+            self.run_main(self.recorder(seen, raises=True))
+        self.assertFalse(os.path.exists(seen[0]["folder"]))
+
+    def test_without_freecadcmd_no_copy_is_made(self):
+        seen = []
+        self.assertEqual(2, self.run_main(self.recorder(seen), which=None))
+        self.assertEqual([], seen)
+        self.made.assert_not_called()
+
+    def test_an_unknown_skill_exits_before_any_copy(self):
+        seen = []
+        with self.assertRaises(SystemExit):
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.run_main(self.recorder(seen), argv=["--skills-dir", self.source, "nope"])
+        self.made.assert_not_called()
+
+    def test_the_note_names_the_folder_the_skills_were_copied_from(self):
+        self.run_main(self.recorder([]))
+        self.assertIn(self.source, self.out)
+        self.assertIn("temporary copy", self.out)
 
 
 if __name__ == "__main__":
