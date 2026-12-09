@@ -305,9 +305,81 @@ real key shape it flagged before.
 
 ## Result
 
-### Increment A: in progress, stopped on a failed criterion (2026-12-08)
+### Increment A: built to the revised plan, reviewed, waiting for the security checkpoint and the owner's verdict
 
-**Done so far.** The change is built and tested in a scratch copy; nothing under `packages/` has been written. The spec
+The work is in a scratch copy and is applied to `packages/` in one pass after the owner's word.
+
+**What changed:**
+- **`helper/safe-git`:**
+  - imports `bisect` and `collections`;
+  - `MAX_MIDDLE` is replaced by `MAX_COST` = 200,000;
+  - `_anchors` and `_middle_codes` are new, and `_text_diff` calls them.
+- **`tests/test_safegit_describe_span.py`** is new, with 12 tests.
+- **`tests/test_safegit_describe_pass.py`:** the limit test sizes its sides from `MAX_COST`.
+- **`docs/specs/safe-git.md`:**
+  - a `MAX_COST` row in "Caps and their sources";
+  - "As built, and its limits", on the bound and the times.
+
+**Verification as run** (Python 3.15.0, the owner's machine, the scratch copy, 2026-12-08):
+- **The new test file against an unchanged copy at `f7eaf80`:** 12 tests, failures=25 counting subtests, and errors=2, from the
+  two tests that call the new functions. These passed: the over-the-bound and near-the-read-cap omissions, and the
+  first security pass's inputs, which the old bound omits too.
+- **The same file against the changed helper:** 12 tests, OK, in 53 s.
+- **The `safe-git` root:** 714 tests, OK, in 549 s.
+  - After that run, round 2's finding 1 changed one test. That test was run alone through discover (`-k costly_region`):
+    OK, and it reached the anchors.
+- **The `action-review` root:** 1,046 tests, one failure, `test_the_environment_holds_exactly_path_home_and_lang`. It
+  fails on the unchanged copy too: macOS adds `__CF_USER_TEXT_ENCODING`. It predates this plan and is on the owner's todo
+  list.
+- **The times** come from a sweep of plain `difflib`, the median of 3:
+  - the reference is 500 lines of `a` against 500 of `abab`: 0.847 s;
+  - the worst at 200,000 is 316 lines of `a` against 632 of `ab`: 0.656 s, over ratios from 1:1 to 1:20 in both
+    orientations;
+  - 38,071 one-line regions near the read cap: 0.17 s;
+  - the M2 rewrite is omitted in 0.03 s.
+
+**Security checkpoint (step 5).** The owner asked for the review. The `security-reviewer` agent ran it on the scratch copy,
+on 2026-12-08, with Python 3.15.0. It found no material finding.
+- **Fidelity.** An applier written independently of the test, splitting on LF only and rebuilding bytes, together with a
+  rebuild from the opcodes, applied all of these exactly:
+  - 36 edge cases: CR, CRLF, lone CR, the missing-newline marker on either side or both, lines that look like a marker
+    or a header, NUL, U+2028 and NEL;
+  - 11 anchor-edge cases;
+  - 3,575 of 4,000 fuzzed diffs; 886 of them went through the anchors.
+- **Against the old helper.** Wherever no anchor was used, the two diffs were byte-identical: 3,741 of 3,741.
+- **Cost.** The reference took 0.847 s.
+  - Shape families at 11 ratios, 40 sampled periodic shapes, blocks between anchors, lopsided regions, and an anchor
+    pass over about 53,000 unique lines.
+  - The worst was 0.640 s, or 0.75 of the reference.
+- **Notes, none reachable through this change:**
+  - `_lines` decodes with `backslashreplace`, so different invalid bytes can read alike. The UTF-8 gate before it
+    blocks this today. It is on the owner's todo list.
+  - Diff-like content, such as a lone CR or a line that begins `+@@`, is shown exactly, as before.
+- **A weakness in this increment's test.** `apply_diff` splits with `str.splitlines`, which also splits on CR, VT, FF,
+  NEL and U+2028. It would wrongly fail on such content, though it hides no bug.
+  - The owner allowed the fix, and one review round past the cap.
+  - Applied: `apply_diff` splits on LF only, and the random cases include CR, CRLF, VT, FF, U+2028 and NEL lines.
+  - The U+2028 is written as ` `, so a reader can see it.
+  - The file was run through discover: 12 tests, OK. It is the only file changed since the full run of the `safe-git`
+    root.
+- **Disclosure.** The reviewer's first call ran an older probe left in the scratch area. It read the project, rebuilt a
+  copy in its own scratch directory, and ran `git diff` there. It wrote nothing in the project.
+
+**Not run yet:** `wb check`, after the owner's release of the package write.
+
+**Review.** The `reviewer` agent, 3 rounds of 3, 3 exchanges of 6.
+- **Round 1:** two blocking findings, a cheap test input and a round trip that counted nothing. They led to the stop
+  recorded below and to the plan's revision.
+- **Round 2:** one blocking finding, applied: the anchored-region test never reached the anchors. Two findings not
+  blocking: this Result, and the wording of the caps row. Both are applied.
+- **Round 3:** no findings.
+- **Round 4, past the cap, which the owner allowed for the security review's test fix:** no blocking findings. One note:
+  the reviewer read the U+2028 as missing. It was present as a raw character, and is now written as an escape.
+- **The engine:** the plan is not delegable, because of its hard stop, so no engine round runs. The verdict is the owner's.
+
+### Increment A, earlier: stopped on a failed criterion (2026-12-08)
+
+**Done so far, before the revision.** The change is built and tested in a scratch copy; nothing under `packages/` has been written. The spec
 `docs/specs/safe-git.md` is edited in the project ahead of the code, and lands with it or is reverted.
 
 - **Tests written first.** A new file, `test_safegit_describe_span.py`. On the unchanged helper, 6 of its 10 tests
