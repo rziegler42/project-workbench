@@ -7,6 +7,7 @@ lone surrogate in the printed object. Real repositories, built on the fixtures o
 
 import difflib
 import json
+import math
 import os
 import random
 import time
@@ -224,8 +225,9 @@ class Hunks(unittest.TestCase):
         self.assertEqual("--- HEAD/p\n+++ work/p\n@@ -1 +0,0 @@\n-a\n", H._text_diff("p", b"a\n", b""))
 
     def test_more_lines_than_the_limit_that_differ_give_no_diff(self):
-        first = "".join("a%d\n" % number for number in range(H.MAX_MIDDLE + 1)).encode()
-        second = "".join("b%d\n" % number for number in range(H.MAX_MIDDLE + 1)).encode()
+        side = math.isqrt(H.MAX_COST) + 1          # distinct lines, so no anchor: one region over the bound
+        first = "".join("a%d\n" % number for number in range(side)).encode()
+        second = "".join("b%d\n" % number for number in range(side)).encode()
         self.assertIsNone(H._text_diff("p", first, second))
         self.assertIsNotNone(H._text_diff("p", first, first + b"x\n"))
 

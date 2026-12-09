@@ -18,7 +18,8 @@ written.
 * ``levels`` is optional. It maps a key to the level the owner chose. A value that is not one of the four levels,
   a key that is not valid, or a ``levels`` that is not an object reads as ``block``. In this version a key is a
   checkpoint the process module declares; ``stop`` reads as ``block`` and ``delegate`` as ``delegated``, a key set
-  in both takes the table entry, and a checkpoint is only a fallback for a key the table does not name. ``delegated``, ``ask`` and ``none`` are offered by ``approve-plan``; ``none`` is also offered
+  in both takes the table entry, and a checkpoint is only a fallback for a key the table does not name. ``delegated``, ``ask`` and ``none`` are offered by ``approve-plan``;
+  ``delegated`` and ``none`` by ``increment-verdict``; ``none`` is also offered
   by an agent-safe action and a declared module argument that is not owner-run (``levels``); an owner-run argument of a
   module's command offers the levels its declaration names in ``levels`` (``ask`` and ``none``); any other key reads a
   level it does not offer as ``block`` with a note.
@@ -77,8 +78,11 @@ LEVELS = keyset.LEVELS  # strictest first
 _KEY_RE = re.compile(r"[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)*\Z")
 MAX_KEY = 96
 _FLOOR_IDS = frozenset(stop.id for stop in floor.FLOOR)
-# The one checkpoint for which ``delegate`` has an effect (``wb delegate-approve-plan``); any other name stops.
+# The checkpoints for which ``delegate`` has an effect: the plan approval (``wb delegate-approve-plan``) and, since decision
+# ``2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax``, the increment verdict; any other name stops.
 APPROVE_PLAN = keyset.APPROVE_PLAN
+INCREMENT_VERDICT = keyset.INCREMENT_VERDICT
+DELEGABLE = (APPROVE_PLAN, INCREMENT_VERDICT)
 
 # `delegate_profiles` is ``None`` (no entry: reads as ``any``), ``ANY``, a tuple of names, or ``INVALID``.
 _Settings = collections.namedtuple("_Settings", "checkpoints problems caps levels levels_blocked profile delegate_profiles",
@@ -264,8 +268,8 @@ def read_profiles(store):
 def effective(loaded, checkpoints, caps, commands=(), agent=True):
     """The values that apply to a process module that declares ``checkpoints`` (names) and ``caps``.
 
-    A checkpoint is ``delegate`` only when declared, set to exactly that and named ``approve-plan``: delegation
-    takes effect for no other checkpoint, which stops with a note. A cap is the owner's
+    A checkpoint is ``delegate`` only when declared, set to exactly that and one of ``DELEGABLE`` (``approve-plan`` and
+    ``increment-verdict``): delegation takes effect for no other checkpoint, which stops with a note. A cap is the owner's
     value when it is an integer from 1 to the ceiling, otherwise the default. Each ignored or
     replaced entry adds a note; the loader's own problems are not repeated here.
 
@@ -285,7 +289,7 @@ def effective(loaded, checkpoints, caps, commands=(), agent=True):
     values = {}
     for name in checkpoints:
         values[name] = loaded.checkpoint(name)
-        if values[name] == DELEGATE and name != APPROVE_PLAN:
+        if values[name] == DELEGATE and name not in DELEGABLE:
             values[name] = STOP
             notes.append("settings set the checkpoint %s to delegate; delegation has no effect for it, so it stops"
                          % declarations._shown(name))

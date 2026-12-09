@@ -19,7 +19,7 @@ AGENT_KEYS = ("wb verify", "wb preview install", "wb preview adopt", "wb preview
               "wb preview approve",
               "wb preview pin",
               "wb preview release-approvals", "wb launch", "wb check", "wb plan-status", "wb settings",
-              "wb doctor")
+              "wb doctor", "wb increment-check")
 # Agent-safe words that are not a key: the hook entry points, the words that only dispatch to an action, and an
 # action that reaches another action's key.
 NOT_KEYS = ("gate", "agent-gate", "gate-command", "preview", "run", "delegate-approve-plan")
@@ -196,7 +196,7 @@ class AgentSafeKeysTest(unittest.TestCase):
 
 class OfferedLevelsTest(unittest.TestCase):
     def keys(self):
-        return levels.registry(checkpoints=("approve-plan", "accept-decision", "push-shared-branch"),
+        return levels.registry(checkpoints=("approve-plan", "accept-decision", "push-shared-branch", "increment-verdict"),
                                commands=(("tool", ("go",)),))
 
     def test_block_is_offered_by_every_key(self):
@@ -204,16 +204,23 @@ class OfferedLevelsTest(unittest.TestCase):
             with self.subTest(key=name):
                 self.assertIn("block", key.offers)
 
-    def test_delegated_is_offered_only_to_approve_plan(self):
+    def test_delegated_is_offered_only_to_approve_plan_and_the_increment_verdict(self):
         for name, key in self.keys().items():
             with self.subTest(key=name):
-                self.assertEqual(name == "approve-plan", "delegated" in key.offers)
+                self.assertEqual(name in ("approve-plan", "increment-verdict"), "delegated" in key.offers)
+
+    def test_the_increment_verdict_offers_block_delegated_and_none_and_defaults_to_block(self):
+        """Decision ``2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax``, item 1: no ``ask``, because no
+        command carries it."""
+        key = self.keys()["increment-verdict"]
+        self.assertEqual((("block", "delegated", "none"), "block", "checkpoint", "governs", ""),
+                         (key.offers, key.default, key.kind, key.klass, key.carried_by))
 
     # The owner-run keys that offer ``none`` in this version; each increment of the plan ``2026-10-27-a-level-for-every-command``
-    # adds the keys it builds.
+    # adds the keys it builds, and increment C of ``2026-12-08-continue-increments-without-the-owner`` the increment verdict.
     NONE_KEYS = ("approve-plan", "wb install", "wb adopt", "wb upgrade", "wb add", "wb approve", "wb pin",
                  "acknowledge-first-tier", "acknowledge-second-tier", "wb recover", "wb attach", "wb release-approvals",
-                 "accept-decision")
+                 "accept-decision", "increment-verdict")
 
     # The keys that offer ``ask`` in this version: the plan approval, the release, (plan
     # ``2026-11-02-permission-levels-for-every-command``, increment B) the four installer commands that have a preview, and (plan

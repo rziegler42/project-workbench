@@ -67,9 +67,10 @@ what was built, with the reason given where the choice was open.
 - **`profiles`** is an object of 1 to **32** named records. A name is 1 to 32 characters of `a-z0-9_-` that start with a letter or a digit
   (the rule for the names of endpoint records). Names are labels for a role (`quick`, `standard`, `deep`, `local`) and the file's
   meaning depends on none of them.
-- **`ladders`** is an object whose keys are among `plan`, `spec`, `roadmap`, `adr`, `action-review` and `default`; each value is a list of
-  1 to 5 names of `profiles` (repeats are allowed: `quick, quick, deep` is a ladder). A key outside the six is refused. The `action-review`
-  list holds exactly one name. `default` serves the four document kinds only and never `action-review`.
+- **`ladders`** is an object whose keys are among `plan`, `spec`, `roadmap`, `adr`, `increment`, `action-review` and `default`; each value is a list of
+  1 to 5 names of `profiles` (repeats are allowed: `quick, quick, deep` is a ladder). A key outside the seven is refused. The `action-review`
+  list holds exactly one name. `default` serves the four document kinds and `increment` (the review of one increment of a plan, since
+  increment D of plan `2026-12-08-continue-increments-without-the-owner`), and never `action-review`.
 
 ### A profile
 
@@ -129,8 +130,8 @@ increment D.)* A module's command declaration may carry `review_options`, an obj
 - A round is counted when it is spent. A bridge error, a refusal and a failure that spends no round leave the count where it was, so a
   retry uses the same rung.
 - After `reset` the window restarts and the first round of the new window uses the first rung.
-- The kind of a review picks the ladder: `plan`, `spec`, `roadmap` or `adr`, else `default`. The action-review engine uses `action-review`
-  and never `default`. A missing ladder, or a document kind with neither its own ladder nor `default`, is refused naming the file.
+- The kind of a review picks the ladder: `plan`, `spec`, `roadmap`, `adr` or `increment`, else `default`. The action-review engine uses `action-review`
+  and never `default`. A missing ladder, or a kind with neither its own ladder nor `default`, is refused naming the file.
 - A ladder that names a profile the file lacks, or a profile whose bridge is not an installed, pinned `model-bridge` provider in the
   project, refuses the round naming the profile. Nothing is skipped and no other bridge is tried.
 - A missing or invalid file is refused naming the file and how it is made. No default bridge exists and the engine never guesses a
@@ -223,9 +224,14 @@ and the rest of the report is still printed.
   entry. A workbench that predates version 4 reads such a file as an unsupported version and stops every checkpoint, which fails
   safe. Absent means `any`. Otherwise it is a list of 1 to **8** distinct names of `profiles`, each a string.
   `wb settings` prints `delegate-profiles approve-plan: any` or the list when the file holds the entry (and nothing when it does not, which
-  reads as `any`), and `invalid` for a damaged one. Every other value (an empty list, a list that holds `any`, a
+  reads as `any`), and `invalid` for a damaged one. Since increment C of `2026-12-08-continue-increments-without-the-owner` it also prints
+  `delegate-profiles increment-verdict: ...`, with the same reading, when the process module declares that checkpoint (decision
+  `2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax`, item 11: for the increment verdict the list applies while
+  `increment-verdict` reads `delegated`, whatever `approve-plan` reads; `wb increment-check`, built by increment E of that plan, applies
+  it; `trust-and-approval.md`, "The increment check"). Every other value (an empty list, a list that holds `any`, a
   duplicate, a name that is not a string, a longer list, a damaged entry) is invalid and refuses a delegated approval; it is never read
-  as `any`. It takes effect only while `approve-plan` reads `delegated`, and a project, a plan or a review cannot supply it.
+  as `any`. For the plan approval it takes effect only while `approve-plan` reads `delegated`, and a project, a plan or a review cannot
+  supply it.
 - **The check, for a list.** The installer compares the `last_requested` of the report with the current definition of each listed
   profile on one normal form. The bridge, the model, the effort and the options must all be equal. An absent or `null` model or effort equals
   another absent or `null` one; absent options equal the empty

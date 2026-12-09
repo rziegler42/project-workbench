@@ -448,6 +448,65 @@ class Appending(Base):
         rows, skipped = self.store.read("labels.jsonl", self.home)
         self.assertEqual((240, 0), (len(rows), skipped))
 
+    def test_writers_that_make_the_same_new_file_at_the_same_moment_all_get_their_row_in(self):
+        # macOS can answer "no such file" to a create that another writer is making at the same moment (checked by hand on
+        # darwin with six threads and plain open flags). The writer tries the create again, so no row is lost on any platform.
+        errors = []
+        for trial in range(30):
+            home = os.path.join(self.home, "race-%d" % trial)
+            os.mkdir(home)
+            barrier = threading.Barrier(6)
+
+            def writer(tag):
+                barrier.wait()
+                try:
+                    self.store.append("labels.jsonl", label_row(id=tag * 32), home)
+                except self.store.StoreError as exc:
+                    errors.append(str(exc))
+
+            threads = [threading.Thread(target=writer, args=(tag,)) for tag in "abcdef"]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+            rows, skipped = self.store.read("labels.jsonl", home)
+            self.assertEqual((6, 0), (len(rows), skipped))
+        self.assertEqual([], errors)
+
+    def test_a_create_that_keeps_answering_no_such_file_is_refused_after_a_few_tries(self):
+        real = os.open
+        calls = []
+
+        def never(path, flags, mode=0o777, **kwargs):
+            if path == "labels.jsonl" and flags & os.O_CREAT:
+                calls.append(1)
+                raise FileNotFoundError(2, "No such file or directory")
+            return real(path, flags, mode, **kwargs)
+
+        with unittest.mock.patch.object(self.store.os, "open", never), \
+                unittest.mock.patch.object(self.store.time, "sleep"):
+            with self.assertRaises(self.store.StoreError) as caught:
+                self.store.append("labels.jsonl", label_row(), self.home)
+        self.assertIn("cannot make labels.jsonl", str(caught.exception))
+        self.assertEqual(self.store.CREATE_TRIES, len(calls))
+        self.assertEqual(([], 0), self.store.read("labels.jsonl", self.home))
+
+    def test_a_create_that_answers_no_such_file_once_and_then_succeeds_adds_the_row(self):
+        real = os.open
+        calls = []
+
+        def once(path, flags, mode=0o777, **kwargs):
+            if path == "labels.jsonl" and flags & os.O_CREAT:
+                calls.append(1)
+                if len(calls) == 1:
+                    raise FileNotFoundError(2, "No such file or directory")
+            return real(path, flags, mode, **kwargs)
+
+        with unittest.mock.patch.object(self.store.os, "open", once), unittest.mock.patch.object(self.store.time, "sleep"):
+            self.store.append("labels.jsonl", label_row(), self.home)
+        self.assertEqual(2, len(calls))
+        self.assertEqual(([label_row()], 0), self.store.read("labels.jsonl", self.home))
+
 
 class Reading(Base):
     def write_raw(self, name, data):

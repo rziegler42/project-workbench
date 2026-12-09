@@ -307,6 +307,7 @@ allows 100,000 entries; a removal between the two always declines and the owner 
 | `diff` | 98,304 bytes (96 KiB), measured before escaping | the approver's own cap is 256 KiB in all and 64 KiB for a file, read in pieces; whole-value rule below |
 | an array | 200 elements, each at most 1,024 bytes | the approver's outgoing-path cap, 200; the real command allows 2,000 paths |
 | a whole number | 0 to 2<sup>53</sup> − 1 | it must survive a JSON reader that uses a double |
+| the comparison of one file (`MAX_COST`) | 200,000: the sum, over the regions compared, of the product of their two sides | the cost of `difflib` grows with that product; at the worst shapes found, one comparison is no slower than at the old bound of 500 lines a side (plan `2026-12-08-describe-bounds-the-lines-that-differ`); a file past it has `diff` omitted, as at the other caps |
 
 The arithmetic. The model bridge accepts a prompt of at most 262,144 bytes (`model-bridge.md`). The facts, the rubric,
 the questions and the framing travel in one prompt. Facts: 196,608. Remainder: 262,144 − 196,608 = 65,536. The approver's
@@ -608,7 +609,11 @@ only, to use `--trailer` when the project's process asks for one, to run `remove
 never to push. Since plan `2026-11-08-safe-git-commit-state-digest`, increment C, it also tells the agent to run `describe commit` with the
 arguments of the commit just before it, to read `facts.state_digest`, to stop when that is missing or null, to pass it to the commit as
 `--state-digest` exactly as printed, never to write one, and to run `describe` again before the next commit; on the refusal "the staged
-state is not the one the state digest names" it stops and reports. It names no tool but the three commands, `describe`, `commit` and `remove`. The push routine is not this module's skill: it is
+state is not the one the state digest names" it stops and reports. Since plan `2026-12-08-continue-increments-without-the-owner`,
+increment B, it takes the full hash from `git rev-parse HEAD`, run alone, and runs `describe` alone with no pipe, redirect or `cd`. It
+reads the digest where the output is shown, or, when the harness saved a large output to a file, from that file with one plain `grep -o`
+with single-quoted arguments, which the command gate takes as a data read; a file-reading tool may cut the one long line short. Beyond
+those reads it names no tool but the three commands, `describe`, `commit` and `remove`. The push routine is not this module's skill: it is
 `code-work`'s `push-changes`, which composes `push-check` with `wb run code-work shared`.
 
 ## What was and was not taken from the superpowers skills
@@ -650,8 +655,21 @@ looked at here:
   - A path in the index whose `HEAD:<path>` object cannot be sized is taken as absent from HEAD only for an
     intent-to-add entry (the empty blob); otherwise it gives `repository_unreadable`.
   - The diff is built by the module from `difflib` after the lines both sides share at the start and the end are set
-    aside. A side with more than 500 differing lines is not compared, and all the diffs of one call share a budget of
-    20 seconds; either limit omits `diff` and sets `truncated`.
+    aside. What is left is bounded by the cost of comparing it, not by the distance between the first and the last
+    change (plan `2026-12-08-describe-bounds-the-lines-that-differ`):
+    - The cost of `difflib` grows with the product of the two sides. Two sides whose product is at most 200,000
+      (`MAX_COST`) are compared whole. The bound is below the old 500 × 500, because a lopsided pair of sides costs
+      more than a square one of the same product.
+    - Larger sides are split on anchors: lines that occur exactly once on each side, in the same order. Only the
+      regions between the anchors are compared, and only when the sum of their products is at most `MAX_COST`. Past it,
+      the file is not compared.
+    - An empty side costs nothing, so a whole new file, a deletion or an append is shown up to the `diff` cap below.
+      Before the plan, a side of more than 500 lines was not compared, so more diff text now reaches the bridge.
+    - All the diffs of one call share a budget of 20 seconds.
+
+    Either limit omits `diff` and sets `truncated`. Applying the diff to the HEAD side gives the work-tree side; this is
+    tested on random files with repeated lines, moved blocks and a missing final newline. Where the lines are distinct
+    and no anchor is needed, the diff equals `difflib`'s.
   - A value is printed as ASCII with a lone surrogate written as its escape text, so a strict JSON reader accepts it.
   - The size of the object is the printed line, newline included. On a refused `describe remove`, `entry_total` and
     `size_total` are omitted and named, and `tracked_file_total` is null.
@@ -668,8 +686,14 @@ looked at here:
     `filter=unspecified` is not refused; it would run a filter of that name only if the owner's own global configuration
     defines one (a repository's own filter is refused by `repo_selects_program`).
   - A `.gitattributes` or work-tree change between `describe` and the real command is the race already accepted.
-  - The time budget is checked between files, so one call can take the budget plus one comparison (about 0.6 s at the
-    bound). Each of up to 2,000 paths costs two git runs (about 26 ms each in the pass, so about 52 s for 2,000);
+  - The time budget is checked between files, so one call can take the budget plus one comparison. The October pass
+    measured about 0.6 s at the bound of that time. On 2026-12-08, at Python 3.15.0 on the owner's machine, median of 3:
+    - the old bound's worst was 0.847 s, for 500 lines of `a` against 500 lines that alternate `a` and `b`;
+    - the new bound's worst found was 0.656 s, for 316 lines of `a` against 632 of `ab`, over side ratios from 1:1 to
+      1:20 in both orientations;
+    - the tests hold each hostile input to the old worst, timed in the same run, and to at most 1.0 s.
+
+    Each of up to 2,000 paths costs two git runs (about 26 ms each in the pass, so about 52 s for 2,000);
     nothing bounds that total.
   - A `describe remove` target that the `check-ignore` shape refuses (a leading colon or a backslash) would be listed in
     `ignore_unknown_targets`, because its ignore status is not asked; the engine's tests observed that the real command

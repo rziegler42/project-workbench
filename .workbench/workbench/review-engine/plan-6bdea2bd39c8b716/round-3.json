@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R3-F1",
+      "location": "Increment F — Outcome, the `none` branch",
+      "problem": "The `none` branch skips steps 2 and 4 but retains step 5, which requires a converged engine review through `wb increment-check`. With no engine round, this branch must refuse, contradicting the candidate, completion criterion 6 and decision A. Skipping step 4 also omits writing the Result and review record.",
+      "severity": "major",
+      "suggestion": "Specify the `none` sequence explicitly: retain writing the Result and agent review record, omit the engine round and increment check, and commit the agent-reviewed files with the plan's updated records. Add a skill-text test covering this sequence."
+    }
+  ],
+  "format": 1,
+  "round": 3,
+  "summary": "The `none` route still requires the engine check while omitting the required work records.",
+  "verdict": "changes_needed"
+}

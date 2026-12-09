@@ -82,7 +82,9 @@ GITHUB = piece("gh", "p_", "a" * 36)
 LOGIN = piece("pass", "word", ' = "', "x" * 12, '"')
 URL = piece("https", "://", "u", ":", "p", "@", "host.invalid/")
 RANDOM = piece("aB3dE5gH7jK9mN2", "pQ4sT6vW8yZ1xC0")
-HEX64 = "0123456789abcdef" * 4
+# Not runs of consecutive characters, which the scan reads as a character-set literal (plan
+# `2026-12-08-describe-bounds-the-lines-that-differ`, increment B).
+HEX64 = "0f1e2d3c4b5a6978" * 4
 
 
 class Base(unittest.TestCase):
@@ -206,7 +208,7 @@ class SecretScan(Base):
         # The line that the scan flags in a real state file is the seal: a 64-hex value on a line that names no checksum.
         seal = '"seal": "%s",' % HEX64
         content = ('"format": 1,', seal, '"generation": 4')
-        for kind in ("plan", "spec", "roadmap", "adr"):
+        for kind in ("plan", "spec", "roadmap", "adr", "increment"):
             path = self.state(kind)
             with self.subTest(path=path):
                 self.assertIsNone(self.helper.diff_secret_kind(section(path, *content)))
@@ -249,7 +251,7 @@ class SecretScan(Base):
                 self.assertEqual("long_hex", self.helper.diff_secret_kind(section(path, '"seal": "%s",' % HEX64)))
 
     def test_the_options_of_a_review_state_path_skip_only_the_entropy_check(self):
-        for kind in ("plan", "spec", "roadmap", "adr"):
+        for kind in ("plan", "spec", "roadmap", "adr", "increment"):
             with self.subTest(kind=kind):
                 self.assertEqual({"entropy": False, "relaxed": False}, self.helper._scan_options(self.state(kind)))
 
@@ -270,6 +272,56 @@ class SecretScan(Base):
         spoof = ("--- HEAD/src/a.py\n+++ work/src/a.py\n@@ -1 +1,2 @@\n--- HEAD/%s\n+++ work/%s\n+%s\n"
                  % (self.state(), self.state(), HEX64))
         self.assertEqual("long_hex", self.helper.diff_secret_kind(spoof))
+
+    def test_a_test_directory_relaxes_only_the_generic_assignment_patterns(self):
+        self.assertIsNone(self.helper.diff_secret_kind(section("tests/fixture.py", LOGIN)))
+        self.assertEqual("pattern", self.helper.diff_secret_kind(section("tests/fixture.py", AWS)))
+        self.assertEqual("pattern", self.helper.diff_secret_kind(section("src/fixture.py", LOGIN)))
+        self.assertEqual("pattern", self.helper.diff_secret_kind(section("tests", LOGIN)))
+
+    def test_each_file_of_a_diff_is_scanned_under_its_own_options(self):
+        diff = section("package-lock.json", RANDOM) + section("src/a.py", RANDOM)
+        self.assertEqual("high_entropy", self.helper.diff_secret_kind(diff))
+        self.assertIsNone(self.helper.diff_secret_kind(section("package-lock.json", RANDOM)
+                                                       + section("tests/a.py", LOGIN)))
+
+    def test_a_line_that_looks_like_a_file_header_inside_a_hunk_changes_no_option(self):
+        spoof = ("--- HEAD/src/a.py\n+++ work/src/a.py\n@@ -1 +1,2 @@\n--- HEAD/package-lock.json\n"
+                 "+++ work/package-lock.json\n+" + RANDOM + "\n")
+        self.assertEqual("high_entropy", self.helper.diff_secret_kind(spoof))
+
+    def test_a_diff_whose_shape_is_not_understood_is_scanned_as_a_whole(self):
+        for diff in (RANDOM, "garbage\n" + RANDOM + "\n", "--- HEAD/package-lock.json\n+++ work/other\n+" + RANDOM + "\n",
+                     "--- HEAD/package-lock.json\n+++ work/package-lock.json\n@@ -0,0 +1 @@\n+a\n+" + RANDOM + "\n",
+                     "--- HEAD/package-lock.json\n+++ work/package-lock.json\n@@ -0,0 +1,9 @@\n+" + RANDOM + "\n",
+                     "--- HEAD/package-lock.json\n+++ work/package-lock.json\n@@ nonsense @@\n+" + RANDOM + "\n"):
+            self.assertEqual("high_entropy", self.helper.diff_secret_kind(diff))
+
+    def test_a_mode_line_and_a_missing_final_newline_are_part_of_a_diff_that_is_understood(self):
+        diff = ("mode HEAD/run.sh 100644 -> work/run.sh 100755\n"
+                "--- HEAD/package-lock.json\n+++ work/package-lock.json\n@@ -1 +1 @@\n-a\n+" + RANDOM
+                + "\n\\ No newline at end of file\n")
+        self.assertIsNone(self.helper.diff_secret_kind(diff))
+        self.assertEqual("pattern", self.helper.diff_secret_kind("mode HEAD/" + AWS + " 100644 -> work/x 100755\n"))
+
+    def test_a_hunk_header_with_an_absurd_count_is_a_shape_not_understood_and_not_an_error(self):
+        diff = "--- HEAD/package-lock.json\n+++ work/package-lock.json\n@@ -0,0 +1,%s @@\n+%s\n" % ("9" * 5000, RANDOM)
+        self.assertIsNotNone(self.helper.diff_secret_kind(diff))
+
+    def test_an_empty_diff_has_no_secret(self):
+        self.assertIsNone(self.helper.diff_secret_kind(""))
+
+
+class ReviewFilePath(Base):
+    """The header exemption of a review file's path (plan `2026-11-08-secret-scan-skips-review-file-paths`). Since plan
+    `2026-12-08-describe-bounds-the-lines-that-differ`, increment B, a review key, `<kind>-<16 hex>`, is not read as a random
+    token anywhere (`REVIEW_KEY_RE`; its own tests are in `test_actionreview_scan_shapes.py`). These tests check the header
+    exemption itself, which needs a key the scan would flag, so they run with that rule off and the keys read as before."""
+
+    def setUp(self):
+        patcher = unittest.mock.patch.object(self.helper, "REVIEW_KEY_RE", re.compile(r"(?!)"))
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     # The path of a review file (plan `2026-11-08-secret-scan-skips-review-file-paths`). A review directory is named `<kind>-<16 hex>`, and
     # that name can read as a random token by chance, so the header of a diff section with such a path was reported. The tests need a key
@@ -297,14 +349,14 @@ class SecretScan(Base):
         return self._flagged_keys[kind]
 
     def test_the_keys_of_the_tests_are_flagged_by_the_unchanged_rule_in_their_headers(self):
-        for kind in ("plan", "spec", "roadmap", "adr"):
+        for kind in ("plan", "spec", "roadmap", "adr", "increment"):
             with self.subTest(kind=kind):
                 path = self.review_path(kind)
                 self.assertEqual("high_entropy", self.helper.secret_kind(self.header_of(path)))
                 self.assertEqual("high_entropy", self.helper.secret_kind(self.header_of(path), **self.helper._scan_options(path)))
 
     def test_the_header_of_a_review_file_does_not_fail_the_entropy_test(self):
-        for kind in ("plan", "spec", "roadmap", "adr"):
+        for kind in ("plan", "spec", "roadmap", "adr", "increment"):
             for name in self.REVIEW_NAMES:
                 path = self.review_path(kind, name=name)
                 with self.subTest(path=path):
@@ -409,44 +461,6 @@ class SecretScan(Base):
     def test_a_section_with_only_a_header_is_not_an_error(self):
         path = self.review_path()
         self.assertIsNone(self.helper.diff_secret_kind("--- HEAD/%s\n+++ work/%s\n" % (path, path)))
-
-    def test_a_test_directory_relaxes_only_the_generic_assignment_patterns(self):
-        self.assertIsNone(self.helper.diff_secret_kind(section("tests/fixture.py", LOGIN)))
-        self.assertEqual("pattern", self.helper.diff_secret_kind(section("tests/fixture.py", AWS)))
-        self.assertEqual("pattern", self.helper.diff_secret_kind(section("src/fixture.py", LOGIN)))
-        self.assertEqual("pattern", self.helper.diff_secret_kind(section("tests", LOGIN)))
-
-    def test_each_file_of_a_diff_is_scanned_under_its_own_options(self):
-        diff = section("package-lock.json", RANDOM) + section("src/a.py", RANDOM)
-        self.assertEqual("high_entropy", self.helper.diff_secret_kind(diff))
-        self.assertIsNone(self.helper.diff_secret_kind(section("package-lock.json", RANDOM)
-                                                       + section("tests/a.py", LOGIN)))
-
-    def test_a_line_that_looks_like_a_file_header_inside_a_hunk_changes_no_option(self):
-        spoof = ("--- HEAD/src/a.py\n+++ work/src/a.py\n@@ -1 +1,2 @@\n--- HEAD/package-lock.json\n"
-                 "+++ work/package-lock.json\n+" + RANDOM + "\n")
-        self.assertEqual("high_entropy", self.helper.diff_secret_kind(spoof))
-
-    def test_a_diff_whose_shape_is_not_understood_is_scanned_as_a_whole(self):
-        for diff in (RANDOM, "garbage\n" + RANDOM + "\n", "--- HEAD/package-lock.json\n+++ work/other\n+" + RANDOM + "\n",
-                     "--- HEAD/package-lock.json\n+++ work/package-lock.json\n@@ -0,0 +1 @@\n+a\n+" + RANDOM + "\n",
-                     "--- HEAD/package-lock.json\n+++ work/package-lock.json\n@@ -0,0 +1,9 @@\n+" + RANDOM + "\n",
-                     "--- HEAD/package-lock.json\n+++ work/package-lock.json\n@@ nonsense @@\n+" + RANDOM + "\n"):
-            self.assertEqual("high_entropy", self.helper.diff_secret_kind(diff))
-
-    def test_a_mode_line_and_a_missing_final_newline_are_part_of_a_diff_that_is_understood(self):
-        diff = ("mode HEAD/run.sh 100644 -> work/run.sh 100755\n"
-                "--- HEAD/package-lock.json\n+++ work/package-lock.json\n@@ -1 +1 @@\n-a\n+" + RANDOM
-                + "\n\\ No newline at end of file\n")
-        self.assertIsNone(self.helper.diff_secret_kind(diff))
-        self.assertEqual("pattern", self.helper.diff_secret_kind("mode HEAD/" + AWS + " 100644 -> work/x 100755\n"))
-
-    def test_a_hunk_header_with_an_absurd_count_is_a_shape_not_understood_and_not_an_error(self):
-        diff = "--- HEAD/package-lock.json\n+++ work/package-lock.json\n@@ -0,0 +1,%s @@\n+%s\n" % ("9" * 5000, RANDOM)
-        self.assertIsNotNone(self.helper.diff_secret_kind(diff))
-
-    def test_an_empty_diff_has_no_secret(self):
-        self.assertIsNone(self.helper.diff_secret_kind(""))
 
 
 class StateDigest(Base):
@@ -839,7 +853,7 @@ class RealCommit(Base):
 
     def test_the_hashes_of_a_new_review_state_file_do_not_fail_the_secret_scan(self):
         content = '{\n  "format": 1,\n  "rounds": [\n    {"document_sha256": "%s"}\n  ],\n  "seal": "%s"\n}\n' % (HEX64, HEX64)
-        for kind in ("plan", "spec", "roadmap", "adr"):
+        for kind in ("plan", "spec", "roadmap", "adr", "increment"):
             path = ".workbench/workbench/review-engine/%s-%s/state.json" % (kind, "ab12" * 4)
             with self.subTest(path=path):
                 os.makedirs(os.path.dirname(os.path.join(self.dir, path)), exist_ok=True)
@@ -859,11 +873,15 @@ class RealCommit(Base):
         self.assertEqual(("no_secret_lines",), self.checked(directory + "/state.json"))
 
     def flagged_review_directory(self):
-        """A review directory, relative to the scratch repository, whose key makes the unchanged scan report its files' headers."""
+        """A review directory, relative to the scratch repository, whose key makes the scan report its files' headers when
+        the review-key rule of plan `2026-12-08-describe-bounds-the-lines-that-differ`, increment B, is off: the key that
+        plan `2026-11-08-secret-scan-skips-review-file-paths` needed. The commit itself runs with the rule on."""
         for number in range(4000):
             key = hashlib.sha256(b"review key %d" % number).hexdigest()[:16]
             path = ".workbench/workbench/review-engine/plan-%s/ledger.md" % key
-            if self.helper.secret_kind("--- HEAD/%s\n+++ work/%s\n" % (path, path)) == "high_entropy":
+            with unittest.mock.patch.object(self.helper, "REVIEW_KEY_RE", re.compile(r"(?!)")):
+                kind = self.helper.secret_kind("--- HEAD/%s\n+++ work/%s\n" % (path, path))
+            if kind == "high_entropy":
                 os.makedirs(os.path.join(self.dir, os.path.dirname(path)))
                 return os.path.dirname(path)
         self.fail("no key found")

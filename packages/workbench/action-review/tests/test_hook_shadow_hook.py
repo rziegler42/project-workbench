@@ -49,7 +49,9 @@ here = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(here, "spec.json")) as handle:
     spec = json.load(handle)
 with open(os.path.join(here, "args.json"), "w") as handle:
-    json.dump({"argv": sys.argv[1:], "cwd": os.getcwd(), "env": dict(os.environ)}, handle)
+    # macOS gives every process __CF_USER_TEXT_ENCODING, so it is dropped by exact name; elsewhere this changes nothing.
+    env = {k: v for k, v in os.environ.items() if k != "__CF_USER_TEXT_ENCODING"}
+    json.dump({"argv": sys.argv[1:], "cwd": os.getcwd(), "env": env}, handle)
 if spec.get("child"):
     import subprocess
     subprocess.Popen([sys.executable, "-c", "import os, sys, time; open(sys.argv[1], 'w').write(str(os.getpid())); time.sleep(60)",
@@ -981,6 +983,8 @@ class Launcher(Base):
 
     def test_the_environment_holds_exactly_path_home_and_lang(self):
         self.assertEqual({"PATH", "HOME", "LANG"}, set(self.recorded_environment()))
+        # The recorder drops the one key macOS adds; the hook's own fixed environment must not hold it or anything else.
+        self.assertEqual({"PATH", "LANG"}, set(self.mod.ENVIRONMENT))
 
     def test_a_launcher_that_is_not_named_wb_is_not_run_because_the_engine_looks_for_that_name(self):
         other = os.path.join(self.wbdir, "mywb")

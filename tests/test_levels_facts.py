@@ -12,8 +12,8 @@ from workbench import declarations, levels, rules
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # A process module's checkpoints, as the code-work module declares them.
-CHECKPOINTS = ("approve-plan", "push-shared-branch", "submit-remote-job", "fetch-remote-output", "change-direction",
-               "accept-decision", "acknowledge-first-tier", "acknowledge-second-tier")
+CHECKPOINTS = ("approve-plan", "increment-verdict", "push-shared-branch", "submit-remote-job", "fetch-remote-output",
+               "change-direction", "accept-decision", "acknowledge-first-tier", "acknowledge-second-tier")
 # (name, owner-run arguments, all arguments, levels, checkpoint_of, asks, preview) as ``levels.command_entry`` gives them.
 GROUNDWORK = ("groundwork", ("accept",), ("accept", "preview"), (("accept", ("ask",)),), (("accept", "accept-decision"),),
               (), "preview")
@@ -114,7 +114,8 @@ class ACheckpoint(unittest.TestCase):
     def test_a_checkpoint_the_agent_follows_names_the_skills_that_state_it(self):
         keys = registry()
         self.assertEqual({"push-shared-branch": ("push-changes",), "submit-remote-job": ("run-remote-job",),
-                          "fetch-remote-output": ("run-remote-job",), "change-direction": ("draft-roadmap", "draft-spec")},
+                          "fetch-remote-output": ("run-remote-job",), "change-direction": ("draft-roadmap", "draft-spec"),
+                          "increment-verdict": ("run-increment",)},
                          {name: key.stated_by for name, key in keys.items() if key.stated_by})
         self.assertEqual(levels.STATED_BY, {name: key.stated_by for name, key in keys.items() if key.stated_by})
 

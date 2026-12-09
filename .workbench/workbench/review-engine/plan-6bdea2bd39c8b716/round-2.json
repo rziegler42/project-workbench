@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "Goal; completion criteria 5–6; Increment E; Increment F steps 4–6",
+      "problem": "The plan says `wb increment-check` confirms that every committed path outside the reviewed list is an allowed exemption, matching the roadmap candidate’s “reviewed files against the committed ones” boundary. But the specified command accepts only the reviewed paths and verifies only their review hashes; it is run before the Result/review record are written and has no final committed-list input or comparison. The stated installer guarantee therefore cannot be implemented as planned.",
+      "severity": "major",
+      "suggestion": "Either make `increment-check` receive and validate the final committed list, including the plan-region and engine-record exemptions, immediately before commit; or narrow the Goal/candidate-derived claim to an enforcement performed only by the skills."
+    },
+    {
+      "id": "R2-F2",
+      "location": "Increment G — Outcome, Affected areas, steps 4–5; completion criterion 7",
+      "problem": "G requires an evidence note “beside” accepted decision A but gives no separate path or record format. Editing the accepted decision would violate the repository rule that accepted decisions are never rewritten, while an unspecified adjacent tracked document leaves the required evidence and its commit target undefined.",
+      "severity": "major",
+      "suggestion": "Keep the trial evidence in the plan Result and the named spec, and leave decision A unchanged; if a durable adjacent record is required, name a new distinct document and its lifecycle explicitly."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The plan still lacks an implementable check of the committed-list exemptions and leaves its trial evidence path ambiguous around an accepted decision.",
+  "verdict": "changes_needed"
+}

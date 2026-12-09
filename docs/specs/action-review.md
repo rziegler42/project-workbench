@@ -1225,7 +1225,7 @@ was reviewed by the approver and declines under `describe` (`safe-git.md`).
   that would be declined for that reason alone, and none after the change (plan `2026-11-06-secret-scan-skips-hash-records`). The
   15 patterns still run on both. The residual risk is a hex secret placed in one of those two kinds of file, which only the model,
   GitHub push protection and `safe-git push-check` stand behind. A review's state file
-  (`.workbench/workbench/review-engine/<plan|spec|roadmap|adr>-<16 lowercase hex>/state.json`, an exact shape; the files of a review
+  (`.workbench/workbench/review-engine/<plan|spec|roadmap|adr|increment>-<16 lowercase hex>/state.json`, an exact shape; the files of a review
   are committed since the decision `2026-11-07-review-records-are-committed-with-the-project`) skips the entropy test too, because
   it holds the document hashes and the seal, a 64-hex value on a line that names no checksum (plan
   `2026-11-08-secret-scan-skips-review-state`): on 2026-11-08, at commit `dc572c9`, Python 3.15.0, the same read-only approximation
@@ -1247,12 +1247,59 @@ was reviewed by the approver and declines under `describe` (`safe-git.md`).
   `schema.json` was declined for such a key: 13 of the 75 tracked review directories on 2026-11-08, 55 of the tracked review files, and
   nothing else in them (plan `2026-11-08-secret-scan-skips-review-file-paths`). For a section whose path is exactly one of the four files
   of a review (`state.json`, `ledger.md`, `schema.json` and `round-<n>.json` with `<n>` from 1 to 1000, which is the review engine's
-  `MAX_ROUNDS`, in `.workbench/workbench/review-engine/<plan|spec|roadmap|adr>-<16 lowercase hex>/`) the two header lines are now scanned
+  `MAX_ROUNDS`, in `.workbench/workbench/review-engine/<plan|spec|roadmap|adr|increment>-<16 lowercase hex>/`) the two header lines are now scanned
   with the entropy test off and the 15 patterns on, and the content under the file's own options as before. This loosens little by
   construction: the only free part of such a path is 16 hex characters and a number, so it cannot carry a secret worth catching, and a
   look-alike path is scanned in full. Measured at commit `df724b4` with the same read-only approximation (Python 3.15.0): of the 397
   tracked review files scanned with their content, 55 flagged before and none after; of the last 70 commits 5 before and 4 after, and the
   four that remain hold the helper's table of pinned hashes and test files with deliberate fake credentials, not a review file.
+  **Three token forms that are not credentials** (plan `2026-12-08-describe-bounds-the-lines-that-differ`, increment B). A
+  sample of the last 200 commits of this repository and of the owner's knowledge-base project found forms that read as
+  random tokens. The owner named four; three are narrowed, each by its form, never by a path:
+  - **A plain name set to a number.** A name of at least three parts joined by `_` or `-`, each a plain word or a
+    number of up to 6 digits, then the first `=`, then nothing or a number of up to 6 digits (`NAME_OF_IT=1`,
+    `SAFE_GIT_DESCRIBE_MAX_COST=200000`). Any other value, a path or a word included, is judged with its name as one
+    token, as before: a random word cannot be told from a plain one, and a short value is never suspect on its own. The
+    one thing the scan no longer catches here is a number of up to 6 digits after such a name, such as a PIN, which
+    no key or token generator produces. The patterns still read the whole line.
+  - **A character-set literal.** A token made only of runs of consecutive characters, each run at least 4 long, such as
+    the alphabet in a set of allowed characters.
+  - **A review directory or key.** `<plan|spec|roadmap|adr|increment>-<16 lowercase hex>`, as the whole token or as one
+    segment of a token the scan reads as a path (at least half its segments wordy), in any path, not only under
+    `review-engine/`. The other segments of the path are judged as before. A look-alike with a longer hex part, or with
+    more after it, is scanned as before. This covers the review-file header that plan `2026-11-08-secret-scan-skips-review-file-paths`
+    exempted; that exemption is kept, and its tests run with this rule turned off.
+
+  The fourth, a `{placeholder}` as the assigned value of the quoted generic assignment, is not narrowed: a random lowercase
+  secret in braces cannot be told from a placeholder name, and narrowing it removed one flagged commit of the sample.
+
+  Measured on 2026-12-08 with the same read-only approximation (Python 3.15.0, the engine at `5ccd19b` and with the
+  change), over the last 200 commits:
+  - this repository: 16 commits flagged before, 12 after;
+  - knowledge-base: 45 before, 40 after.
+
+  What remains is shapes the owner chose to leave:
+  - hex digests, which no token form tells apart from a hex key;
+  - 26-character ULIDs;
+  - snake-case identifiers with mixed letter-and-digit words;
+  - test identifiers with a hex suffix;
+  - deliberate fake credentials in tests;
+  - a plain name set to a path, which a random path cannot be told from;
+  - a `{placeholder}` as an assigned value.
+
+  The residual risk:
+  - a value of a plain name other than a number of up to 6 digits is judged with its name, as before; a number of up to
+    6 digits after such a name, such as a PIN, now passes;
+  - a name made of plain words (lowercase, uppercase or capitalized) and short numbers, such as
+    `qmzxwplk_837164_PLKQZXWV`, followed by `=` and nothing or
+    such a number, now passes; the same text without the `=` already passed before the change, so this is no new place
+    to hold a secret, and the owner accepted it;
+  - a secret of hex under 32 characters or of exactly 40, or of base64 holding `/`, set as a path segment beside a review
+    key can now pass; the same secret in any other path already passed, since the review key, not the secret, was what
+    the scan flagged;
+  - a secret could otherwise pass only if it were itself a run of consecutive characters or exactly a review key. No key
+    generator produces either shape; a deliberate encoding can, as it can elsewhere (about 60 bits in 40 characters of
+    runs).
 - A reply schema swapped after the helper checked it and before the bridge reads it is not covered, because the bridge reads
   the path itself; the reply is validated again against the rule, so only instruction text could reach the vendor. A fix
   needs a bridge that takes the schema's content.

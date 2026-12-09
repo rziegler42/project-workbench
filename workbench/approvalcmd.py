@@ -21,15 +21,18 @@ helper's report; what the region is belongs to the helper (``2026-10-22-plan-che
 passing the path rules, none repeated. The edit gate reads it (``gate_hook.py``).
 
 ``resolve_delegation`` also finds the one installed module that provides ``peer-review`` and declares ``convergence``,
-held to the same pin rules, and ``delegable`` and ``convergence`` run the two commands a delegated approval reads
-(``docs/specs/trust-and-approval.md``, "Delegated plan approval records"), each within its bound, and accept exactly
-one JSON object and a newline.
+held to the same pin rules (``resolve_provider``), and ``delegable`` and ``convergence`` run the two commands a delegated
+approval reads (``docs/specs/trust-and-approval.md``, "Delegated plan approval records"), each within its bound, and
+accept exactly one JSON object and a newline. ``increment_convergence`` runs the same ``convergence`` argument for one
+increment of a plan, ``<plan>#<label>``, for the increment check (``incrementcheck.py``), and reads a report of kind
+``increment`` within ``MAX_INCREMENT_REPORT`` bytes; ``parse_convergence`` still accepts a plan's report only.
 
 Nothing here writes to the project or to the guarded store. Every refusal is an ``ApprovalError``.
 """
 
 import collections
 import re
+import unicodedata
 
 from . import commands, launch, manifest
 from .wbkit import display, jsonstrict, profiles, project, safefs
@@ -47,6 +50,9 @@ MAX_REASON = 200
 MAX_BRIDGE = 64
 MAX_MODEL = 200
 MAX_ROUNDS = 5
+MAX_INCREMENT_REPORT = 65536
+MAX_INCREMENT_PATHS = 100
+MAX_INCREMENT_PATH = 240
 
 Resolved = collections.namedtuple(
     "Resolved", "root project_id package module declaration helper_sha256 command argument kit active checkpoints "
@@ -61,9 +67,16 @@ Delegability = collections.namedtuple("Delegability", "delegable reason document
 Requested = collections.namedtuple("Requested", "bridge model effort options profile")
 Convergence = collections.namedtuple(
     "Convergence", "converged document_sha256 rounds_used bound bridge model review closed last_requested", defaults=(None,))
+# The convergence of the review of one increment: a ``Convergence``'s fields and the plan, the label, the head the last round
+# was given and its paths, each ``(path, sha256 or None for a path it read as absent)``.
+IncrementReview = collections.namedtuple(
+    "IncrementReview", "converged document_sha256 rounds_used bound bridge model review closed last_requested plan label head "
+    "paths")
 
 _HASH = re.compile(r"[0-9a-f]{64}\Z")
 _REVIEW = re.compile(r"plan-[0-9a-f]{16}\Z")
+_INCREMENT_REVIEW = re.compile(r"increment-[0-9a-f]{16}\Z")
+_COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 
 
 class ApprovalError(Exception):
@@ -132,6 +145,12 @@ def resolve_delegation(guarded, start, *, check=None):
     if not process.delegable:
         raise ApprovalError("the approval command of %s/%s declares no delegability argument; nothing was run"
                             % (process.package, process.module))
+    return process, resolve_provider(guarded, ident, found)
+
+
+def resolve_provider(guarded, ident, found):
+    """The ``Provider``: the one ``Installed`` module of `found` that provides ``peer-review`` and declares ``convergence``, its
+    pin held to the rules of ``wb run``, or ``ApprovalError``. Nothing is started."""
     providers = [item for item in found if "peer-review" in item.module.provides and item.module.convergence]
     what = "installed module provides peer-review with a convergence argument"
     if not providers:
@@ -146,8 +165,8 @@ def resolve_delegation(guarded, start, *, check=None):
         pin = commands.check_pin(guarded, ident, declared)
     except commands.CommandError as exc:
         raise ApprovalError(str(exc))
-    return process, Provider(root, ident, item.package, module.name, item.declaration, pin.sha256, command.name,
-                             module.convergence["argument"], pin.kit)
+    return Provider(item.root, ident, item.package, module.name, item.declaration, pin.sha256, command.name,
+                    module.convergence["argument"], pin.kit)
 
 
 def resolved(guarded, root, ident, item):
@@ -283,6 +302,15 @@ def convergence(guarded, provider, plan, *, timeout=None):
                                       timeout or TIMEOUT, "the convergence command"))
 
 
+def increment_convergence(guarded, provider, plan, label, *, timeout=None):
+    """The ``IncrementReview`` the provider's ``convergence`` argument gives for ``<plan>#<label>``, `plan` root-relative, or
+    ``ApprovalError``. The report must name that plan and that label."""
+    plan = _plan_argument(plan)
+    return parse_increment_convergence(_capture(guarded, provider, [provider.argument, "%s#%s" % (plan, label)],
+                                                MAX_INCREMENT_REPORT, timeout or TIMEOUT, "the convergence command"),
+                                       plan, label)
+
+
 def _object(data, what, limit, fields):
     """The one JSON object in the bytes `data` a command printed, which must hold exactly `fields`."""
     if not data.endswith(b"\n") or data.count(b"\n") != 1:
@@ -368,16 +396,36 @@ def _requested(value, what):
     return Requested(bridge, model, effort, options, profile)
 
 
-def parse_convergence(data):
-    """The ``Convergence`` in the bytes `data` a convergence command printed, or ``ApprovalError``. Format 1 reads as an unknown
-    request. Format 2 adds exactly one field, ``last_requested`` (null, or the five fields of ``Requested``)."""
-    what = "the convergence command"
+def _one_object(data, what, limit):
     if not data.endswith(b"\n") or data.count(b"\n") != 1:
         raise ApprovalError("%s's report is not one line ending in a newline" % what)
     try:
-        report = jsonstrict.parse_object(data[:-1], MAX_CONVERGENCE_REPORT)
+        return jsonstrict.parse_object(data[:-1], limit)
     except ValueError as exc:
         raise ApprovalError("%s's report is not one JSON object: %s" % (what, _shown(exc, 80)))
+
+
+def _convergence(report, what, review_form, review_text):
+    """The fields a plan's and an increment's report share, as a ``Convergence``, or ``ApprovalError``."""
+    digest = report["document_sha256"]
+    if not isinstance(digest, str) or not _HASH.match(digest):
+        raise ApprovalError("%s's document_sha256 is not 64 lowercase hexadecimal characters" % what)
+    review = report["review"]
+    if not isinstance(review, str) or not review_form.match(review):
+        raise ApprovalError("%s's review is not %s and 16 lowercase hexadecimal characters" % (what, review_text))
+    model = None if report["model"] is None else _text(report, what, "model", MAX_MODEL)
+    last = _requested(report["last_requested"], what) if report["format"] == 2 else None
+    return Convergence(_flag(report, what, "converged"), digest, _count(report, what, "rounds_used"),
+                       _count(report, what, "bound"), _text(report, what, "bridge", MAX_BRIDGE), model, review,
+                       _flag(report, what, "closed"), last)
+
+
+def parse_convergence(data):
+    """The ``Convergence`` in the bytes `data` a convergence command printed, or ``ApprovalError``. Format 1 reads as an unknown
+    request. Format 2 adds exactly one field, ``last_requested`` (null, or the five fields of ``Requested``). Only a plan's
+    report is accepted."""
+    what = "the convergence command"
+    report = _one_object(data, what, MAX_CONVERGENCE_REPORT)
     version = report.get("format")
     if type(version) is not int or version not in (1, 2):
         raise ApprovalError("%s's report has a format this workbench does not read" % what)
@@ -386,14 +434,49 @@ def parse_convergence(data):
         raise ApprovalError("%s's report must hold exactly %s" % (what, ", ".join(fields)))
     if report["kind"] != "plan":
         raise ApprovalError("%s's report is not of a plan" % what)
-    digest = report["document_sha256"]
-    if not isinstance(digest, str) or not _HASH.match(digest):
-        raise ApprovalError("%s's document_sha256 is not 64 lowercase hexadecimal characters" % what)
-    review = report["review"]
-    if not isinstance(review, str) or not _REVIEW.match(review):
-        raise ApprovalError("%s's review is not plan- and 16 lowercase hexadecimal characters" % what)
-    model = None if report["model"] is None else _text(report, what, "model", MAX_MODEL)
-    last = _requested(report["last_requested"], what) if version == 2 else None
-    return Convergence(_flag(report, what, "converged"), digest, _count(report, what, "rounds_used"),
-                       _count(report, what, "bound"), _text(report, what, "bridge", MAX_BRIDGE), model, review,
-                       _flag(report, what, "closed"), last)
+    return _convergence(report, what, _REVIEW, "plan-")
+
+
+_INCREMENT_FIELDS = ("format",) + _CONVERGENCE_FIELDS + ("last_requested", "plan", "label", "head", "paths")
+
+
+def parse_increment_convergence(data, plan, label):
+    """The ``IncrementReview`` in the bytes `data` a convergence command printed for ``<plan>#<label>``, or ``ApprovalError``.
+    Only a report of format 2 and kind ``increment`` is read, and it must name `plan` and `label`. Its paths are 1 to
+    ``MAX_INCREMENT_PATHS`` objects of exactly ``path`` and ``sha256``: a root-relative path that passes the path rules, cannot
+    be taken for an option and is named once in any case, and the SHA-256 the round read or null for a path it read as
+    absent."""
+    what = "the convergence command"
+    report = _one_object(data, what, MAX_INCREMENT_REPORT)
+    if type(report.get("format")) is not int or report.get("format") != 2:
+        raise ApprovalError("%s's report has a format this workbench does not read for an increment" % what)
+    if set(report) != set(_INCREMENT_FIELDS):
+        raise ApprovalError("%s's report must hold exactly %s" % (what, ", ".join(_INCREMENT_FIELDS)))
+    if report["kind"] != "increment":
+        raise ApprovalError("%s's report is not of an increment" % what)
+    found = _convergence(report, what, _INCREMENT_REVIEW, "increment-")
+    if report["plan"] != plan or report["label"] != label:
+        raise ApprovalError("%s's report is not of the increment %s" % (what, _shown("%s#%s" % (plan, label), 120)))
+    head = report["head"]
+    if not isinstance(head, str) or not _COMMIT.match(head):
+        raise ApprovalError("%s's head is not 40 lowercase hexadecimal characters" % what)
+    paths = report["paths"]
+    if not isinstance(paths, list) or not 1 <= len(paths) <= MAX_INCREMENT_PATHS:
+        raise ApprovalError("%s's paths must be a list of 1 to %d entries" % (what, MAX_INCREMENT_PATHS))
+    read, folded = [], set()
+    for entry in paths:
+        if not isinstance(entry, dict) or set(entry) != {"path", "sha256"}:
+            raise ApprovalError("%s's paths hold an entry that is not exactly path and sha256" % what)
+        path, digest = entry["path"], entry["sha256"]
+        if not isinstance(path, str) or not 1 <= len(path) <= MAX_INCREMENT_PATH or not safefs.relpath_ok(path) \
+                or path.startswith("-"):
+            raise ApprovalError("%s's paths hold a path that is not one to %d characters passing the path rules"
+                                % (what, MAX_INCREMENT_PATH))
+        if digest is not None and not (isinstance(digest, str) and _HASH.match(digest)):
+            raise ApprovalError("%s's paths hold a sha256 that is not null or 64 lowercase hexadecimal characters" % what)
+        fold = unicodedata.normalize("NFC", path).casefold()
+        if fold in folded:
+            raise ApprovalError("%s's paths name one path twice" % what)
+        folded.add(fold)
+        read.append((path, digest))
+    return IncrementReview(*(tuple(found) + (plan, label, head, tuple(read))))

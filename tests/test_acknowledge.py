@@ -467,16 +467,18 @@ class ReviewRecords(Acknowledge):
             self.record("plan", 2, "state.json"),
             self.record("spec", 3, "ledger.md"), self.record("spec", 3, "schema.json"),
             self.record("adr", 4, "state.json"),
+            self.record("increment", 5, "state.json"), self.record("increment", 5, "round-1.json"),
         ):
             self.add(path)
         code, out, err = self.run_it()
         self.assertEqual((0, ""), (code, err), out)
-        self.assertIn("review records added: 8 files in 4 directories\n", out)
+        self.assertIn("review records added: 10 files in 5 directories\n", out)
         self.assertIn("\n  plan: 5 files in 2 directories\n", out)
         self.assertIn("\n  spec: 2 files in 1 directory\n", out)
         self.assertIn("\n  adr: 1 file in 1 directory\n", out)
+        self.assertIn("\n  increment: 2 files in 1 directory\n", out)
         self.assertNotIn("roadmap:", out)
-        self.assertIn("differences from what was last acknowledged: 8\n", out)
+        self.assertIn("differences from what was last acknowledged: 10\n", out)
 
     def test_whatever_is_not_exactly_a_record_is_a_line(self):
         self.installed_project()

@@ -60,11 +60,11 @@ class Declaration(unittest.TestCase):
         for field in ("writes", "fills", "checks", "helpers", "blocks", "slots", "layout"):
             self.assertNotIn(field, document)
 
-    def test_the_command_has_its_own_name_and_the_fifteen_arguments(self):
+    def test_the_command_has_its_own_name_and_the_sixteen_arguments(self):
         self.assertEqual(["review-engine"], list(declaration()["commands"]))
         command = declaration()["commands"]["review-engine"]
-        self.assertEqual(["status", "init", "review-plan", "review-spec", "review-roadmap", "review-adr", "decide",
-                          "amend", "extend", "reset", "archive", "prune", "convergence", "record-paths", "preview"],
+        self.assertEqual(["status", "init", "review-plan", "review-spec", "review-roadmap", "review-adr", "review-increment",
+                          "decide", "amend", "extend", "reset", "archive", "prune", "convergence", "record-paths", "preview"],
                          command["arguments"])
         self.assertEqual((HELPER, "python", 1), (command["helper"], command["runtime"], command["kit"]))
 
@@ -180,6 +180,9 @@ class Skill(unittest.TestCase):
         for argument in declaration()["commands"]["review-engine"]["arguments"]:
             if argument == "convergence":
                 continue   # the installer asks it for a delegated plan approval; the skill's guidance is increment E
+            if argument == "review-increment":
+                continue   # the review of one increment; the skill that runs an increment says how (plan
+                           # `2026-12-08-continue-increments-without-the-owner`, increment F)
             self.assertIn(argument, mentioned, argument)
 
     def test_it_says_to_commit_the_files_of_the_review_with_the_plan_it_completes(self):

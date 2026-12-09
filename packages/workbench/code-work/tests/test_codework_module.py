@@ -82,13 +82,24 @@ class Declaration(unittest.TestCase):
         self.assertEqual({"command": "code-work", "argument": "region", "active": "active",
                           "delegable": "delegable"}, declaration()["approval"])
 
-    def test_it_declares_the_eight_checkpoints_all_stopping_by_default_and_the_three_caps(self):
+    def test_it_declares_the_nine_checkpoints_all_stopping_by_default_and_the_three_caps(self):
         document = declaration()
-        self.assertEqual(["approve-plan", "push-shared-branch", "submit-remote-job", "fetch-remote-output",
-                          "change-direction", "accept-decision", "acknowledge-first-tier",
+        self.assertEqual(["approve-plan", "increment-verdict", "push-shared-branch", "submit-remote-job",
+                          "fetch-remote-output", "change-direction", "accept-decision", "acknowledge-first-tier",
                           "acknowledge-second-tier"], document["checkpoints"])
         self.assertEqual([("review-rounds", 3, 5), ("same-failure-retries", 1, 2), ("reviewer-exchanges", 6, 12)],
                          [(cap["name"], cap["default"], cap["ceiling"]) for cap in document["caps"]])
+
+    def test_run_increment_states_the_increment_verdict_and_reads_it_with_wb_settings(self):
+        """Plan `2026-12-08-continue-increments-without-the-owner`, increment C, and the route of increment F: the skill reads
+        the level and reports and waits at every reading but `delegated` and `none`, and for a plan that is not delegable; its
+        closed list is the commands it names, `wb settings` among them."""
+        text = " ".join(neutral_tree()[os.path.join("skills", "run-increment", "SKILL.md")].decode("utf-8").split())
+        for clause in ("Run `wb settings` and read the line `level increment-verdict:`",
+                       "at any reading but `delegated` or `none`, and for a plan that is not delegable, report and wait",
+                       "the plan's own verification, `wb settings` and the commands named here"):
+            self.assertIn(clause, text)
+        self.assertNotIn("Until this skill gives the route for those two levels", text)
 
     def test_the_declared_names_are_the_ones_the_spec_tables_list(self):
         with open(os.path.join(ROOT, "docs", "specs", "code-work.md"), encoding="utf-8") as handle:

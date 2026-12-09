@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "Increment B, Steps 3–4; Completion criterion 4",
+      "problem": "The required preservation test is only for a “real key shape of the same kind.” The scanner collapses all named credential regexes into the single returned kind `pattern`, so that test can pass while a narrowed option accidentally stops detecting other real token patterns that previously matched. This does not substantiate the stated outcome that every previously detected real key shape remains detected.",
+      "severity": "major",
+      "suggestion": "For every exemption or option change, name the exact matcher(s) and file/path condition affected, and require regression cases for each affected credential pattern (plus the relevant entropy/long-hex detector where applicable), not merely one representative `pattern` case."
+    },
+    {
+      "id": "R1-F2",
+      "location": "Risks and sensitive actions; Increments A and B",
+      "problem": "Both increments alter protections at a privileged boundary: A changes the hostile-input bound before diffs reach a cloud bridge, and B narrows the secret scan. The plan only recommends security review; it does not include the required owner decision point before the affected commits, so implementation can proceed without resolving that explicitly identified review need.",
+      "severity": "major",
+      "suggestion": "Add an explicit checkpoint that asks the owner whether to run the installed security review for each surface before its increment proceeds, and state the conditional verification/result handling if the owner declines."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The diff-bound work is aligned with the named specs, but the secret-scan preservation evidence and security-review checkpoint need strengthening.",
+  "verdict": "changes_needed"
+}

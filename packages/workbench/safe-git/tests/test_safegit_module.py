@@ -14,7 +14,7 @@ import tempfile
 import unittest
 
 from tests import support_install
-from workbench import commands, declarations, firstparty, harnessplan, levels, neutral, pins, verify
+from workbench import command_gate, commands, declarations, firstparty, harnessplan, levels, neutral, pins, verify
 from workbench.wbkit import project
 
 import support_git
@@ -164,7 +164,7 @@ class Skill(unittest.TestCase):
                      "needs:", "tools:", "claude", "Claude", "codex", "Codex", "claude-workflow", "ask-codex"):
             self.assertNotIn(word, text, word)
         self.assertIsNone(re.search(r"\b(pin|launch)\b", text))
-        self.assertIsNone(re.search(r"(?<!safe-)\bgit\b", text))
+        self.assertIsNone(re.search(r"(?<!safe-)\bgit\b", text.replace("`git rev-parse HEAD`", "")))
         found = set(re.findall(r"wb run [a-z-]+ [a-z]+", text))
         self.assertEqual({"wb run safe-git commit", "wb run safe-git describe", "wb run safe-git remove"}, found)
         self.assertNotIn("wb ", re.sub(r"wb run safe-git (commit|describe|remove)", "", text))
@@ -199,6 +199,43 @@ class Skill(unittest.TestCase):
         self.assertNotIn("the two commands", text)
         self.assertIn("the three commands `wb run safe-git describe`, `wb run safe-git commit` and `wb run safe-git remove`", text)
         self.assertNotIn("Run `wb run safe-git commit --expected-head <hash> --subject '<subject>' -- <path>...`", text)
+
+    def test_it_reads_the_digest_without_a_pipe(self):
+        """Plan `2026-12-08-continue-increments-without-the-owner`, increment B: `describe` runs alone, the digest is read
+        where the output is, and the head comes from one named command."""
+        text = " ".join(skill_text().split())
+        for rule in ("Run it alone, as one command, with no pipe, redirect or `cd`",
+                     "When the output is shown in full, read the digest there",
+                     "When the harness saved the output to a file",
+                     "read the digest from that file with one plain",
+                     "with single-quoted arguments and nothing else",
+                     "which a file-reading tool may cut short",
+                     "A digest is printed only when `ok` is true"):
+            self.assertIn(rule, text, rule)
+        self.assertNotIn("file-reading tool or", text)
+        third = text[text.index("3. Find the full 40-digit hash"):text.index("4. Write the subject")]
+        self.assertIn("`git rev-parse HEAD`, run alone", third)
+        self.assertEqual(1, len(re.findall(r"\bgit rev-parse\b", text)))
+
+    def test_the_digest_read_is_a_plain_data_read_for_the_gate(self):
+        """The `grep -o` form the skill gives passes the gate's data-read rule with a saved file's path put in."""
+        forms = re.findall(r"`(grep -o '[^']*' <file>)`", skill_text())
+        self.assertEqual(1, len(forms))
+        command = forms[0].replace("<file>", "/private/tmp/claude-501/x/tool-results/b1.txt")
+        self.assertTrue(command_gate.reads_as_data(command), command)
+        self.assertIn("state_digest", command)
+
+    def test_the_digest_pattern_takes_only_the_state_digest(self):
+        """Run on compact output as `describe` prints it, the pattern finds the state digest and not the given one, and
+        finds nothing when the digest is null."""
+        pattern = re.findall(r"`grep -o '([^']*)' <file>`", skill_text())[0]
+        digest, given = "a" * 64, "b" * 64
+        for facts in ({"given_state_digest": given, "state_digest": digest},
+                      {"state_digest": digest, "given_state_digest": given}):
+            out = json.dumps({"ok": True, "facts": facts}, separators=(",", ":"))
+            self.assertEqual(['"state_digest":"%s"' % digest], re.findall(pattern, out))
+        out = json.dumps({"ok": False, "facts": {"given_state_digest": given, "state_digest": None}}, separators=(",", ":"))
+        self.assertEqual([], re.findall(pattern, out))
 
     def test_it_makes_the_owner_approve_a_deletion_after_the_preview(self):
         text = " ".join(skill_text().split())

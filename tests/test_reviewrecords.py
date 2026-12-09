@@ -29,7 +29,7 @@ def record(kind="plan", key=HASH, name="state.json"):
 
 class Accepts(unittest.TestCase):
     def test_every_kind_and_every_name(self):
-        for kind in ("plan", "spec", "roadmap", "adr"):
+        for kind in ("plan", "spec", "roadmap", "adr", "increment"):
             for name in ("state.json", "ledger.md", "schema.json", "round-1.json", "round-12.json", "round-9999.json"):
                 found = reviewrecords.record_of(added(record(kind=kind, name=name)))
                 self.assertEqual(found, (kind, "%s-%s" % (kind, HASH)), (kind, name))

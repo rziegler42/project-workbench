@@ -12,8 +12,8 @@ import stat
 import sys
 
 from . import (acknowledge, agent_gate, approvalcmd, approve, attach, check, command_gate, delegation, doctor, enroll, firstparty,
-               gate_hook, gatelog, harnesses, install, launch, levelrun, levels, pins, planapprovals, preview, recover,
-               rendering, rerender, settings, settingscmd, sources, store, target, upgrade, verify)
+               gate_hook, gatelog, harnesses, incrementcheck, install, launch, levelrun, levels, pins, planapprovals, preview,
+               recover, rendering, rerender, settings, settingscmd, sources, store, target, upgrade, verify)
 from . import commands as module_commands
 from .layout import NAME_PATTERN
 from .wbkit import digest as kitdigest, display, safefs
@@ -64,6 +64,7 @@ USAGE = ("usage: python3 -m workbench verify [<package> | --dir <path>] "
          "       python3 -m workbench approve-plan <plan>   (owner-run, terminal only)\n"
          "       python3 -m workbench plan-status <plan>   (read-only)\n"
          "       python3 -m workbench delegate-approve-plan <plan>\n"
+         "       python3 -m workbench increment-check <plan>#<label> --head <hash> -- <path>...   (read-only)\n"
          "       python3 -m workbench settings   (read-only)\n"
          "       python3 -m workbench gate <harness>   (read-only; the harness's hook runs it)\n"
          "       python3 -m workbench agent-gate <harness> <agent>   (a confined agent's hook runs it; it makes only the agent's scratch directory)\n"
@@ -737,6 +738,19 @@ def _plan_command(name, tokens, out, err, store_root, distribution, stdin):
     return planapprovals.approve_plan(opened[0], tokens, stdin if stdin is not None else sys.stdin, out, err)
 
 
+def _increment_check(tokens, out, err, store_root, distribution):
+    """``increment-check``: the arguments are checked by ``incrementcheck`` and never parsed as options here. Only the wrapper is
+    checked; nothing else is printed, so the one line stays alone on its stream."""
+    if incrementcheck.arguments(tokens) is None:
+        err.write(incrementcheck.USAGE)
+        return 2
+    opened = _open_store(store_root, err)
+    if opened is None:
+        return 1
+    launch.install_wrapper(opened[0], distribution or firstparty.default_distribution())
+    return incrementcheck.increment_check(opened[0], tokens, out, err)
+
+
 def _settings(tokens, out, err, store_root, distribution):
     """``settings``: no argument. Only the wrapper is checked; nothing else is printed, so standard output
     holds only the settings lines."""
@@ -846,6 +860,8 @@ def main(argv, out=None, err=None, *, store_root=None, distribution=None, stdin=
         return _settings(argv[1:], out, err, store_root, distribution)
     if argv and argv[0] in ("approve-plan", "plan-status", "delegate-approve-plan"):
         return _plan_command(argv[0], argv[1:], out, err, store_root, distribution, stdin)
+    if argv and argv[0] == "increment-check":
+        return _increment_check(argv[1:], out, err, store_root, distribution)
     if argv and argv[0] == "preview":
         return _preview(argv, out, err, store_root, distribution, home)
     if argv and argv[0] == "acknowledge":

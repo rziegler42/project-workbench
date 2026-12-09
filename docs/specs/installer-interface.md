@@ -180,6 +180,7 @@ says so.
 | `approve-plan` | project | a plan path, and at `ask` `--digest <32 hex>` | the guarded store: a plan approval record, and the level log when it runs without a terminal | yes, owner-run; the owner may set it to `ask` or `none` | built |
 | `plan-status` | project | a plan path, optionally `--digest` | nothing | no | built |
 | `delegate-approve-plan` | project | a plan path | the guarded store: a delegated plan approval record | no, agent-run | built |
+| `increment-check` | project | `<plan>#<label>`, `--head <40 hex>`, `--` and the committed paths | nothing | no, agent-run | built |
 | `settings` | project | nothing | nothing | no | built |
 | `gate` | project | a harness name, and the hook's JSON on standard input | nothing | no | built |
 | `agent-gate` | project | a harness name, an agent name, and the hook's JSON on standard input | nothing | no | built |
@@ -660,6 +661,17 @@ no harness denies it. It writes only the `plan-approvals` record in the guarded 
 nothing. The checks, their order, the facts it reads from the process module and from a `peer-review` provider, the
 record and the exit codes are in `trust-and-approval.md`, "Delegated plan approval records". It reads no plan section
 itself: the process module's declared, pinned commands do.
+
+### `increment-check` *(built by plan `2026-12-08-continue-increments-without-the-owner`, increment E)*
+
+`wb increment-check '<plan>#<label>' --head <40 hex> -- <committed path>...` runs from anywhere inside a project, with the root and
+the plan path found as `approve-plan` finds them. The agent runs it just before the commit of an increment, with the final list
+of the paths the commit holds. It is not owner-run and no harness denies it; its key, `wb increment-check`, is agent-safe, of the class
+`reads`, offers `block` and `none` and defaults to `none`. It writes nothing, commits nothing and reads the level of no
+checkpoint. The arguments are exactly that shape: the label is a letter or digit and up to 63 more of letters, digits, `.`, `_` and
+`-`, the head is 40 lowercase hexadecimal digits, and at least one path follows `--`; anything else is a usage error (exit 2). It prints
+`ok: <plan>#<label> head <hash>, <n> paths` and exits 0, or one line `refused: <reason>` on standard error and exits 1. The checks
+and their order are in `trust-and-approval.md`, "The increment check".
 
 ### What the approval commands print *(built 2026-10-29 by plan `2026-10-29-approvals-name-the-approver`, commits `3aae9c5` and `ab1ed81`)*
 

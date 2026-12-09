@@ -198,6 +198,7 @@ STATED_RULES = {
     "submit-remote-job": r"(?i)submit and fetch only on the owner.s word",
     "fetch-remote-output": r"(?i)submit and fetch only on the owner.s word",
     "change-direction": r"(?i)direction.{0,80}needs the owner",
+    "increment-verdict": r"(?i)level increment-verdict:.{0,300}report and wait",
 }
 
 
@@ -426,7 +427,8 @@ class EachReaderFindsADisagreementItIsGiven(unittest.TestCase):
 
     def test_the_rule_of_each_agent_followed_checkpoint_is_set(self):
         stated = {name for name, key in self.keys.items() if key.stated_by}
-        self.assertEqual({"push-shared-branch", "submit-remote-job", "fetch-remote-output", "change-direction"}, stated)
+        self.assertEqual({"push-shared-branch", "submit-remote-job", "fetch-remote-output", "change-direction",
+                          "increment-verdict"}, stated)
         self.assertEqual(stated, set(STATED_RULES))
 
     def test_a_text_that_names_a_key_at_ask_without_the_ask_flow(self):
@@ -452,6 +454,15 @@ class EachReaderFindsADisagreementItIsGiven(unittest.TestCase):
     def test_a_text_that_names_a_key_that_cannot_be_set_to_ask_needs_no_ask_flow(self):
         path = "some-module/harness/neutral/skills/x/SKILL.md"
         self.assertEqual([], list(ask_flow(self.keys, [(path, "- Never run `fetch-overwrite`.\n- Run `wb run safe-git commit`.\n")])))
+
+    def test_the_spec_names_the_increment_verdict_among_the_keys_that_offer_none(self):
+        """Plan ``2026-12-08-continue-increments-without-the-owner``, increment C: the spec's list is read for the new key, and
+        leaving it out is a disagreement."""
+        text = read(SPEC)
+        self.assertIn("increment-verdict", spec_offers(text)[1])
+        gone = text.replace("`increment-verdict`", "`the-verdict`")
+        self.assertIn("spec-offers: the registry offers increment-verdict at none and the spec does not say so",
+                      list(spec_against_registry(self.keys, gone)))
 
     def test_the_policy_blocks_are_read_by_the_ask_flow_reader(self):
         found = block_texts()

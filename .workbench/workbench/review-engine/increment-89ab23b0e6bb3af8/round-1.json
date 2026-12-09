@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 1,
+  "summary": "Increment A matches the plan: it filters only the macOS-injected environment key and retains the exact three-key assertion while checking the hook's fixed environment.",
+  "verdict": "no_meaningful_changes"
+}
