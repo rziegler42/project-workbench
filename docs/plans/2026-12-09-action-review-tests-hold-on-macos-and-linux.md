@@ -194,4 +194,53 @@ and `LANG`. The original assertion line is unchanged.
 - Review: reviewer agent, no findings; codex through the engine, round 1 of 3, no findings, converged.
 - Not run: any test on Linux; `doccheck`, `refcheck`; the rest of the action-review root (that is the whole-plan verification).
 
-**Increment B:** not started.
+**Increment A** is committed as `4f72c8a`.
+
+**Increment B:** reproduced on the first try; the cause is not the lock timeout. Done with the store fix the owner chose.
+
+- Verification as run, after the last edit and the last release: `test_actionreview_pins` passes (17 tests); the 49-test store
+  module passes; the thread test failed 0 of 200 runs; the whole action-review root passes, 1,059 tests, run with
+  `python3 -B -W error -m unittest discover -s packages/workbench/action-review/tests -t packages/workbench/action-review/tests`
+  (the only output besides dots was a `ResourceWarning` on standard error from `test_tools_label.py`, not a failure, not touched
+  here); `wb check` and `git diff --check` print no problems.
+- Review: reviewer agent, no findings that block (one cosmetic note on the spec sentence, since taken back); codex through the
+  engine, 3 of 3 rounds. Round 1 raised two (the retry without the owner's decision: rejected, the decision is recorded; the
+  spec edit: applied, taken back), round 2 found nothing, round 3 raised one (the helper pin is not in the plan's affected
+  areas: rejected, the owner approved it by name and the Result records it). The engine is at its cap; the last round's finding
+  is about the plan text, not the files.
+- Release records: the owner ran four releases for this increment. The records made stale by them and by increment A were
+  removed on the owner's word (six directories). Four older stale records (`5d8a3711`, `788093e0`, `dcae7e37`, `e61d84cd`)
+  that were stale before this plan remain.
+
+- The test run 200 times in one process on this machine (idle, with a `threading.excepthook` recording writer exceptions) failed
+  92 times; the documented per-root run of the single test failed on its first run. Every classified failure was
+  `StoreError: cannot make labels.jsonl`, raised by `_open_file` in `shadow_store.py` when `os.open` with `O_CREAT` returns
+  `ENOENT`, so a writer thread died and the file held 200 or 40 rows instead of 240.
+- A probe outside the project (6 threads opening the same new file in a fresh directory, 300 trials per variant) got `ENOENT`
+  (errno 2) from `open(O_CREAT)` on darwin in every variant, including plain `O_RDWR | O_CREAT` with none of the store's flags
+  (635 to 811 failures per 300 trials). So this is how macOS behaves when several writers create one file at the same moment,
+  not a property of the store's flags, the lock or the test. It was not seen on Linux, which has not been run.
+- It reaches the product: two hook processes that first write a data file at the same moment can lose a row, which the hook
+  notes as a failed write.
+- The earlier "failed once, passed alone" was this race at a low rate in a full run.
+- Owner's decision, 2026-12-09: "option 1", the fix in the store, chosen from three options put to the owner (fix the store,
+  fix the test only, record only). The plan's non-goal against "a retry added to make a test pass" was written for a retry that
+  hides a failure; this retry is a fix for a defect in the store that the probe above shows, and the owner chose it knowing
+  that. The plan text itself was not revised, so the non-goal and the affected areas of increment B still read as before.
+- The fix: `_open_file` in `shadow_store.py` tries a write-create again when `os.open` answers `FileNotFoundError`, up to
+  `CREATE_TRIES = 20` times, `CREATE_PAUSE = 0.005` seconds apart (about 95 ms at most), then refuses as before with
+  `cannot make <name>`. A read still tries once and answers `None` for a missing file. The flags and the checks after the open
+  are unchanged. Three new tests in `test_hook_store.py` (class `Appending`): six threads creating one new file behind a
+  barrier, 30 trials; a create that never succeeds is refused after exactly `CREATE_TRIES` tries and writes nothing; a create
+  that fails once then works adds the row. All three failed before the fix and pass after it.
+- Result on this machine: the 49-test store module passes; the thread test failed 0 of 200 runs on the real tree (92 of 200
+  before), and 0 of 200 on a scratch copy beside two load copies.
+- A consequence the plan did not list: `hook/shadow_store.py` is pinned by hash in the `PINS` table of
+  `packages/workbench/action-review/helper/action-review`, and `test_actionreview_pins` failed four times (once per class) after
+  the store change. The owner said "yes" on 2026-12-09 to updating that one entry to the new hash
+  (`7292a93516ea785844cb6d02cd504d551a31f9a8b4bb663944aae1c72d62c68a`), and it was updated. The helper is therefore a changed
+  file of this increment although the plan's affected areas do not name it.
+- A spec sentence was written and then taken back: the plan does not list `docs/specs/action-review.md` as an affected area, so
+  the sentence is a todo item instead (`state-the-create-retry-in-the-action-review-spec`).
+- Not run: Linux; the race test passes trivially there, so it is a regression guard on macOS only, and the two mock tests are
+  platform-independent.

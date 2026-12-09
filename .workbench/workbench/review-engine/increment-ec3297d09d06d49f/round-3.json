@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R3-F1",
+      "location": "packages/workbench/action-review/helper/action-review:32",
+      "problem": "Increment B limits code changes to the exercised store if the cause is in code; its affected areas do not include the helper. Updating its PINS entry is necessary for the store change, but it is still an unplanned package-file change and the plan/result do not account for it.",
+      "severity": "major",
+      "suggestion": "Revise and obtain approval for Increment B to include the helper PINS update (and any required release-record work), then record it in the increment result."
+    }
+  ],
+  "format": 1,
+  "round": 3,
+  "summary": "The store retry and regression coverage align with the recorded reproduced race, but the required helper pin update exceeds Increment B's approved affected areas.",
+  "verdict": "changes_needed"
+}

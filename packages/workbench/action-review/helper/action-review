@@ -48,7 +48,7 @@ PINS = {
     "reply-schema.json": "ead8d9b7c80e962ad890685ef6c0c054bf10bb5b0796374c02cc59e336d3570a",
     # Not read by the review: the owner's shadow hook, which is copied out of the project, and the owner compares the copy's
     # hash with this one (plan `2026-10-29-action-review-shadow-hook`).
-    "hook/shadow_store.py": "6462423fd35e57ee9fd4d95add8b8f749e2eb6669694993ea79514549b9f2b62",
+    "hook/shadow_store.py": "7292a93516ea785844cb6d02cd504d551a31f9a8b4bb663944aae1c72d62c68a",
     "hook/shadow_hook.py": "4393bcde20073b496732848f0a578df929f23774705c4a4e9fdc41befc2181ad",
 }
 MAX_RULE = 16384

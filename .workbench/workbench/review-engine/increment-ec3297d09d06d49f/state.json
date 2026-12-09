@@ -1,0 +1,164 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-09T13:46:10Z",
+      "choice": "rejected",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The owner chose the store fix from three options after the stop, and the plan Result now records that decision."
+    },
+    {
+      "at": "2026-12-09T13:46:10Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F2",
+      "reason": "The spec edit was taken back because the plan lists no spec as an affected area, and a todo item holds it instead."
+    },
+    {
+      "at": "2026-12-09T14:05:02Z",
+      "choice": "rejected",
+      "earlier": [],
+      "finding": "R3-F1",
+      "reason": "The owner approved the pin update by name after the pins tests failed, and the plan Result now records the helper as a changed file."
+    }
+  ],
+  "format": 1,
+  "generation": 6,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-09-action-review-tests-hold-on-macos-and-linux.md#B",
+  "rounds": [
+    {
+      "at": "2026-12-09T13:45:39Z",
+      "bridge": "ask-codex",
+      "document_sha256": "65bacd9d828fe412ab67f1056b4d2cd29828ddcdcb075884934ab8f45484c41d",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        },
+        {
+          "id": "R1-F2",
+          "severity": "major"
+        }
+      ],
+      "head": "4f72c8a9ae2911051af34c54fc22d69928bd3ba5",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "docs/specs/action-review.md",
+          "b13f1f8ad7240590700ec0ee122412df906a936a91a8822e1162a42ac53c585b"
+        ],
+        [
+          "packages/workbench/action-review/hook/shadow_store.py",
+          "7292a93516ea785844cb6d02cd504d551a31f9a8b4bb663944aae1c72d62c68a"
+        ],
+        [
+          "packages/workbench/action-review/tests/test_hook_store.py",
+          "c1718d6d3772006fce3d68ce67d7c7e2a6bc5c589f6b498a401c993d07200a4d"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "f55e7c9ceffe257fe60a71ef94a8063a2e4185d5ca9a00a833b2916d668d4e6f",
+      "usage": {
+        "input_tokens": 119892,
+        "output_tokens": 2287,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-09T13:47:37Z",
+      "bridge": "ask-codex",
+      "document_sha256": "4021b7b3ed04e944de9e69af562d5f28cbc7ed15e0290674039458c030a71e7d",
+      "file": "round-2.json",
+      "findings": [],
+      "head": "4f72c8a9ae2911051af34c54fc22d69928bd3ba5",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "paths": [
+        [
+          "packages/workbench/action-review/hook/shadow_store.py",
+          "7292a93516ea785844cb6d02cd504d551a31f9a8b4bb663944aae1c72d62c68a"
+        ],
+        [
+          "packages/workbench/action-review/tests/test_hook_store.py",
+          "c1718d6d3772006fce3d68ce67d7c7e2a6bc5c589f6b498a401c993d07200a4d"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "ff9f97c073a4bb79b871dbc7cd838f07509e71d6f3d28e08fcf055dfdc32f8e6",
+      "usage": {
+        "input_tokens": 131994,
+        "output_tokens": 2201,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    },
+    {
+      "at": "2026-12-09T14:04:55Z",
+      "bridge": "ask-codex",
+      "document_sha256": "4021b7b3ed04e944de9e69af562d5f28cbc7ed15e0290674039458c030a71e7d",
+      "file": "round-3.json",
+      "findings": [
+        {
+          "id": "R3-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "4f72c8a9ae2911051af34c54fc22d69928bd3ba5",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 3,
+      "paths": [
+        [
+          "packages/workbench/action-review/helper/action-review",
+          "2521a5c3d02d36189458378581cd6b0534a172930ce23ac7f9666fdefbe53a70"
+        ],
+        [
+          "packages/workbench/action-review/hook/shadow_store.py",
+          "7292a93516ea785844cb6d02cd504d551a31f9a8b4bb663944aae1c72d62c68a"
+        ],
+        [
+          "packages/workbench/action-review/tests/test_hook_store.py",
+          "c1718d6d3772006fce3d68ce67d7c7e2a6bc5c589f6b498a401c993d07200a4d"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "300c0f874543e715bc0d28e325ae2088abd865b0533662d133055795d3118b3e",
+      "usage": {
+        "input_tokens": 194514,
+        "output_tokens": 2908,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    }
+  ],
+  "seal": "78d386cfd0e96ab81c8f95be95808cf0cd393b049457f80c9688eab5967282ad",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}
