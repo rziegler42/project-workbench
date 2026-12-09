@@ -1,4 +1,4 @@
-# The FreeCAD example runner writes no bytecode files
+# The FreeCAD example runner leaves the skills folder as it found it
 
 Status: Proposed
 Created: 2026-12-09
@@ -8,23 +8,27 @@ Specs: module-contract
 ## Goal
 
 Running `run_examples.py` on the module's own skills folder leaves the repository as it found it. When the plan is done, the
-processes the runner starts are told not to write bytecode files (the environment variable, and for the code the runner
-execs, `sys.dont_write_bytecode`), so a block that imports a script from its skill
-folder (today `freecad-reverse-engineering/scripts/mesh_report.py`) leaves no `__pycache__` folder under `packages/`.
+runner copies the skills it is asked to run into a temporary folder, runs every block against that copy, and removes the copy
+when it ends, so whatever a block or the FreeCAD process it starts writes next to a skill (today `scripts/__pycache__` beside
+`freecad-reverse-engineering/scripts/mesh_report.py`) is written into the copy and never into `packages/`.
 
 The finding. On 2026-12-09 the runner was run over the in-place skills folder (plan `2026-12-08-freecad-26-refresh`, increment
 J). FreeCAD imported the bundled `mesh_report.py` and wrote `scripts/__pycache__` next to it. That changed the package tree, so
-the tree no longer matched its release and every agent tool was refused until the owner deleted the folder. The runner's own
-`python3 -B` does not reach the FreeCAD process it starts, which reads its settings from the environment it is given; the
-runner passes none (`run(..., env=None)`), so the child inherits the caller's.
+the tree no longer matched its release and every agent tool was refused until the owner deleted the folder.
+
+The first approach of this plan, now stopped (see the Result), was to tell FreeCAD not to write bytecode. Runs on 2026-12-09
+showed that cannot work: FreeCAD 26.3's embedded Python ignores `PYTHONDONTWRITEBYTECODE` (`sys.flags.ignore_environment` is 1),
+and the blocks of `freecad-reverse-engineering/reference.md` start nested `freecadcmd <script>` processes that the runner does
+not control. Only moving what is written out of the module's tree works whatever FreeCAD does.
 
 ## Scope
 
-- `packages/workbench/freecad/tests/run_examples.py`: `run()` builds the environment of every process it starts (the two
-  FreeCAD calls and the two `git` calls; git writes no bytecode and is covered only because there is one start point), and the
-  prefix the runner puts before a block's code sets `sys.dont_write_bytecode`.
-- `packages/workbench/freecad/tests/test_freecad_module.py`: tests of both.
-- Its docstring, the sentence that says a block runs with the user's environment.
+- `packages/workbench/freecad/tests/run_examples.py`: `main` copies the skills folder (the module's, or the one `--skills-dir`
+  names) into a fresh temporary folder, with links kept as links and any `__pycache__` left out, runs every block against the
+  copy, and removes the copy when `main` ends, by a `with tempfile.TemporaryDirectory(...)` block, also on an exception. The text a block sees as `<skill folder>` is the copy's. The printed note
+  says the skills were read from a temporary copy, and from which folder.
+- `packages/workbench/freecad/tests/test_freecad_module.py`: tests of that.
+- The runner's docstring, where it says what `--skills-dir` does and what the runner writes.
 - The release records the owner's release writes: two new folders under `workbench/shipped_approvals/packages/<hash>/`, each
   holding one `approval.json` (the package and the freecad module), and the removal of the two folders of the previous release,
   `a4629f4c6050c6c0566d8632115686c5701401f4e78fc249bd1fef995ecd5fab` and
@@ -36,57 +40,73 @@ runner passes none (`run(..., env=None)`), so the child inherits the caller's.
 ## Non-goals
 
 - Changing which blocks run, how they are marked, or any skill text.
-- Making the runner copy the skills to a scratch folder; one environment variable is enough for the finding.
-- Cleaning other files a block could write into the skill folder; no block does.
+- Telling FreeCAD not to write bytecode, by the environment or by a flag; the first approach, shown not to work.
+- Making a block's own nested processes safe by any means other than the copy.
+- Checking the files a block writes into the copy; they are removed with it.
 - The four failing tests of the repository's root suite, and the other items on the owner's todo list.
 
 ## Assumptions and constraints
 
-- FreeCAD 26.3 embeds Python 3.13, which honours `PYTHONDONTWRITEBYTECODE` in the environment (to be shown by the probe in
-  step 1, not assumed).
-- The package tree gate: any in-place edit under `packages/` locks every agent tool until the owner releases the approvals,
-  so the two files are changed in a scratch copy and copied in with one command, then the owner runs `wb preview
+- The skills folder is small (a few hundred kilobytes) and holds no link that leaves it, so a copy per run is cheap. Step 1
+  measures its size and lists any link; a link that leaves the folder stops the work, because a copy would keep it pointing at
+  the module's tree.
+- A block that reads another file of the skill (the bundled `mesh_report.py`) finds it in the copy at the same relative path.
+- The package tree gate: any in-place edit under `packages/` locks every agent tool until the owner releases the approvals, so
+  the two files are changed in a scratch copy and copied in with one command, then the owner runs `wb preview
   release-approvals` and `wb release-approvals --digest <digest>`.
-- The runner must not be run against the in-place skills folder while this plan is being carried out; it runs on a scratch copy.
+- While this plan is carried out the runner is not run against the in-place skills folder before the change; the runs use a
+  scratch copy of the skills and a scratch copy of the runner. After the change the in-place run is the check.
 - The work is on the branch `freecad-26-refresh`; nothing is pushed.
 
 ## Completion criteria
 
-1. After a run of the runner over `freecad-reverse-engineering` on a fresh scratch copy of the skills (made with no
-   `__pycache__` in it), none exists in the copy, where before the change one does.
-2. The module's tests pass in place, including the new one.
-3. `wb check`, `wb run code-work check` and `git diff --check` report no problems.
+1. A run of the changed runner over `freecad-reverse-engineering` with the in-place skills folder as its default source leaves
+   no `__pycache__` under `packages/`, and `git status --short -- packages` prints the same lines before and after the run (the
+   two changed files, modified, until the commit), where the same run of the unchanged runner on a scratch copy left one.
+2. The result of every block is unchanged: the runner's pass, fail, live and fragment counts for all twenty skills equal the
+   recorded ones (150, 0, 17, 3), and the temporary copy no longer exists after the run, also when a block fails.
+3. The module's tests pass in place, including the new ones.
+4. `wb check`, `wb run code-work check` and `git diff --check` report no problems.
 
 ## Increments
 
-### Increment A — Tell the processes the runner starts to write no bytecode
+### Increment A — Run every block against a temporary copy of the skills
 
-**Outcome:** every process the runner starts gets an environment with `PYTHONDONTWRITEBYTECODE=1` (forced, even if the caller
-set it to something else) and the exec'd block runs with `sys.dont_write_bytecode` true, and tests say so.
+**Outcome:** the runner never reads blocks' working files from the module's tree: it runs them in a temporary copy that it
+removes, and tests say so.
 **Dependencies:** none.
 **Affected areas:** `packages/workbench/freecad/tests/run_examples.py`; `packages/workbench/freecad/tests/test_freecad_module.py`;
 the four approval record paths of the Scope (two added, two removed); the plan's own Result.
 **Steps:**
-1. Make a fresh scratch copy of the skills (no `__pycache__` in it). With `env -u PYTHONDONTWRITEBYTECODE`, run the
-   runner on `freecad-reverse-engineering` and see a `__pycache__` appear in `scripts/` (the before); note which block wrote
-   it. On a second fresh copy run it with the variable set in the caller and see none (the probe that FreeCAD 26.3 honours
-   it).
-2. Test first. (a) Patch `subprocess.Popen` and call `run_examples.run` with `env=None`: the environment given holds
-   `PYTHONDONTWRITEBYTECODE` equal to `1` and keeps a marker variable set with `mock.patch.dict(os.environ, ...)`; with the
-   caller's value set to `0` it is still `1`; and the environment of a call that passes its own `env` also has it. (b) Patch
-   `run` with a recorder (it takes `env` positionally or by keyword and returns `(0, "")`), call `run_block`, and assert that
-   the `-c` text it was given sets `sys.dont_write_bytecode`. See both fail.
-3. In `run()` build the environment from the given one, or the caller's, with the variable set to `1`; add the
-   `sys.dont_write_bytecode` statement to the confine prefix in `run_block`; amend the docstring sentence about the user's
-   environment.
-4. Repeat step 1's first run with the changed runner on a fresh scratch copy that has no `__pycache__`; see none.
-5. Ask the `reviewer` agent to review the two files. Record the result and review in the plan.
+1. In scratch, with a scratch copy of the runner and of the skills, list the links in the skills folder (the folder is the one
+   `packages/workbench/freecad/harness/neutral/skills`; a link that leaves it stops the work) and its size, and rerun the
+   2026-12-09 before-case (`freecad-reverse-engineering`, fresh copy, no cache) to see the `__pycache__` appear.
+2. Test first. Patch `shutil.which` and `run_examples.provenance`, replace `run_block` with a recorder that returns
+   `(True, "")`, and call `main` with `--skills-dir` set to a temporary folder holding one skill whose `reference.md` has one
+   `# run: headless` block containing the text `<skill folder>`, capturing stdout. The recorder is given only the block text with
+   the folder already substituted, so the copy's path is read from that text. Assert: that path is not the source folder and holds
+   the skill's files; a file the recorder writes there does not appear in the source; the copy is gone after `main` returns, and
+   also when the recorder raises; a `__pycache__` in the source is not copied; a link in the source is copied as a link; with
+   `shutil.which` returning `None` no copy is made and `main` returns 2; an unknown skill name exits before any copy; the printed
+   note names the source folder. See the tests fail.
+3. Change `main`, after the unknown-skill check and the `freecadcmd` check and before the loop that reads the skills: copy `root`
+   with `shutil.copytree(..., symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))` into a
+   `with tempfile.TemporaryDirectory(prefix="fc-skills-")` block, use the copy for the listing, the reading and `with_folder`, and
+   print the note naming the source (always, where it printed only for a `--skills-dir` other than the module's). Amend the
+   docstring.
+4. Run the module's tests in the scratch repository; run the changed runner, copied to scratch, on a scratch copy of the skills
+   over `freecad-reverse-engineering` and see pass 7 and no `__pycache__` in the source copy; then over all twenty skills and
+   see pass 150, fail 0, live 17, fragment 3, unmarked 0.
+5. Ask the `reviewer` agent to review the two files and the plan's Result. Record the review in the plan.
 6. Copy in with one command; ask the owner for `wb preview release-approvals` and `wb release-approvals --digest <digest>`.
-   Read the new records and the preview of the removals (`wb run safe-git remove --recursive -- <the two folders>`), show
-   them to the owner, and wait for the owner's word before deleting.
+   After the release, run the module's tests in place; record `git status --short -- packages`; run the changed runner on the
+   in-place skills folder, over `freecad-reverse-engineering` only; then record `git status --short -- packages` again and search
+   for `__pycache__` under `packages/`; the two status outputs must match and the search must find none. Read the new records and
+   the preview of the removals (`wb run safe-git remove --recursive -- <the two folders>`), show them to the owner, and wait
+   for the owner's word before deleting.
 **Verification:** the module's tests (`env PYTHONPATH=. python3 -B -W error -m unittest discover -s packages/workbench/freecad/tests -t packages/workbench/freecad/tests`),
-the before and after runs of step 1 and step 4 on scratch copies, `wb check`, `wb run code-work check` and `git diff --check`.
-No wider run: the change touches only the runner's environment, and the runner's own tests are in that root.
+the runs of steps 1 and 4 on scratch copies, the in-place module tests and runner run of step 6, `wb check`, `wb run code-work check` and
+`git diff --check`. No wider run: the runner is not collected by `tests/run_all.py`, and the module's own root holds its tests.
 **Evidence:** the one local commit, with the trailer `Plan: 2026-12-09-freecad-runner-writes-no-bytecode#A`, holding exactly:
 the two changed files, the plan, the two new approval records and the two removed ones. `git status` before the commit shows
 no other path of this plan.
@@ -94,37 +114,62 @@ no other path of this plan.
 ## Verification for the plan as a whole
 
 One increment, so the plan's verification is the increment's. The runner's recorded output for all twenty skills (plan
-`2026-12-08-freecad-26-refresh`, J) stands: no block or skill changes, and the runner's result for a block does not depend on
-bytecode. It is not rerun.
+`2026-12-08-freecad-26-refresh`, J) is rerun once, in step 4, because the runner itself changes: the counts must equal the
+recorded ones. The live blocks are not run by the runner and are not rerun.
 
 ## Risks and sensitive actions
 
-- The runner starts FreeCAD processes with the owner's rights; that is unchanged. Step 1's runs start FreeCAD on a scratch copy
-  and run only at the owner's word to start the increment.
+- The runner starts FreeCAD processes with the owner's rights; that is unchanged. The runs of steps 1 and 4 start FreeCAD on
+  scratch copies and run only at the owner's word to start the increment; the in-place run of step 6 starts it once more.
 - A copy into `packages/` locks the agent's tools until the owner releases the approvals; the release is the owner's act.
-- If a skill's block does need bytecode to be written (none does), it would fail; the step 4 run shows it for the one skill that
-  imports a file, and the module's tests cover the rest.
+- A block that depends on a path outside the skill's folder (none is known) would find it unchanged; a block that depends on
+  the skill's absolute path being the module's would see the copy's. Step 4's full run, with the counts equal, shows neither
+  happens.
+- The temporary copy is removed by the `with` block when `main` ends, also on an exception; on a Python before 3.12 a read-only
+  file in the copy could make the removal fail (the skills hold none), and a killed runner (a signal the runner cannot catch) can leave a folder
+  named `fc-skills-...` in the temporary directory; both stay outside the repository.
 
 ## Review record
 
-Reviewed 2026-12-09 in two steps; both stand as advice, not approval.
+The first approach of this plan (an environment variable and a flag) was reviewed on 2026-12-09 and found sound on paper, then
+shown not to work by the runs recorded in the Result. Its review does not stand for this text.
 
-- The `reviewer` agent (read-only), one round, no blocking findings. Applied: the environment is built once in `run()` so all
-  four process starts are covered and git is named; a second guard, `sys.dont_write_bytecode` in the prefix the runner puts
-  before a block; the test's shape (patch `Popen` for `run`, a recorder for `run_block`, a marker variable, a caller value of
-  `0` forced to `1`); the before run is made with the variable unset on a fresh copy and notes which block wrote the cache;
-  the docstring sentence to amend is named.
-- The review engine with Codex (`ask-codex`), 3 rounds of 3, converged in round 3 with no findings. Round 1, one major
-  finding, applied: the release writes tracked approval records, so the Scope, Affected areas, step order and Evidence now
-  name the two new records and the two older folders. Round 2, one major finding, rejected: it said earlier release records
-  must be kept; the text it relies on belongs to `wb approve`, the release command itself tells the owner to remove stale
-  records by hand, and earlier increments removed them on the owner's word. The plan now says the removal is the owner's
-  choice and, if declined, the commit holds the two new records only.
+- Of the first text: the `reviewer` agent, one round, no blocking findings; the review engine with Codex (`ask-codex`), 3 rounds,
+  converged in round 3 (one finding applied, one rejected). The engine's record is in `.workbench/workbench/review-engine/`
+  under `plan-079e250c17b0d21e`.
+- Of this text: the `reviewer` agent (read-only, it ran nothing), one round, one blocking finding and four not blocking, all
+  applied. Blocking: criterion 1 asked for `git status` on `packages/` to be empty, which cannot hold between the copy-in and
+  the commit; it now compares the status before and after the run and searches for `__pycache__`, and step 6 runs the module's
+  tests in place too. Applied: the recorder test's shape (the block text carries the copy's path; the missing-`freecadcmd` and
+  unknown-skill cases make no copy; the printed note), one cleanup mechanism named (`with tempfile.TemporaryDirectory`) and
+  the Python-before-3.12 caveat, the order inside `main`, and a link that leaves the folder stops the work. It found no path
+  in the skills that a copy changes and no concrete security risk.
+- The review engine (Codex, `ask-codex`), extended by the owner from a bound of 3 to 4 for one more round on this text: round 4
+  converged with no findings. Its record is in the same folder as the first rounds.
 
 ## Deferred work
 
 None.
 
 ## Result
+
+### The first approach, stopped at step 1 (2026-12-09)
+
+The first text was approved by the owner (region `db6084aa…`, at `ask`) and committed as `d7174a1b`. Its step 1 was run on fresh
+scratch copies of the skills with the runner copied to scratch (FreeCAD 26.3.0, Python 3.13.18), never against `packages/`:
+
+- Before (variable unset in the caller): runner on `freecad-reverse-engineering`, pass 7, fail 0, and
+  `scripts/__pycache__/mesh_report.cpython-313.pyc` appeared. The finding reproduces.
+- Probe (the variable set to 1 in the caller): pass 7, fail 0, and the same `.pyc` still appeared. FreeCAD's embedded Python
+  does not honour `PYTHONDONTWRITEBYTECODE`: `freecadcmd -c` with the variable set printed `sys.flags.ignore_environment` 1 and
+  `sys.dont_write_bytecode` False.
+- Guard only (the runner's prefix sets `sys.dont_write_bytecode = True`, variable unset): pass 7, fail 0, the `.pyc` still
+  appeared. The reference's own blocks start nested `freecadcmd <script>` processes (`reference.md` lines 54 to 68, and the
+  `mesh_report.py` command at line 13), which get neither the variable nor the prefix. Which block wrote the file was not found.
+
+Neither mechanism achieved the first text's criterion 1, so the increment stopped with no file under `packages/` edited. At the
+owner's word this text replaces it, built on a temporary copy. It needs the owner's new approval.
+
+### Increment A
 
 Empty until work starts.
