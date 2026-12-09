@@ -1,6 +1,6 @@
 # The freecad module on FreeCAD 26.3: checked examples, corrected skills and skills that get loaded
 
-Status: In Progress
+Status: Completed
 Created: 2026-12-08
 Candidate: none (a correction of the completed `workbench-v1#cad-modules` that follows from findings in use and from an upstream version change; it adds no new direction)
 Specs: module-contract, harness-modules
@@ -1056,3 +1056,6 @@ blocking findings", five non-blocking items:
   `mesh_report.py` and write a `scripts/__pycache__` under `packages/`, which differed the tree from its release and locked
   the agent's tools. The owner listed the directory (it was the only `__pycache__` there) and deleted it; the tree was
   then as released and no release was made. Later runs of the runner use a scratch copy of the skills.
+- Committed as `58388113`, with the owner's removal of I's two superseded record folders.
+- The plan is set to Completed after J. Its deferred work (a FreeCAD agent, CAM and BIM skills, pinning the server and
+  addon) was added to the owner's todo list, and the items the Result lists as undone were already there.
