@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "Choices 1; Completion criteria 2; Increment A steps 2–4",
+      "problem": "Filtering `__CF_USER_TEXT_ENCODING` from the fake recorder makes the exact-set assertion unable to detect the hook actually passing that variable. A future change to `ENVIRONMENT` or `_launch` that adds it would still pass on macOS, so the plan’s claim that the test does not hide a real environment leak is not true for that key.",
+      "severity": "major",
+      "suggestion": "Keep the recorder filter for the macOS-injected process environment, but add a direct assertion of the environment mapping the hook constructs (or factor that construction into a pure helper and test it) so `__CF_USER_TEXT_ENCODING` is rejected before process launch."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The macOS workaround is feasible, but it currently creates a blind spot for the exact variable being filtered.",
+  "verdict": "changes_needed"
+}
