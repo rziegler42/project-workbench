@@ -1,6 +1,6 @@
 # Bound describe's diff by the lines that differ, not by their span
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-08
 Candidate: none (a correction that follows from a finding: the commit prompt of the delegated increment verdict's live trial, and the action-review log)
 Specs: safe-git.md, action-review.md
@@ -304,6 +304,23 @@ real key shape it flagged before.
 - Whether `describe` should report why it omitted a diff, so the engine's reason says which limit was passed.
 
 ## Result
+
+### The plan as a whole: completed (2026-12-08)
+
+- **Confirmed.** A's verification stands: B changed only the action-review module, not `safe-git`. B's verification
+  stands as recorded below, and B was committed as `261de66`.
+- **Rerun: the span measurement.**
+  - The method:
+    - a read-only script imported `_text_diff` from the helper at `f7eaf80`, before the change, and from the project
+      at `261de66`;
+    - it compared each text file of each commit with its parent;
+    - it ran with Python 3.15.0 and git 2.54.0.
+  - Commits with a file whose diff is omitted:
+    - this repository, the last 30 commits: 11 before, 0 after;
+    - knowledge-base, the last 40 commits: 14 before, 0 after.
+  - So every commit sampled now reaches the model with its whole diff, where its other checks pass.
+- **Observed after completion, not a criterion:** the next live commit, and whether the hook reviewed it with the model.
+- **Deferred work** was added to the owner's todo list.
 
 ### Increment B: accepted by the owner, committed with the trailer `#B`
 
