@@ -179,4 +179,19 @@ Left for the owner: approval of the plan.
 
 ## Result
 
-Empty until work starts.
+**Increment A:** in `test_hook_shadow_hook.py` the fake `wb` recorder now drops `__CF_USER_TEXT_ENCODING` by exact name, and
+`test_the_environment_holds_exactly_path_home_and_lang` gains one assertion that `self.mod.ENVIRONMENT` holds exactly `PATH`
+and `LANG`. The original assertion line is unchanged.
+
+- Before: the `Launcher` class failed on this machine (Darwin 25.6.0, Python 3.15) with `__CF_USER_TEXT_ENCODING` as the extra key.
+- After: the whole `test_hook_shadow_hook` module passes (73 tests); `git diff --check` prints nothing.
+- Scratch copy: adding `EXTRA` to the hook's `ENVIRONMENT` failed the original assertion; adding the dropped key to it failed the
+  new assertion (the recorder hid it from the first). The filter expression returned an unchanged mapping when the key was
+  absent and the three-key mapping when it was present. This is the filter's logic and not a measurement of Linux.
+- Release approvals: the owner ran them; two records made stale by the edit were removed on the owner's word, and four older stale
+  records (`5d8a3711`, `788093e0`, `dcae7e37`, `e61d84cd`) that were stale before this plan were left, so completion criterion 5's
+  "nothing stale" is not met for them.
+- Review: reviewer agent, no findings; codex through the engine, round 1 of 3, no findings, converged.
+- Not run: any test on Linux; `doccheck`, `refcheck`; the rest of the action-review root (that is the whole-plan verification).
+
+**Increment B:** not started.
