@@ -451,5 +451,65 @@ class Corrections26(unittest.TestCase):
         self.assertIn("FreeCADGui.removeWorkbench", reference)
 
 
+class Routing(unittest.TestCase):
+    def table(self):
+        text = skill_text("freecad-python")
+        match = re.search(r"^## Which skill to load\n(.*?)(?=^## )", text, re.S | re.M)
+        self.assertIsNotNone(match, "freecad-python has no 'Which skill to load' section")
+        return match.group(1)
+
+    def test_the_routing_table_names_every_other_skill_exactly_once(self):
+        section = self.table()
+        rows = [line for line in section.splitlines() if line.startswith("|") and not line.startswith("|---")][1:]
+        named = []
+        for row in rows:
+            named.extend(re.findall(r"`(freecad-[a-z-]+)`", row.split("|")[2]))
+        self.assertEqual(sorted(name for name in SKILLS if name != "freecad-python"), sorted(named))
+        for row in rows:
+            self.assertGreaterEqual(len(row.split("|")[1].strip()), 15, row)       # a task, not an empty cell
+
+    def test_the_table_row_of_the_headless_test_and_of_a_plain_fillet_are_there(self):
+        rows = {re.findall(r"`(freecad-[a-z-]+)`", r.split("|")[2])[0]: r for r in self.table().splitlines()
+                if r.startswith("| ") and "`freecad-" in r}
+        self.assertIn("headless", rows["freecad-mcp"])
+        self.assertIn("fillet", rows["freecad-part"])
+        self.assertIn("fillet", rows["freecad-partdesign"])
+        self.assertIn("cross-sections", rows["freecad-mesh"])
+
+    def test_the_section_says_to_load_the_skill_before_the_first_freecad_call(self):
+        self.assertIn("before the first FreeCAD call", self.table())
+
+    def test_the_python_skill_is_the_one_a_start_of_any_freecad_script_loads(self):
+        text = description("freecad-python")
+        self.assertIn("any FreeCAD", text)
+        self.assertIn("headless", text)
+        self.assertIn("table", text)
+
+    def test_descriptions_carry_the_words_a_request_uses(self):
+        self.assertIn("attach", description("freecad-sketcher"))
+        self.assertIn("plane", description("freecad-sketcher"))
+        self.assertIn("fillet", description("freecad-part"))
+        self.assertIn("fillet", description("freecad-partdesign"))
+        self.assertIn("live", description("freecad-mcp"))
+        self.assertIn("headless", description("freecad-mcp"))
+        self.assertIn("cross-section", description("freecad-mesh"))
+        self.assertNotIn("section", description("freecad-reverse-engineering"))     # it teaches none; the mesh skill does
+
+    def opening(self, name):
+        body = skill_text(name).split("\n---\n", 1)[1]
+        return body.strip().split("\n\n")[1]
+
+    def test_the_skills_a_trial_loaded_say_to_load_the_python_skill_first(self):
+        for name in ("freecad-mcp", "freecad-partdesign"):
+            opening = self.opening(name)
+            self.assertTrue(opening.startswith("Before the first FreeCAD call, load `freecad-python`"), name)
+            self.assertIn("`freecad-sketcher`", opening, name)
+        self.assertIn("`freecad-sketcher` and `freecad-partdesign`", self.opening("freecad-mcp"))
+        self.assertIn("a Pad, Pocket or other sketch-based feature", self.opening("freecad-partdesign"))
+
+    def test_the_partdesign_opening_names_the_mcp_skill_for_a_live_run(self):
+        self.assertIn("`freecad-mcp`", self.opening("freecad-partdesign"))
+
+
 if __name__ == "__main__":
     unittest.main()

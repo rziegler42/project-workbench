@@ -245,7 +245,9 @@ default, Gmsh hexahedral meshing, and Rigid Group joints, as far as their Python
 routing table from task to skill, and every description names the words a request uses (the object types, API names and
 tasks), within the description limit.
 **Dependencies:** B to H, so the table points at the final skills.
-**Affected areas:** the twenty `SKILL.md` front matters; `freecad-python/SKILL.md`; the module's tests; this plan's Result.
+**Affected areas:** the twenty `SKILL.md` front matters; `freecad-python/SKILL.md`; the module's tests; this plan's Result;
+and, only if the second trial shows no gain (step 6), the first paragraph of `freecad-mcp/SKILL.md` and of
+`freecad-partdesign/SKILL.md`, the two skills the first trial loaded.
 **Steps:**
 1. Before any change, ask the owner to run a trial: a fresh session in a scratch CAD project with the module installed from
    this branch, given one fixed request that needs a sketch attached to a plane, a fillet, and a script tested headless before
@@ -257,7 +259,13 @@ tasks), within the description limit.
 4. Copy in; ask for `wb release-approvals`.
 5. Ask the owner to run the same trial with the same request, and record which skills loaded. A route that loads no more
    than before is reported to the owner, not committed as a fix.
-**Verification:** the module's tests; `git diff --check`; the two recorded trials.
+6. Added after the second trial loaded the same two skills as the first, on the owner's word: add to the first paragraph of
+   `freecad-mcp` and `freecad-partdesign` a sentence that says to load `freecad-python` before the first FreeCAD call and
+   names the other skill each one leaves out for a request like the trial's (`freecad-sketcher` for a sketch), with a
+   test that each carries it; copy in; ask for `wb release-approvals`; ask the owner to run a third trial with the same
+   request and record which skills loaded. A route that still loads no more than before is reported to the owner, who
+   decides whether the one commit holds the table and descriptions as unproven advice or nothing of this increment.
+**Verification:** the module's tests; `git diff --check`; the two or three recorded trials.
 **Evidence:** the one local commit, with the trailer `Plan: 2026-12-08-freecad-26-refresh#I`.
 
 ### Increment J — Close: declaration and full checks
@@ -902,3 +910,103 @@ blocking and the rest non-blocking:
 - Not checked by the reviewer: the runner output, the live runs, the mutation checks and the test counts.
 - After the fixes: runner pass 57, fail 0, live 10, fragment 2; module tests in the scratch repository 51 OK.
 - The owner released the package tree; in place, the module tests ran 51 OK and `git diff --check` was clean.
+- Committed as `1c534a4b`, with the owner's removal of G's two superseded record folders.
+
+### Increment I
+
+- Step 1, the trial before any change. The fixed request, to be given word for word in both trials:
+  "In a new FreeCAD document make a 40 by 25 by 10 mm plate: sketch a rectangle attached to the XY plane, pad it 10 mm,
+  fillet the four vertical edges at 3 mm, and check the volume. Test the script headless first, then run it in the live
+  session." It needs a sketch attached to a plane (freecad-sketcher, freecad-partdesign), a fillet (freecad-part,
+  freecad-partdesign) and a headless test before the live run (freecad-python, freecad-mcp). The owner runs it in a fresh
+  session in a scratch CAD project with the module from this branch at `1c534a4b`.
+- Trial 1 (before any change), run by the owner, module at `1c534a4b`, the fixed request, word for word. Skills loaded:
+  `freecad-mcp`, then `freecad-partdesign`, both before the model was built (the paste shows them as the first two
+  actions, then the headless run, then the live run). Not loaded: `freecad-python`, `freecad-sketcher`, `freecad-part`,
+  although the request names a sketch, a fillet and a headless test. The result was correct: a fully constrained sketch
+  on XY, a 10 mm pad, four 3 mm fillets picked by geometry, volume 9922.7433 mm3 against the hand value 9922.7433, valid,
+  one solid, headless first and then live; nothing saved or committed. The record is the owner's pasted summary, not a
+  log, so the order of the loads against the first FreeCAD call is as the paste shows it.
+- Test first: a `Routing` test class (4 tests): the `freecad-python` section "Which skill to load" has a table whose second
+  column names each of the other 19 skills exactly once; the section says to load the skill before the first FreeCAD
+  call; the `freecad-python` description says "any FreeCAD", "headless" and "table"; and the descriptions of the sketcher
+  (attach, plane), part and partdesign (fillet), mcp (live, headless) and mesh (cross-section) carry the words the
+  trial request used. Against the unchanged skills all 4 failed (55 tests, 4 failures). After the review a fifth test
+  (the rows for the headless test, a plain fillet and mesh cross-sections) and two checks (each row has a task text; the
+  reverse-engineering description carries no "section") were added, 56 tests.
+- Changes (the existing description rules, "Use when " and at most 300 characters, already hold and are tested):
+  - `freecad-python`: a "Which skill to load" section before "Version numbers", with the rule and a 19-row table; the
+    description now starts "Use when starting any FreeCAD task, before the first FreeCAD call" (234 characters).
+  - `freecad-sketcher`: the description names attaching a sketch to a plane or face (243); `freecad-mcp`: a live
+    session and testing headless first (226); `freecad-mesh`: cross-sections (265). `freecad-reverse-engineering` was
+    first given "cross-sections" too (262) and the review found it teaches none, so that description was restored.
+  - `freecad-part` and `freecad-partdesign` already name fillets and were not changed.
+  - A first draft of the FEM row named Gmsh, and the existing Gmsh-row test (exactly one line with that word) failed;
+    the row was reworded.
+- Verification as run: module tests in the scratch repository 56 OK; `run_examples.py` over the four touched skills
+  and reverse-engineering, pass 35, fail 0, live 5. The routing itself is shown only by the second trial.
+
+Review of I: the `reviewer` agent (read-only, it ran nothing), round 1 of 3, recommendation "blocking findings", one
+blocking and the rest non-blocking:
+- B1 (applied): the reverse-engineering description named cross-sections that its skill does not teach (only the mesh
+  skill does); the description is restored to its committed text and a test now requires that it carry no "section".
+- Non-blocking, applied: the Part row now names a fillet or chamfer on a plain solid; the live-session row also names
+  testing a script headless; the mesh row (editing, cross-sections, repair) and the file row (STEP, IGES, BREP, STL or
+  3MF for printing or exchange) say which skill wins when both could apply; each table row must have a task text.
+- Non-blocking, not applied: a table that pairs the right skills with wrong task text can still pass the name check; the
+  test cannot judge meaning, and the second trial is the check of the routing. Substring checks stay substring checks.
+- Not checked by the reviewer: the test and runner counts, exact character counts, the trial 1 paste and the effect of the
+  routing.
+- The owner released the package tree; in place, the module tests ran 56 OK and `git diff --check` was clean after the
+  trailing blank line of this record was removed.
+- Trial 2 (after the change), run by the owner: the project upgraded from this branch with the preview's digest, the skills
+  rendered again, a fresh session, the fixed request word for word. Read afterwards: both the module copy and the rendered
+  copy of the project carry the new descriptions of `freecad-python` and `freecad-sketcher`, so the session had them.
+  Skills loaded: `freecad-mcp`, then `freecad-partdesign`, before the first FreeCAD call: the same two as trial 1, in
+  the same order. Not loaded: `freecad-python`, `freecad-sketcher`, `freecad-part`. The result was again correct (valid,
+  one solid, 9922.743 mm3 headless and live; nothing saved). The record is the owner's pasted summary, not a log.
+- Outcome of step 5: the route loads no more skills than before. By the plan this is reported to the owner and not committed
+  as a fix; the owner decides. One trial each way is a small sample of a model's choice, and the request was answered
+  correctly both times, so what the table and the descriptions bought is not shown.
+- The owner's decision after trial 2: try a chain from the skills that did load (recommendation: option 3, accepted). The
+  plan's Increment I gained step 6 and one affected area for it; that needs the owner's new approval before any of it is
+  done. Nothing of step 6 has been started. The uncommitted state is the package tree as released for the first part.
+- The owner approved the changed plan (`wb plan-status` reads approved). A first attempt by the agent with the previewed
+  digest was refused as owner-run; the owner's own run from this session's input was refused for lack of a terminal; the
+  agent's second attempt, after the owner asked for it, was accepted. No other route was tried.
+- Step 6, test first: two tests in the `Routing` class: the opening paragraph of `freecad-mcp` and of `freecad-partdesign`
+  starts "Before the first FreeCAD call, load `freecad-python`" and names `freecad-sketcher`, and the PartDesign opening
+  names `freecad-mcp`. Against the current skills both failed (58 tests, 2 failures).
+- Step 6, change: one sentence at the start of the opening paragraph of each of the two skills. `freecad-mcp`: load
+  `freecad-python` (its table names the other skills), and, when the task builds a model from a sketch, `freecad-sketcher`
+  and `freecad-partdesign`; this skill covers only the tools. `freecad-partdesign`: load `freecad-python`, `freecad-sketcher`
+  for the sketch under a Pad, Pocket or other sketch-based feature, and `freecad-mcp` when the script runs live.
+  Before the change, `freecad-partdesign` already named `freecad-python` and `freecad-sketcher` in passing later in the
+  paragraph, and trial 2 shows that did not load them; `freecad-mcp` named `freecad-python` and `freecad-image-to-model`
+  and never `freecad-sketcher`, so for it the change adds a pointer as well as moving one.
+- Verification as run for step 6: module tests in the scratch repository 58 OK; `run_examples.py` on the two skills, pass 17,
+  fail 0, live 5 (their examples are not edited).
+
+Review of step 6: the `reviewer` agent (read-only, it ran nothing), round 2 of 3 for the increment, recommendation "no
+blocking findings", five non-blocking items:
+- Applied: the PartDesign sentence said the sketcher is for "the sketch under every feature", which is wrong for a Fillet,
+  pattern or Boolean (it now says a Pad, Pocket or other sketch-based feature); the `freecad-mcp` sentence said sketcher "or"
+  PartDesign (now "and", as the routing table has it); the Result's claim that both skills already named the sketcher was
+  false for `freecad-mcp` and is corrected above; the tests now require both of those wordings.
+- Recorded, not changed: the tests cannot tell that a sentence that starts right says something wrong after it; the
+  existing scope test still passes by looking anywhere in the opening paragraph although the scope sentence is no longer
+  first; the PartDesign sentence also names `freecad-mcp`, which the plan's step 6 text does not list (it follows from the
+  trial, where `freecad-mcp` loaded, and costs nothing).
+- Not checked by the reviewer: the test and runner counts and any effect on what loads; that needs trial 3.
+- After the fixes: module tests in the scratch repository 58 OK; runner on the two skills pass 17, fail 0, live 5.
+- The owner released the package tree for step 6; in place, the module tests ran 58 OK and `git diff --check` was clean.
+- Trial 3 (after step 6), run by the owner: the project upgraded and rendered again from this branch, a fresh session, the
+  fixed request word for word. Skills loaded, in this order and before the first FreeCAD call: `freecad-python`,
+  `freecad-mcp`, `freecad-sketcher`, `freecad-partdesign`. Not loaded: `freecad-part`, which the request does not need.
+  The result was correct (valid, one solid, 9922.743 mm3 headless and live; the script asserts it); the session wrote
+  one script into the scratch project, which is the owner's and outside this repository. The record is the owner's pasted
+  summary, not a log.
+- Outcome of step 6: the route loads two more skills than in trials 1 and 2 (`freecad-python` and `freecad-sketcher`), both
+  the ones those trials left out. It is one run of a model's choice, so it shows the change did something on this request,
+  not that it will every time; the first part of the increment (table and descriptions) was not shown to help on its own
+  in trial 2, and the chain sentences were added after it, so the two are not separated.

@@ -5,7 +5,7 @@ description: Use when scripting FreeCAD PartDesign: a Body with Pad, Pocket, Hol
 
 # FreeCAD PartDesign
 
-This skill is for feature-based, editable models in FreeCAD 26.3, built from Python with the PartDesign workbench. If FreeCAD or `freecadcmd` is not available, stop and tell the owner. The environment and the table of removed APIs are in `freecad-python`, the sketches under the features are in `freecad-sketcher`, and dimensions driven by named values are in `freecad-parameters`. For a shape with no feature history, or for a result PartDesign lacks, use `freecad-part`. Every example in `reference.md` was run headless on FreeCAD 26.3.0 and asserts its result; a statement marked (read) was not run.
+Before the first FreeCAD call, load `freecad-python` (its table names the other skills a task needs), `freecad-sketcher` for the sketch under a Pad, Pocket or other sketch-based feature, and `freecad-mcp` when the script runs in a live session. This skill is for feature-based, editable models in FreeCAD 26.3, built from Python with the PartDesign workbench. If FreeCAD or `freecadcmd` is not available, stop and tell the owner. The environment and the table of removed APIs are in `freecad-python`, the sketches under the features are in `freecad-sketcher`, and dimensions driven by named values are in `freecad-parameters`. For a shape with no feature history, or for a result PartDesign lacks, use `freecad-part`. Every example in `reference.md` was run headless on FreeCAD 26.3.0 and asserts its result; a statement marked (read) was not run.
 
 ## Build inside a Body
 

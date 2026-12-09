@@ -1,11 +1,11 @@
 ---
 name: freecad-mcp
-description: Use when driving FreeCAD through the freecad-mcp server tools: choosing execute_code, execute_code_async or execute_code_headless, timeouts and get_task_status, rollback, getting views, and testing a script headless first.
+description: Use when driving a live FreeCAD session through the freecad-mcp server tools: choosing execute_code, execute_code_async or execute_code_headless, timeouts, get_task_status, rollback, views, and testing a script headless first.
 ---
 
 # FreeCAD through the MCP server
 
-This skill is for using FreeCAD 26.3 through the open-source `freecad-mcp` server and its FreeCAD addon, version 0.1.33, whose tools appear in the session only when the server is connected to a running FreeCAD. If those tools are not available, stop and tell the owner; do not try to set the server up, write any client configuration or fetch anything. Everything below was run against server and addon 0.1.33 on FreeCAD 26.3.0, except what is marked (read), which comes from the tools' own descriptions or the messages they return and was not tested itself. Tools can change in a later version, so check the tools the session lists and the `version_check` field of `get_rpc_status`. The environment is in `freecad-python`, and viewing a result is in `freecad-image-to-model`. The calls and their results are in `reference.md`.
+Before the first FreeCAD call, load `freecad-python` (its table names the other skills a task needs), and, when the task builds a model from a sketch, `freecad-sketcher` and `freecad-partdesign`; this skill covers only the tools. This skill is for using FreeCAD 26.3 through the open-source `freecad-mcp` server and its FreeCAD addon, version 0.1.33, whose tools appear in the session only when the server is connected to a running FreeCAD. If those tools are not available, stop and tell the owner; do not try to set the server up, write any client configuration or fetch anything. Everything below was run against server and addon 0.1.33 on FreeCAD 26.3.0, except what is marked (read), which comes from the tools' own descriptions or the messages they return and was not tested itself. Tools can change in a later version, so check the tools the session lists and the `version_check` field of `get_rpc_status`. The environment is in `freecad-python`, and viewing a result is in `freecad-image-to-model`. The calls and their results are in `reference.md`.
 
 ## Before you start
 

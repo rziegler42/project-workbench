@@ -1,11 +1,40 @@
 ---
 name: freecad-python
-description: Use when writing or debugging FreeCAD 26.3 Python: scripts, macros, headless runs with freecadcmd, the GuiUp guard, units, or an older example whose API was removed. Single workbenches and tasks have their own freecad skills.
+description: Use when starting any FreeCAD task, before the first FreeCAD call: scripts, macros, testing a script headless with freecadcmd, the GuiUp guard, units, or an older example whose API was removed. Its table names the skill for each task.
 ---
 
 # FreeCAD Python
 
 This skill is for Python that runs inside FreeCAD 26.3, headless with `freecadcmd` or in the GUI. If FreeCAD or `freecadcmd` is not available, stop and tell the owner; do not try to fetch or build a copy. The advice was checked on FreeCAD 26.3.0 (Python 3.13, OpenCASCADE 8.0): every example in `reference.md` is marked `# run: headless` (run by the module's example runner, and it checks its own result), `# run: live` (run in a GUI session) or `# run: fragment` (not run). A statement marked (read) was not run. The skills whose names start with `freecad-` cover single workbenches and tasks, and for its own topic a detail in one of them wins over this skill.
+
+## Which skill to load
+
+Load the skill that the table names for the task before the first FreeCAD call. A task that crosses rows needs
+each row's skill: a sketch, a pad and a fillet need `freecad-sketcher` and `freecad-partdesign`, and a script that is tested
+headless and then run in a live session also needs `freecad-mcp`. Do not write FreeCAD code from memory or from an older
+example; the skills hold what was run on 26.3.
+
+| The task | Load |
+|---|---|
+| A sketch on a plane or face: geometry, constraints, degrees of freedom | `freecad-sketcher` |
+| A Body with a pad, pocket, hole, revolution, fillet, chamfer, pattern or datum plane | `freecad-partdesign` |
+| Shapes without a Body: primitives, booleans, edges, faces, solids, a fillet or chamfer on a plain solid, loft, sweep | `freecad-part` |
+| Named dimensions, a spreadsheet or VarSet, expressions | `freecad-parameters` |
+| Checking a result: validity, volume, area, mass, distances | `freecad-measure-and-inspection` |
+| Running code in a live FreeCAD, or testing a script headless before it: views, timeouts, rollback | `freecad-mcp` |
+| A macro file, the selection API, where macros live | `freecad-macros` |
+| Draft 2D objects, move, rotate, offset, arrays | `freecad-draft` |
+| A surface from boundary edges or sections, sewing | `freecad-surface` |
+| A drawing page, projected views, dimensions, DXF or SVG | `freecad-techdraw` |
+| Several Bodies as an assembly with joints | `freecad-assembly` |
+| A finite element analysis: mesh, solver, results | `freecad-fem` |
+| Editing a mesh: loading, cross-sections, repair, converting to a shape | `freecad-mesh` |
+| Rebuilding a scan as an editable model | `freecad-reverse-engineering` |
+| Building a model from a photo or drawing | `freecad-image-to-model` |
+| A file in or out: STEP, IGES, BREP, STL or 3MF for printing or exchange, saving a document | `freecad-import-export` |
+| Two-rail sweeps, Gordon and ruled surfaces (Curves addon) | `freecad-curves` |
+| Ribs scaled between hull curves (Curved Shapes addon) | `freecad-curved-shapes` |
+| Commands, task panels, scripted objects, workbenches | `freecad-gui-and-workbenches` |
 
 ## Version numbers
 

@@ -1,6 +1,6 @@
 ---
 name: freecad-mesh
-description: Use when scripting FreeCAD meshes: loading and writing STL or OBJ, mesh properties and operations, converting between meshes and shapes, and checking and repairing a mesh before use. For rebuilding a mesh as a parametric model use freecad-reverse-engineering.
+description: Use when scripting FreeCAD meshes: loading and writing STL or OBJ, mesh properties and operations, mesh cross-sections, converting between meshes and shapes, and checking and repairing a mesh. To rebuild a mesh as a parametric model use freecad-reverse-engineering.
 ---
 
 # FreeCAD Mesh

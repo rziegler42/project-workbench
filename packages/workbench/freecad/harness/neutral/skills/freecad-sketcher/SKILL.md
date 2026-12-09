@@ -1,6 +1,6 @@
 ---
 name: freecad-sketcher
-description: Use when scripting FreeCAD sketches: adding geometry and constraints, construction and external geometry, checking degrees of freedom and conflicts, and naming constraints so expressions can drive them. Features built on a sketch are in freecad-partdesign.
+description: Use when scripting FreeCAD sketches: a rectangle or other geometry, attaching a sketch to a plane or face, constraints, degrees of freedom, naming constraints so expressions can drive them. Features built on a sketch are in freecad-partdesign.
 ---
 
 # FreeCAD Sketcher
