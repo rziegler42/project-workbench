@@ -5,7 +5,7 @@ description: Use when scripting FreeCAD's Draft workbench: 2D lines, circles, re
 
 # FreeCAD Draft
 
-This skill is for the Draft workbench in FreeCAD 1.1, used from Python without the interface. If FreeCAD or `freecadcmd` is not available, or `import Draft` fails, stop and tell the owner. The environment and the table of removed APIs are in `freecad-python`; this skill is the Draft part of it. It was written from runs, not from experience of using the workbench: every example in `reference.md` was run headless on FreeCAD 1.1.4, and a statement here that was not run is marked (read). A run shows that an example works in a headless session, not that it is the best way. Plain constrained sketches are in `freecad-sketcher`, and solids and booleans are in `freecad-part`.
+This skill is for the Draft workbench in FreeCAD 26.3, used from Python without the interface. If FreeCAD or `freecadcmd` is not available, or `import Draft` fails, stop and tell the owner. The environment and the table of removed APIs are in `freecad-python`; this skill is the Draft part of it. It was written from runs, not from experience of using the workbench: every example in `reference.md` runs headless on FreeCAD 26.3 and asserts what this skill says, and a statement here that was not run is marked (read). A run shows that an example works in a headless session, not that it is the best way. Plain constrained sketches are in `freecad-sketcher`, and solids and booleans are in `freecad-part`.
 
 ## What a Draft object is
 
@@ -36,19 +36,19 @@ The names are the ones printed by `inspect.signature` in `reference.md`. Give th
 | Call | Meaning | Result |
 |---|---|---|
 | `make_ortho_array(base_object, v_x, v_y, v_z, n_x, n_y, n_z)` | a grid; the vectors are the steps | a 3 by 2 grid of a 10 by 5 rectangle at a step of 15 gave 6 faces, 40.0 wide |
-| `make_polar_array(base_object, number, angle, center)` | copies turned about the centre | over 360 the copies are evenly spread; over 180 the last copy is at 180 |
-| `make_circular_array(base_object, r_distance, tan_distance, number, symmetry, axis, center)` | rings of copies | `number` is the number of rings, and the copies on a ring follow `tan_distance` |
+| `make_polar_array(base_object, number, angle, center, axis=None)` | copies turned about the centre | over 360 the copies are evenly spread; over 180 the last copy is at 180; `axis=None` is the Z axis, and `axis=Vector(0,1,0)` turns the copies about Y |
+| `make_circular_array(base_object, r_distance, tan_distance, number, symmetry, axis=None, center)` | rings of copies | `number` is the number of rings, and the copies on a ring follow `tan_distance` |
 | `make_path_array(base_object, path_object, count)` | copies along a path object | 4 copies along a line 30 long |
 
 An array is a `Part::FeaturePython` whose shape is a `Compound` of the copies. It is parametric: setting `NumberX` from 3 to 5 and recomputing gave 10 faces, and the array follows its base object (changing the base rectangle's `Length` widened it). The other count, interval and angle properties are listed in its `PropertiesList` but were not set (read). `Fuse` is false by default; with it true, copies that do not touch stayed a `Compound` of the same faces, and what it does to touching copies was not run. `use_link=True` is the default; a grid made with `use_link=False` had the same type and gave the same faces. Do not measure a `Compound` of overlapping copies as one shape (see `freecad-part`).
 
 ## Names
 
-The snake_case functions are the current names. The camelCase names that were run (`makeLine`, `makeCircle`, `makeRectangle`, `makePolygon`, `makeWire`) are the same function objects as the snake_case names, so old code still works, but write the snake_case names in new code. `makeArray` is a different function with its own arguments (`baseobject, arg1, arg2, arg3, arg4=None, arg5=None, arg6=None, name='Array', use_link=False`): it works for a grid, prints a notice to use `make_ortho_array`, `make_polar_array` or `make_circular_array`, and is not the same object as `make_array`. `reference.md` lists the signatures read from 1.1.4.
+The snake_case functions are the current names. The camelCase names (`makeLine`, `makeCircle`, `makeRectangle`, `makePolygon`, `makeWire`) are deprecated since FreeCAD 26.3 and will be removed in 28.3. They still work, but each call raises a `DeprecationWarning`, and they are wrapper functions, not the same objects as the snake_case names (on 1.1.4, read from the earlier checks of this module, they were the same objects). Write the snake_case names in new code, and change old code when you touch it. `makeArray` is deprecated the same way and is a different function with its own arguments (`baseobject, arg1, arg2, arg3, arg4=None, arg5=None, arg6=None, name='Array', use_link=False`): it still builds a grid, so use `make_ortho_array`, `make_polar_array` or `make_circular_array`. The module has 45 `make_...` names on 26.3 (38 on 1.1.4), including aliases. `reference.md` lists the parameters of the functions above as read from 26.3.
 
 ## Not run
 
-The module has 38 `make_...` functions. This skill covers only those above. Dimensions, text, labels, hatches, layers, working plane proxies, shape strings, `make_shape2dview`, snapping, `upgrade` and `downgrade`, and everything that needs the interface were not run for this module (read, not run), so check them before you rely on them.
+The module has 45 `make_...` names on 26.3, aliases included. This skill covers only those above. Dimensions, text, labels, hatches, layers, working plane proxies, shape strings, `make_shape2dview`, snapping, `upgrade` and `downgrade`, and everything that needs the interface were not run for this module (read, not run), so check them before you rely on them.
 
 ## Common mistakes
 
@@ -58,5 +58,5 @@ The module has 38 `make_...` functions. This skill covers only those above. Dime
 | Calling `offset` before a recompute | Recompute first |
 | Expecting `move`, `rotate` or `scale` to leave the original | Pass `copy=True` |
 | Reading the number of an array as the number of copies | For a circular array it is the number of rings |
-| Measuring an array of overlapping copies as one shape | Fuse the copies with Part's `multiFuse` first (see `freecad-part`) |
-| Using `makeArray` in new code | Use the three `make_..._array` functions |
+| Measuring an array of overlapping copies as one shape | Fuse the faces with `fuse([...])` first (see `freecad-part`); `multiFuse` is deprecated |
+| Using `makeArray` or `makeLine` and the other camelCase names | Use the snake_case names and the three `make_..._array` functions |

@@ -831,3 +831,74 @@ all applied:
   "as the default" part of the outcome is therefore recorded as having none, not as verified.
 - After the fixes: runner 4 pass, 0 fail; module tests in the scratch repository 48 OK.
 - The owner released the package tree; in place, the module tests ran 48 OK and `git diff --check` was clean.
+- Committed as `101e2291`, with the owner's removal of F's two superseded record folders.
+
+### Increment H
+
+- Test first: the six skills were added to `CHECKED` and three `Corrections26` tests were added (Draft names and array fusing;
+  the addon versions and the `Position` keyword; the GUI camera advice and live examples). Against the unchanged module
+  skills 5 of 51 tests failed (the three new ones, the scope test and the marked-blocks test), as expected.
+- Baseline from A for these six: draft 21/21, curved-shapes 1/1, curves 1/5, gui-and-workbenches 8/12, techdraw 3/11 and
+  surface 13/13 ran. Every unmarked print-and-comment block was converted into an asserting `# run: headless` block (a
+  scratch converter ran each block under `freecadcmd`, read the printed values and wrote asserts; the loops with a print were
+  turned into one assert on a list, by hand where nested). The techdraw blocks that failed (`make_page` not defined)
+  now define the two helper functions at their top.
+- Found on 26.3 and written into the skills:
+  - Draft: the camelCase names (`makeLine`, `makeCircle`, `makeRectangle`, `makePolygon`, `makeWire`, `makeArray`) are
+    deprecated since 26.3, removal in 28.3; each call raises `DeprecationWarning`; they are no longer the same objects as the
+    snake_case names (the skill said they were). `make_polar_array` and `make_circular_array` take `axis=None` (Z),
+    and `axis=Vector(0,1,0)` turns a polar array about Y. 45 `make_` names, not 38. `Part.Shape.multiFuse` is deprecated
+    since 26.3 (removal 27.2): the skill's mistakes table now says `fuse([...])`, with an asserting example (two half-overlapping
+    faces: 100.0 as a compound, 75.0 fused).
+  - Surface and TechDraw: every value of the 1.1.4 runs held on 26.3 (seven Surface types, the fill results and areas, the
+    page, view, dimension and DXF examples) except one: TechDraw has 55 object types on 26.3, not 45 (the review found
+    the skill still said 45; corrected). Otherwise only the version wording changed.
+  - Curves: the installed addon is 0.7.1, not 0.6.83 as this plan says. The four feature examples ran live and gave the
+    owner's 0.6.71 values (1066.7, 20.0, 100.01, 100.0 and 200.0); the library modules import headless and the four
+    feature modules raise `AttributeError` (`addCommand`) headless, now an assert.
+  - Curved Shapes 1.00.15: the example gave 62758 (6 items) and 62863 (8 items); `Axis=V(100,0,0)` still gives an empty
+    result with no error. The skill's `Positions=` keyword is wrong: `makeCurvedArray` takes `Position=[...]`, and
+    `Positions` is the property. Each is used and its wire count asserted; the wrong keyword `Positions=` was seen to
+    raise `TypeError` in a probe, not in an example. The unchecked constructors stay marked as not run.
+  - GUI: the task panel, the command, the view provider, a workbench class (add, activate, check its toolbar and menu,
+    remove), the scene graph and the 3D view calls ran live and are asserted. Camera advice now matches C: the
+    `execute_code` screenshot is fitted to the whole model, `saveImage(path, w, h, "Current")` keeps a zoom, `get_view` with
+    `focus_object` frames an object. Registering a command name twice raised no error on 26.3, and a command stays registered
+    until FreeCAD restarts. The folder-loading of a workbench at start-up was not run.
+- Live runs, 2026-12-09, FreeCAD 26.3.0, addon and server 0.1.33 (protocol 6): before each, `get_rpc_status` healthy and
+  `list_documents` `[]`; a disposable document (`wbcheck_gui`, `wbcheck_gui2`, `wbcheck_gui3`, `wbcheck_curves`,
+  `wbcheck_curves2`) each time, closed with `FreeCAD.closeDocument`; after the last, `list_documents` `[]` and the server
+  healthy. `rollback` was not used. Two probe commands (`WbCheck_Command`, `WbCheck_Command2`) and the example's
+  `My_Command` stay registered in the owner's running FreeCAD until it restarts: no call removes a command. The 3D view's
+  camera type was Orthographic before the first run and Perspective after it; the view belonged to the closed disposable
+  document. The 3D-view example now sets the camera type back, and the workbench example removes its stand-in module; both
+  changed blocks were run again live, as written, and their asserts held (the type was Orthographic at the end). Every
+  live block was run as written in the reference: Curves four blocks together, the task panel, command, view provider,
+  workbench and 3D view together, the scene graph alone, and the workbench and 3D view again after the review.
+  The first run of the workbench example left its stand-in `MyCommands` module in the running session's `sys.modules`; the
+  rerun replaced it and deleted it, and the last check read `"MyCommands" in sys.modules` as False.
+- Verification as run: `run_examples.py` over the six skills, pass 57, fail 0, live 10, fragment 2, unmarked 0 (FreeCAD
+  26.3.0, Python 3.13.18, OpenCASCADE 8.0.2); mutation checks (one asserted value changed in each of Draft, Surface, TechDraw,
+  Curved Shapes and GUI) each failed one block; module tests in the scratch repository 51 OK.
+- Changes: `SKILL.md` and `reference.md` of `freecad-draft`, `freecad-surface`, `freecad-techdraw`, `freecad-curves`,
+  `freecad-curved-shapes`, `freecad-gui-and-workbenches`; `tests/test_freecad_module.py`.
+
+Review of H: the `reviewer` agent (read-only, it ran nothing), round 1 of 3, recommendation "blocking findings", three
+blocking and the rest non-blocking:
+- B1 (applied): the TechDraw skill said 45 object types while its example asserts 55; the skill now says 55 (45 on 1.1.4),
+  and the stale echo comments of the old prints in the TechDraw and Draft references were removed.
+- B2 (applied): the Draft skill's "Not run" section still said 38 `make_` functions; it says 45.
+- B3 (applied): the 3D-view example left the camera type changed against the skill's own advice; it now sets it back, and
+  the workbench example removes its stand-in module. Both blocks were run again live and held.
+- Non-blocking, applied: the Curved Shapes example asserts `Items` for the keyword and the property paths; the Curves
+  skill marks the 1000.0 straight-rail area as the owner's 0.6.71 value, not repeated, and the README remark as (read);
+  the Draft skill marks the "same objects on 1.1.4" claim as read from the earlier checks; the empty Helpers heading was
+  removed; the TechDraw example asserts that `TechDrawGui` cannot be imported headless; the Result's live-run counts and
+  its Surface and TechDraw claim were corrected.
+- Non-blocking, not applied, with the reason: the looser range asserts for the Curved Shapes volume with 8 items (62863
+  varies with the loft) and the surface area; asserts of defaults of `makeArray`, `rotate`, `scale` and `use_link`; the
+  GUI skill's statements with no example (`QUiLoader`, `claimChildren`, the colour properties and `setCamera`), and the
+  `Twists` property. None is a claim of a run; they are advice carried over from the earlier skill. Recorded as a todo.
+- Not checked by the reviewer: the runner output, the live runs, the mutation checks and the test counts.
+- After the fixes: runner pass 57, fail 0, live 10, fragment 2; module tests in the scratch repository 51 OK.
+- The owner released the package tree; in place, the module tests ran 51 OK and `git diff --check` was clean.

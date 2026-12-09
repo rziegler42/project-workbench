@@ -5,11 +5,11 @@ description: Use when scripting FreeCAD's TechDraw workbench: a drawing page fro
 
 # FreeCAD TechDraw
 
-This skill is for the TechDraw workbench in FreeCAD 1.1, used from Python without the interface. If FreeCAD or `freecadcmd` is not available, or `import TechDraw` fails, stop and tell the owner. The environment and the table of removed APIs are in `freecad-python`; the old `Drawing` workbench is gone in 1.1 and TechDraw replaces it. The skill was written from runs, not from experience of using the workbench: every example in `reference.md` was run headless on FreeCAD 1.1.4, and a statement here that was not run is marked (read). A run shows that an example works on that version, not that it is the best way. The shape a view is made from comes from `freecad-part` or `freecad-partdesign`.
+This skill is for the TechDraw workbench in FreeCAD 26.3, used from Python without the interface. If FreeCAD or `freecadcmd` is not available, or `import TechDraw` fails, stop and tell the owner. The environment and the table of removed APIs are in `freecad-python`; the old `Drawing` workbench is gone and TechDraw replaces it. The skill was written from runs, not from experience of using the workbench: every example in `reference.md` runs headless on FreeCAD 26.3 and asserts what this skill says, and a statement here that was not run is marked (read). A run shows that an example works on that version, not that it is the best way. The shape a view is made from comes from `freecad-part` or `freecad-partdesign`.
 
 ## What works headless
 
-`import TechDraw` works with `freecadcmd`. `import TechDrawGui` fails there ("Cannot load Gui module in console application"), so everything that needs the interface is out of reach: the TechDraw commands, the page viewer, and anything that draws a page on screen (read). Document objects of the 45 TechDraw types can be created and computed without it.
+`import TechDraw` works with `freecadcmd`. `import TechDrawGui` fails there ("Cannot load Gui module in console application"), so everything that needs the interface is out of reach: the TechDraw commands, the page viewer, and anything that draws a page on screen (read). Document objects of the 55 TechDraw types (45 on 1.1.4) can be created and computed without it.
 
 | Object | Made with | Main properties |
 |---|---|---|
@@ -23,7 +23,7 @@ This skill is for the TechDraw workbench in FreeCAD 1.1, used from Python withou
 
 ## A page from a template
 
-FreeCAD's resource folder holds `Mod/TechDraw/Templates` with `Default_Template_A4_Landscape.svg`, `HowToExample.svg` and the folders `ASME` and `ISO`. Build the template path from `App.getResourceDir()`, as the Helpers block in `reference.md` does. The A4 landscape template gave a page 297 mm by 210 mm, `Scale` 1.0 and `ProjectionType` `First angle`. Create the page and the template object, set `page.Template = template`, and recompute; both were `Up-to-date`. `EditableTexts` was empty for this template. After a recompute the template's `PageResult` is a file in FreeCAD's user cache folder, not next to the template, so computing a page writes outside the project.
+FreeCAD's resource folder holds `Mod/TechDraw/Templates` with `Default_Template_A4_Landscape.svg`, `HowToExample.svg` and the folders `ASME` and `ISO`. Build the template path from `App.getResourceDir()`, as the `make_page` function at the top of the page examples in `reference.md` does. The A4 landscape template gave a page 297 mm by 210 mm, `Scale` 1.0 and `ProjectionType` `First angle`. Create the page and the template object, set `page.Template = template`, and recompute; both were `Up-to-date`. `EditableTexts` was empty for this template. After a recompute the template's `PageResult` is a file in FreeCAD's user cache folder, not next to the template, so computing a page writes outside the project.
 
 ## A projected view
 

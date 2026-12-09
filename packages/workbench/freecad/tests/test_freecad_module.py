@@ -35,7 +35,8 @@ SCRIPT_IMPORTS = {"json", "os", "math", "sys", "FreeCAD", "Mesh", "numpy", "Part
 # at a time and is replaced by SKILLS in the plan's last increment.
 CHECKED = ("freecad-python", "freecad-macros", "freecad-mcp", "freecad-part", "freecad-sketcher", "freecad-partdesign",
            "freecad-parameters", "freecad-measure-and-inspection", "freecad-mesh", "freecad-reverse-engineering",
-           "freecad-image-to-model", "freecad-import-export", "freecad-assembly", "freecad-fem")
+           "freecad-image-to-model", "freecad-import-export", "freecad-assembly", "freecad-fem", "freecad-draft",
+           "freecad-surface", "freecad-techdraw", "freecad-curves", "freecad-curved-shapes", "freecad-gui-and-workbenches")
 
 
 def read(*parts):
@@ -421,6 +422,33 @@ class Corrections26(unittest.TestCase):
         reference = reference_text("freecad-assembly")
         self.assertIn("JointObject.RigidGroupJoint(", reference)
         self.assertIn("ObjectsToRigidGroup", reference)
+
+    def test_draft_says_the_camel_case_names_are_deprecated_and_how_to_fuse_array_copies(self):
+        text = skill_text("freecad-draft")
+        self.assertIn("deprecated since FreeCAD 26.3", text)
+        self.assertIn("28.3", text)
+        self.assertIn("`fuse([...])`", text)
+        self.assertNotIn("same function objects", text)
+        reference = reference_text("freecad-draft")
+        self.assertIn("DeprecationWarning", reference)
+        self.assertIn("axis=V(0, 1, 0)", reference)
+
+    def test_the_addon_skills_name_the_versions_they_were_run_with_and_the_position_keyword(self):
+        curves = skill_text("freecad-curves")
+        self.assertIn("Curves 0.7.1", curves)
+        self.assertIn("FreeCAD MCP server", curves)
+        shapes = skill_text("freecad-curved-shapes")
+        self.assertIn("Curved Shapes 1.00.15", shapes)
+        self.assertIn("`Position=[0.0 ... 1.0]`", shapes)
+        self.assertIn("Position=[0.0, 0.5, 1.0]", reference_text("freecad-curved-shapes"))
+
+    def test_the_gui_skill_says_how_to_keep_a_zoom_and_which_examples_ran_live(self):
+        text = skill_text("freecad-gui-and-workbenches")
+        self.assertIn('`saveImage(path, width, height, "Current")`', text)
+        self.assertIn("`get_view` with `focus_object`", text)
+        reference = reference_text("freecad-gui-and-workbenches")
+        self.assertIn("# run: live", reference)
+        self.assertIn("FreeCADGui.removeWorkbench", reference)
 
 
 if __name__ == "__main__":

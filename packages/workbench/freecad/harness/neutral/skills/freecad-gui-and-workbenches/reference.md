@@ -1,12 +1,14 @@
 # Reference: GUI, scripted objects and workbench examples
 
-Every block without a `# (read)` first line was run headless with `freecadcmd` on FreeCAD 1.1.4, and the printed value is in
-the comment. Blocks marked `# (read)` need a GUI session, a display or the workbench loader and were not run. Files are
-written to a temporary folder that the block removes.
+A block that starts `# run: headless` runs with `freecadcmd` on FreeCAD 26.3 and asserts what the skill says. A block that
+starts `# run: live` needs the interface: it was run in a GUI session through the FreeCAD MCP server's `execute_code`, on a
+disposable open document, and it asserts what it found (run it the same way, after a document is open). A block that starts
+`# run: fragment` is file content or a pattern, not a program. Files are written to a temporary folder that the block removes.
 
 ## A scripted object: proxy, properties, recompute
 
 ```python
+# run: headless
 import FreeCAD as App
 import Part
 
@@ -48,17 +50,18 @@ doc = App.newDocument("Scripted")
 obj = doc.addObject("Part::FeaturePython", "Block")
 Box(obj)
 doc.recompute()
-print(round(obj.Shape.Volume, 1), obj.State)                     # 500.0 ['Up-to-date']
-print(obj.getPropertyStatus("ChamferSize"))                      # contains 'Hidden'
+assert (round(obj.Shape.Volume, 1), obj.State) == (500.0, ['Up-to-date'])
+assert "Hidden" in obj.getPropertyStatus("ChamferSize")
 obj.Length = 20
 obj.Chamfered = True                                             # onChanged shows the property again
 doc.recompute()
-print(round(obj.Shape.Volume, 2), obj.getPropertyStatus("ChamferSize"))      # 935.33, no 'Hidden'
+assert round(obj.Shape.Volume, 2) == 935.33 and "Hidden" not in obj.getPropertyStatus("ChamferSize")
 ```
 
 ## Save, reopen and migrate a scripted object
 
 ```python
+# run: headless
 import os
 import shutil
 import sys
@@ -111,13 +114,13 @@ App.closeDocument(doc.Name)
 
 reopened = App.openDocument(path)
 block = reopened.Block
-print(type(block.Proxy).__name__, block.Proxy.Type)               # Block Block
-print(block.Migrated, hasattr(block, "OldSide"), block.Side)       # yes False 30.0 mm
+assert (type(block.Proxy).__name__, block.Proxy.Type) == ('Block', 'Block')
+assert (block.Migrated, hasattr(block, "OldSide"), str(block.Side)) == ('yes', False, '30.0 mm')
 reopened.recompute()
-print(round(block.Shape.Volume, 1))                              # 1000.0: the shape was not rebuilt
+assert round(block.Shape.Volume, 1) == 1000.0  # : the shape was not rebuilt
 block.touch()                                                    # a change made while restoring does not mark the object
 reopened.recompute()
-print(round(block.Shape.Volume, 1))                              # 27000.0
+assert round(block.Shape.Volume, 1) == 27000.0
 sys.path.remove(folder)
 shutil.rmtree(folder)
 ```
@@ -125,6 +128,7 @@ shutil.rmtree(folder)
 ## Property types and enumerations
 
 ```python
+# run: headless
 import FreeCAD as App
 
 doc = App.newDocument("Properties")
@@ -143,17 +147,18 @@ for i, kind in enumerate(types):
         obj.addProperty(kind, "P%d" % i, "Test", kind)
     except Exception as error:
         missing.append((kind, type(error).__name__))
-print(len(types) - len(missing), "of", len(types), "added;", missing)
+assert (len(types) - len(missing), "of", len(types), "added;", missing) == (32, 'of', 32, 'added;', [])
 
 obj.addProperty("App::PropertyEnumeration", "Style", "Options", "Style choice")
 obj.Style = ["Solid", "Wireframe", "Points"]          # set the choices first
 obj.Style = "Wireframe"                               # then the value
-print(obj.Style, obj.getEnumerationsOfProperty("Style"))
+assert (obj.Style, obj.getEnumerationsOfProperty("Style")) == ('Wireframe', ['Solid', 'Wireframe', 'Points'])
 ```
 
 ## Which objects refer to which
 
 ```python
+# run: headless
 import FreeCAD as App
 import Part
 
@@ -165,13 +170,14 @@ b.Shape = Part.makeBox(1, 1, 1)
 holder = doc.addObject("App::FeaturePython", "Holder")
 holder.addProperty("App::PropertyLink", "Source", "Links", "Source")
 holder.Source = a
-print([o.Name for o in a.InList], [o.Name for o in holder.OutList])         # ['Holder'] ['A']
-print([o.Name for o in a.InListRecursive], [o.Name for o in holder.OutListRecursive])
+assert ([o.Name for o in a.InList], [o.Name for o in holder.OutList]) == (['Holder'], ['A'])
+assert ([o.Name for o in a.InListRecursive], [o.Name for o in holder.OutListRecursive]) == (['Holder'], ['A'])
 ```
 
 ## A scripted object with attachment (needs the attach extension)
 
 ```python
+# run: headless
 import FreeCAD as App
 import Part
 
@@ -186,12 +192,13 @@ holder.Shape = Part.makeBox(5, 5, 5)
 holder.AttachmentSupport = [(plate, "Face6")]
 holder.MapMode = "FlatFace"
 doc.recompute()
-print(holder.State, round(holder.Placement.Base.z, 3))
+assert (holder.State, round(holder.Placement.Base.z, 3)) == (['Up-to-date'], 4.0)
 ```
 
 ## Coin3D nodes without a view
 
 ```python
+# run: headless
 from pivy import coin
 
 group = coin.SoSeparator()
@@ -204,13 +211,31 @@ sphere = coin.SoSphere()
 sphere.radius.setValue(3.0)
 for node in (material, transform, sphere):
     group.addChild(node)
-print(group.getNumChildren(), sphere.radius.getValue())          # 3 3.0
+assert (group.getNumChildren(), sphere.radius.getValue()) == (3, 3.0)
+```
+
+## Coin3D nodes in the 3D view (needs a GUI session)
+
+```python
+# run: live
+import FreeCADGui
+from pivy import coin
+
+view = FreeCADGui.ActiveDocument.ActiveView
+scene = view.getSceneGraph()
+group = coin.SoSeparator()
+group.addChild(coin.SoSphere())
+count = scene.getNumChildren()
+scene.addChild(group)
+assert scene.getNumChildren() == count + 1
+scene.removeChild(group)                         # remove what you added when you finish
+assert scene.getNumChildren() == count
 ```
 
 ## A task panel (needs a GUI session)
 
 ```python
-# (read)
+# run: live
 import FreeCAD
 import FreeCADGui
 from PySide import QtWidgets
@@ -247,15 +272,29 @@ class BoxPanel:
         return buttons.Ok | buttons.Cancel          # return the flag itself; int() of it fails in PySide6
 
 
-FreeCADGui.Control.showDialog(BoxPanel())
+panel = BoxPanel()
+try:
+    int(panel.getStandardButtons())
+    converted = True
+except TypeError:
+    converted = False
+assert not converted
+FreeCADGui.Control.showDialog(panel)
+assert FreeCADGui.Control.activeDialog()
+panel.length.setValue(25.0)
+panel.accept()                                      # what the Ok button calls
+assert not FreeCADGui.Control.activeDialog()
+assert round(FreeCAD.ActiveDocument.getObject("Box").Shape.Volume, 1) == 1250.0
 ```
 
 ## A command (needs a GUI session)
 
 ```python
-# (read)
+# run: live
 import FreeCAD
 import FreeCADGui
+
+calls = []
 
 
 class MyCommand:
@@ -267,16 +306,26 @@ class MyCommand:
         return FreeCAD.ActiveDocument is not None
 
     def Activated(self):
+        calls.append("activated")
         FreeCAD.Console.PrintMessage("activated\n")
 
 
 FreeCADGui.addCommand("My_Command", MyCommand())          # the name must be unique
+assert "My_Command" in FreeCADGui.listCommands()
+assert FreeCADGui.Command.get("My_Command").isActive()
+FreeCADGui.runCommand("My_Command")
+assert calls == ["activated"]
+# registering the same name again raised no error here, so the uniqueness is yours to keep; a command stays registered
+# until FreeCAD restarts
+FreeCADGui.addCommand("My_Command", MyCommand())
 ```
 
 ## A view provider (needs a GUI session)
 
 ```python
-# (read)
+# run: live
+import FreeCAD
+import Part
 from pivy import coin
 
 
@@ -311,7 +360,24 @@ class ViewProviderBox:
         return None
 
 
-# in the factory function: if FreeCAD.GuiUp: ViewProviderBox(obj.ViewObject)
+class Box:
+    def __init__(self, obj):
+        obj.Proxy = self
+
+    def execute(self, obj):
+        obj.Shape = Part.makeBox(5, 5, 5)
+
+
+doc = FreeCAD.ActiveDocument
+obj = doc.addObject("Part::FeaturePython", "Scripted")
+Box(obj)
+if FreeCAD.GuiUp:                                          # ViewObject is None without a GUI
+    ViewProviderBox(obj.ViewObject)
+doc.recompute()
+assert FreeCAD.GuiUp and type(obj.ViewObject.Proxy).__name__ == "ViewProviderBox"
+assert obj.ViewObject.DisplayMode == "Standard" and obj.State == ["Up-to-date"]
+obj.ViewObject.Transparency = 40                           # 0 to 100
+assert obj.ViewObject.Transparency == 40
 ```
 
 ## A workbench (needs the workbench loader)
@@ -326,7 +392,7 @@ MyWorkbench/
 ```
 
 ```python
-# (read)
+# run: fragment
 # InitGui.py
 import os
 
@@ -352,25 +418,89 @@ class MyWorkbench(FreeCADGui.Workbench):
 FreeCADGui.addWorkbench(MyWorkbench)
 ```
 
+A running session can take the same class without the folder, which is how it was run. The block registers it, activates it, checks
+the toolbar and the menu it added, switches back and removes it again.
+
 ```python
+# run: live
+import sys
+import types
+
+import FreeCADGui
+
+sys.modules["MyCommands"] = types.ModuleType("MyCommands")     # stands in for the folder's command module
+FreeCADGui.addCommand("My_Command", type("Cmd", (), {
+    "GetResources": lambda self: {"MenuText": "My command", "ToolTip": "t"},
+    "IsActive": lambda self: True,
+    "Activated": lambda self: None})())
+
+
+class MyWorkbench(FreeCADGui.Workbench):
+    MenuText = "My Workbench"
+    ToolTip = "A custom workbench"
+
+    def Initialize(self):
+        import MyCommands                                      # import here, not at the top of the file
+        self.appendToolbar("My Tools", ["My_Command"])
+        self.appendMenu("My Workbench", ["My_Command"])
+
+    def GetClassName(self):
+        return "Gui::PythonWorkbench"
+
+
+before = FreeCADGui.activeWorkbench().name()
+FreeCADGui.addWorkbench(MyWorkbench)
+assert "MyWorkbench" in FreeCADGui.listWorkbenches()
+FreeCADGui.activateWorkbench("MyWorkbench")
+active = FreeCADGui.activeWorkbench()
+assert active.name() == "MyWorkbench" and "My Tools" in active.listToolbars() and "My Workbench" in active.listMenus()
+FreeCADGui.activateWorkbench(before)
+FreeCADGui.removeWorkbench("MyWorkbench")
+del sys.modules["MyCommands"]                       # and the stand-in module
+assert "MyWorkbench" not in FreeCADGui.listWorkbenches() and FreeCADGui.activeWorkbench().name() == before
+```
+
+```python
+# run: headless
 # Init.py: it runs at start-up without a GUI, and it also runs in a script
 import FreeCAD
 
 FreeCAD.addImportType("My Format (*.myf)", "MyImporter")
 FreeCAD.addExportType("My Format (*.myf)", "MyExporter")
-print(FreeCAD.getImportType("myf"), FreeCAD.getExportType("myf"))
+assert (FreeCAD.getImportType("myf"), FreeCAD.getExportType("myf")) == (["MyImporter"], ["MyExporter"])
 ```
 
 ## The 3D view (needs a GUI session)
 
 ```python
-# (read)
+# run: live
+import os
+import shutil
+import tempfile
+
 import FreeCADGui
 
 view = FreeCADGui.ActiveDocument.ActiveView
+assert type(view).__name__ == "View3DInventorPy"
 view.viewIsometric()
 view.viewFront()
 view.fitAll()
+before = view.getCameraType()
 view.setCameraType("Orthographic")
-view.saveImage("view.png", 1200, 800, "White")
+assert view.getCameraType() == "Orthographic"
+view.setCameraType("Perspective")
+assert view.getCameraType() == "Perspective"
+view.setCameraType(before)                         # put the owner's camera type back
+assert view.getCameraType() == before
+folder = tempfile.mkdtemp()
+try:
+    path = os.path.join(folder, "view.png")
+    view.saveImage(path, 1200, 800, "White")
+    assert os.path.getsize(path) > 0
+finally:
+    shutil.rmtree(folder)
 ```
+
+The image that the MCP `execute_code` tool returns is fitted to the whole model in the view it names, so a zoom or a camera
+set in the code is not in it; call `saveImage(path, width, height, "Current")` in the same call to keep the zoom, and use
+`get_view` with `focus_object` to frame one object (see `freecad-mcp`).
