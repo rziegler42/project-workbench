@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "packages/workbench/code-work/files/blocks/policy.md; docs/plans/README.md; packages/workbench/code-work/files/docs/plans/README.md",
+      "problem": "The new ask-route text does not meet Increment A's required wording consistently: both README copies omit that the preview's digest must be last, and the policy block does not place the route after the plan check (nor state digest-last). The new test only asserts digest-last for the skill, so this gap can regress unnoticed.",
+      "severity": "major",
+      "suggestion": "State in all three texts that, after the plan check, the agent shows the preview with its digest as the last line before running the approval command; extend the shared route test to require these details in the policy and README as well."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The ask-route change is largely aligned, but required preview/check sequencing details are missing from the policy and README wording.",
+  "verdict": "changes_needed"
+}

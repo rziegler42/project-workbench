@@ -111,7 +111,7 @@ class Pointers(unittest.TestCase):
             self.assertIn("`%s`" % NAME, text, name)
             self.assertIn("only the owner", text, name)
         self.assertIn("approval is the owner's explicit statement", flat("draft-plan"))
-        self.assertIn("only after the owner has said to approve", flat("draft-plan"))
+        self.assertIn("once the owner has said to approve", flat("draft-plan"))
         self.assertIn("never set a plan's status to `approved`", flat("run-increment"))
 
     def test_the_others_do_not_point_to_it(self):

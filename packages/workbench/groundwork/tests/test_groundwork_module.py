@@ -333,6 +333,15 @@ class Skills(unittest.TestCase):
         # The command writes the status line; the agent does not write `Accepted` itself.
         self.assertIn("Do not write `Accepted` into a status line yourself", text)
 
+    def test_neither_the_decision_skill_nor_the_policy_block_makes_the_ask_route_wait_for_a_word(self):
+        # Plan 2026-12-11-approve-the-plan-at-ask-without-a-second-word: the two checkpoints stay alike.
+        for text in (" ".join(skill_text("draft-decision").split()), " ".join(block("policy").split())):
+            sentences = [s for s in re.split(r"(?<=[.:]) ", text) if re.search(r"\b[Aa]t `ask`", s)]
+            self.assertTrue(sentences)
+            for sentence in sentences:
+                for wait in ("has said", "owner's word", "wait"):
+                    self.assertNotIn(wait, sentence, sentence)
+
     def test_front_matter_holds_only_a_name_and_a_description(self):
         for name in SKILLS:
             head = skill_text(name).split("---\n")[1].splitlines()
