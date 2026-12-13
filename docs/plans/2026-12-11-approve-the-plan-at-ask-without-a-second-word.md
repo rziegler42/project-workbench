@@ -1,6 +1,6 @@
 # Approve a plan at the ask level without a second word from the owner
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-11
 Candidate: none (a correction that follows from the owner's report that the ask level makes them say approve twice)
 Specs: none changed (no spec words the second step; `command-permissions.md` already says the agent shows the preview before it asks)
@@ -369,3 +369,9 @@ The run stops here. A change of the plan's wording needs the owner's new approva
   with the increment.
 - **Not done:** `wb upgrade` and `wb rerender`, which are the owner's; five release records that this release no longer
   uses, which are removed only on the owner's approval.
+
+### Whole plan
+
+- The owner ran `wb upgrade` and `wb rerender`. The rendered `AGENTS.md` and `.claude/skills/draft-plan/SKILL.md` were read
+  once and carry the new wording. `wb check` found no problems. Increment A's recorded verification stands.
+- The owner approved removing the two untracked release records, and they are gone. Three older tracked ones remain.

@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R4-F1",
+      "location": "Choices 2–3; Completion criterion 4",
+      "problem": "Choice 2 says to run the approval route again after a requested review and plan update. Choice 3 and completion criterion 4 prohibit that until the owner explicitly says to approve. An implementer receives conflicting instructions about restarting a declined prompt.",
+      "severity": "major",
+      "suggestion": "Make Choice 2 require the owner's explicit instruction to approve before restarting the route after review, consistently with Choice 3."
+    },
+    {
+      "id": "R4-F2",
+      "location": "Goal; Choice 7; Completion criterion 1",
+      "problem": "The prescribed quotation is described as the content the approval covers, but it omits hashed sections such as Assumptions and constraints, Choices, completion criteria, and increment dependencies. The code-work spec says everything except status, review record and result is covered. Consequently, the proposed mitigation can leave substantive approved instructions unseen while claiming to show the covered content.",
+      "severity": "major",
+      "suggestion": "Require quoting the entire hashed region before the prompt, excluding only the sections the approval actually excludes, and update the wording and planned tests consistently."
+    }
+  ],
+  "format": 1,
+  "round": 4,
+  "summary": "Two approval-flow gaps remain: conflicting restart rules and incomplete disclosure of the approved content.",
+  "verdict": "changes_needed"
+}

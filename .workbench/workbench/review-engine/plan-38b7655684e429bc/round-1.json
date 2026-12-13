@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "Increment A, Steps 1–7; “Risks and sensitive actions”",
+      "problem": "The plan changes the approval/authorization policy and identifies the resulting approval-bypass risk, but it never includes the required once-per-surface question to the owner about running a security review. Repeating the rule in Assumptions does not create that checkpoint.",
+      "severity": "major",
+      "suggestion": "Add an explicit pre-implementation step to ask the owner whether to run the installed security review for this approval-policy surface, and record the answer; run it only if the owner requests it."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The plan is otherwise aligned with the cited permission and code-work specs, but omits the required security-review decision for an authorization-policy change.",
+  "verdict": "changes_needed"
+}
