@@ -213,6 +213,19 @@ model `gpt-5.6-terra`, 1 round of the bound 3). Both found nothing, so no fix fo
 option group is not captured, that a capability equal to the key's argument cannot be taken for the first argument, and that the
 spec is true as written. No second security review was run for C (see the Result).
 
+Increment D (the refusal says why a `wb run` call failed), reviewed by the `reviewer` agent (two passes) and the review engine
+(bridge `ask-codex`, model `gpt-5.6-terra`, 2 rounds of the bound 3; converged on both rounds with only minor findings, none
+meaningful).
+
+- Reviewer agent, pass 1: no blocking findings. Note 1 (the plan's wording differs from the code): recorded in the Result, the plan
+  cannot be changed after approval. Note 2 (the first matcher fired on any `wb run ` in the text): applied by narrowing it to command
+  position. Note 3 (the spec omits that `python3 -m workbench run` is not matched): moot, the spec edit was removed.
+- Engine round 1: R1-F1 (the matcher is too broad): applied, as above. R1-F2 (the spec edit is outside D's affected areas): applied,
+  the spec passage was removed and a todo item holds it. Round 2: R2-F1 (`-c` as data selects the new advice): rejected, a text gate
+  cannot tell quoted from unquoted, only the advice text is affected, and the limit is in the Result.
+- Reviewer agent, pass 2: no blocking findings; four notes on edge forms where the older advice stays (`env`, `bash -lc`, a tab after
+  `run`) or the new advice shows for quoted text: accepted as the same known limits, none changes a verdict.
+
 ## Deferred work
 
 - The refusal text could name the key that fired for a `wb run` call at every level of detail; left to the owner's judgement
@@ -269,6 +282,27 @@ paragraphs say so, and the sentence of Increment B that said the run keys wait f
 `tests/test_review_options.py` does not read the gate (searched), so it was not run. Not run: a second security review (the owner
 asked for one of B, the same surface; the security reviewer's two notes for B named this increment as the remaining work, and the
 reviewer agent found no risk in C). Not run: the whole suite.
+
+**Increment D.** `workbench/command_gate.py`: `_reason` takes `run_call`; a new `_holds_run_call` and the constant `_RUN_PASSES` give
+the advice "a `wb run [--provides <capability>] <command> <arguments>` call passes when it is the only command on the line ... and each
+argument is a plain token or a single-quoted string" instead of "run it as `wb install ...` on its own", for the `names` refusal and
+the `gap` refusal of a single-word key or `approve-plan`. No verdict changes, only the text; the rule it names is unchanged. Where the
+plan's wording differs, this is the choice made: the Outcome and Choice 4 say "a command that begins with a launcher and `run`", and
+the example of step 1 (`cd x && wb run ...`) does not begin with one; the code reads a launcher followed by `run` in command position
+(the start, after `&&`, `||`, `;`, a pipe or a newline, or after `-c '`), which covers the example and the plain call, and not
+`echo 'wb run '` or `echo wb run` (data), after the engine's R1-F1 and the reviewer agent's note on the first version, which matched
+`wb run ` anywhere. A refusal of a run key (`wb run tool go`) keeps its reason, and so does every refusal with no such call. The spec is
+not edited by D, because the plan's affected areas for D do not name it (engine R1-F2): the spec passage I first wrote was removed,
+and a todo item (`describe-the-refusal-text-for-a-wb-run-call-in-the-command-p`) holds the note for the owner. Tests, written first:
+new tests in `TheRuleIsNamed` failed on the unchanged gate (every reply said "run it as `wb install ...`") and pass after. Verification
+run: `python3 -B -m unittest tests.test_command_gate` (195 tests, OK); `tests.test_gatelog` (14), `tests.test_gate_hook` (73),
+`tests.test_gate_corpus` (15) and `tests.test_agent_gate` (68) were run alone before the narrowing of the matcher, all OK, and
+`tests.test_gatelog` and `tests.test_gate_corpus` again after it, and `tests.test_gate_hook` (73), `tests.test_agent_gate` (68) and
+`tests.test_gate_heredoc` (28) after it as the whole-plan rerun (C and D changed `command_gate.py` after B), all OK; `wb check`: no
+problems. Not run: the whole suite. Known limits, accepted (advice text only, no verdict depends on them): the matcher reads text, so a launcher and
+`run` inside quotes after a separator (`echo 'a; wb run x'`) or after `-c` of a command that is not a shell (`echo -c 'wb run ...'`)
+still chooses the new advice, and a `wb run` after `env`, after an attached option (`bash -lc '...'`) or followed by a tab keeps the
+older advice.
 
 For Increment B, beyond its listed steps: its tests also pin the two cases the record names (a capability equal to a key's word,
 such as `wb run --provides extend review-engine preview x`, is data; `python3 -m workbench run --provides ...` stays searched),

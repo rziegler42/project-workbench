@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "workbench/command_gate.py:592",
+      "problem": "The `-c ['\"]` alternative is not restricted to a shell invocation or otherwise parsed as command syntax. For example, `echo -c 'wb run helper ...'; wb install x` is only data plus the owner-run word, but it selects the new `wb run` advice. This repeats the scope problem corrected in R1-F1 for another raw-text position and leaves non-`wb run` refusals changed.",
+      "severity": "minor",
+      "suggestion": "Recognize `-c` only when it belongs to an actual shell command in command position, or use syntax-aware matching; add a regression test with `echo -c 'wb run ...'` (and similar quoted data) that retains the original advice."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "One minor false-positive advice match remains for `-c` text used as data.",
+  "verdict": "no_meaningful_changes"
+}

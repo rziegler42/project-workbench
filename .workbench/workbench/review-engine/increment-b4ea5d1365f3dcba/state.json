@@ -1,0 +1,125 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-17T23:25:27Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The matcher now needs a launcher followed by run in command position, so quoted data and echo do not choose the new advice; tests cover both."
+    },
+    {
+      "at": "2026-12-17T23:25:28Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F2",
+      "reason": "The spec passage is removed from this increment since its affected areas do not name the spec; a todo item holds the spec note."
+    },
+    {
+      "at": "2026-12-17T23:27:19Z",
+      "choice": "rejected",
+      "earlier": [],
+      "finding": "R2-F1",
+      "reason": "Only the advice text can differ and only for contrived input such as echo with a -c option; a text gate cannot tell quoted from unquoted, no verdict changes, and the limit is recorded in the Result."
+    }
+  ],
+  "format": 1,
+  "generation": 5,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-17-gate-reads-a-provides-call-as-literal.md#D",
+  "rounds": [
+    {
+      "at": "2026-12-17T23:24:49Z",
+      "bridge": "ask-codex",
+      "document_sha256": "1081b8e77b37e754150f0a75a89b2957c859a2a86bda8d5e150f3391896cdeae",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "minor"
+        },
+        {
+          "id": "R1-F2",
+          "severity": "minor"
+        }
+      ],
+      "head": "146adfce2cba461b6d972894abd2a68fea08a193",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "docs/specs/command-permissions.md",
+          "9ccc148d3b237ae11c39d0cae97fe58c7acef0da301b7d7ab6efc3fe7f949bf7"
+        ],
+        [
+          "tests/test_command_gate.py",
+          "8852836a8b4620d486ce1ccab2826e9555b957df855897f50c5e01ed6a9b66e6"
+        ],
+        [
+          "workbench/command_gate.py",
+          "66bc838e26710b36704187650ce16cb003a814c3b68628d35a38afd5692f5ad5"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "5fd43fa11f86cd19284bb34177ba399443fad89b6364e4d979edca9bef3f8e68",
+      "usage": {
+        "input_tokens": 262008,
+        "output_tokens": 3592,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    },
+    {
+      "at": "2026-12-17T23:27:05Z",
+      "bridge": "ask-codex",
+      "document_sha256": "fd4e9395175a62296db9978c25f53bcc239c5a07393cb0d4a056dba25515be7b",
+      "file": "round-2.json",
+      "findings": [
+        {
+          "id": "R2-F1",
+          "severity": "minor"
+        }
+      ],
+      "head": "146adfce2cba461b6d972894abd2a68fea08a193",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "paths": [
+        [
+          "tests/test_command_gate.py",
+          "9a646d43f2fdd4a0460d4743e4dafcf6194f5ad33d3f1ee3a439b8bb8aa5d503"
+        ],
+        [
+          "workbench/command_gate.py",
+          "18f0966d37fe0249a127296c22baf3cf6054cf4d0fe84ed848bac00a4a19e6d3"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "4b7dedae4a83e7b5780753376802f17fce74eb151cb8d41af3101a894ca14a27",
+      "usage": {
+        "input_tokens": 193613,
+        "output_tokens": 2707,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "98d82f367db3c37952c762e3efb2cd1b1ca75735bb97d18073fc601761b4c5eb",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

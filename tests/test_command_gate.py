@@ -1273,6 +1273,61 @@ class TheRuleIsNamed(unittest.TestCase):
         self.assertIn("run it as `wb install ...` on its own", reason)
         self.assertNotIn("wb run", reason)
 
+    # Plan 2026-12-17-gate-reads-a-provides-call-as-literal, increment D: a refused command that holds a `wb run` call says what
+    # makes such a call pass, and does not send the agent to the owner-run command of the word.
+    WRAPPED = "cd x && wb run safe-git commit --subject 'a' -- docs/install.md"
+
+    def test_the_reason_for_a_wb_run_call_says_what_makes_it_pass(self):
+        for key, command in (("wb install", self.WRAPPED), ("wb upgrade", self.WRAPPED.replace("install", "upgrade")),
+                             ("approve-plan", self.WRAPPED.replace("install", "approve-plan")),
+                             ("wb install", "wb run --provides peer-review review-engine review-increment 'p#A' -- a/install.py; echo"),
+                             ("wb install", "%s run helper commit --subject \"a\" -- a/install.py" % STORE_BIN),
+                             ("wb install", "bash -c 'wb run helper commit -- a/install.py'"),
+                             ("wb install", "echo a | wb run helper commit -- a/install.py"),
+                             ("wb install", "echo a\nwb run helper commit -- a/install.py"),
+                             ("wb install", "wb install x || wb run helper commit -- a/install.py")):
+            for level in ("ask", "none"):
+                with self.subTest(key=key, command=command, level=level):
+                    found = command_gate.verdict(command, (key,), STORE_BIN, {key: level})
+                    self.assertEqual("names", found.rule)
+                    self.assertTrue(found.reason.endswith("(rule: names)"), found.reason)
+                    self.assertIn("`wb run [--provides <capability>] <command> <arguments>` call passes when", found.reason)
+                    self.assertIn("plain token or a single-quoted string", found.reason)
+                    self.assertNotIn("run it as `wb ", found.reason)
+                    if level == "none":
+                        self.assertNotIn("ask rule", found.reason)
+                        self.assertIn("set to none here", found.reason)
+                    else:
+                        self.assertIn("set to ask or none here", found.reason)
+
+    def test_a_refusal_with_no_wb_run_call_in_it_keeps_its_reason(self):
+        # A `wb run` that is data, not in command position, does not choose the new advice.
+        for command in ("bash -c 'wb install x'", "echo install | xargs wb", "git diff workbench/install.py", "xwb run x install; echo",
+                        "echo 'wb run ' ; wb install x", "echo wb run x; wb install x", "git commit -m 'wb run x' -- a/install.py",
+                        "echo wb run helper a/install.py"):
+            with self.subTest(command=command):
+                reason = command_gate.verdict(command, ("wb install",), STORE_BIN, {"wb install": "ask"})
+                self.assertIn("run it as `wb install ...` on its own", reason.reason)
+        reason = command_gate.verdict("bash -c 'wb install x'", ("wb install",), STORE_BIN, {"wb install": "none"}).reason
+        self.assertIn("with the path spelled out", reason)
+
+    def test_the_reason_for_a_run_key_is_not_changed_by_a_wb_run_call_in_it(self):
+        key = "wb run tool go"
+        reason = command_gate.verdict("cd x && wb run tool go x", (key,), STORE_BIN, {key: "ask"}).reason
+        self.assertIn("run it as `wb run tool go ...` on its own", reason)
+
+    def test_the_gap_reason_for_a_wb_run_call_says_what_makes_it_pass(self):
+        found = command_gate.verdict("wb run helper commit --subject $1'a' -- a/inst$1all.py; wb inst$1all", ("wb install",), STORE_BIN,
+                                     {"wb install": "ask"})
+        self.assertEqual("gap", found.rule)
+        self.assertIn("`wb run [--provides <capability>] <command> <arguments>` call passes when", found.reason)
+        self.assertTrue(found.reason.endswith("(rule: gap)"), found.reason)
+
+    def test_the_gap_reason_with_no_wb_run_call_in_it_is_unchanged(self):
+        found = command_gate.verdict("wb inst$1all x", ("wb install",), STORE_BIN, {"wb install": "ask"})
+        self.assertEqual("gap", found.rule)
+        self.assertIn("run it as `wb install ...` on its own, or write the word out", found.reason)
+
     def test_the_size_limit_names_its_rule_through_run(self):
         code, err = run({"cwd": "/tmp", "tool_name": "Bash", "tool_input": {"command": "echo " + "x" * (command_gate.MAX_COMMAND + 1)}})
         self.assertEqual(2, code)

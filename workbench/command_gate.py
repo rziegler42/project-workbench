@@ -573,7 +573,30 @@ def _without(views, tokens):
     return out
 
 
-def _reason(key, spelling, level):
+# What makes a ``wb run`` call pass, for a refusal of a command that holds one (plan ``2026-12-17-gate-reads-a-provides-call-as-literal``,
+# increment D): the owner-run command of the key's word is not what the agent may run instead, so the advice is the call's own form.
+_RUN_PASSES = ("a `wb run [--provides <capability>] <command> <arguments>` call passes when it is the only command on the line "
+               "(no `cd`, `;`, `&&`, pipe or redirect) and each argument is a plain token or a single-quoted string (no double "
+               "quote, backslash, `$` or backtick)")
+
+
+def _holds_run_call(text, key, store_bin):
+    """Whether the refusal of `text` for `key` should give ``_RUN_PASSES`` as its advice: the key is read as a launcher and a word
+    (or is ``approve-plan``), which a literal ``wb run`` call never names, and `text` has a launcher followed by ``run`` in command
+    position: at the start, after ``&&``, ``||``, ``;``, a pipe or a newline, or after ``-c '`` (so ``cd x && wb run ...`` and
+    ``bash -c 'wb run ...'`` count, and ``echo 'wb run '`` and ``echo wb run`` do not). It only chooses the advice; no verdict
+    depends on it."""
+    if not (_by_launcher(key) or key == "approve-plan"):
+        return False
+    heads = "|".join(["wb", re.escape(store_bin)])
+    return re.search(r"(?:\A|&&|\|\||[;|\n]|-c ['\"])[ \t]*(?:%s) run " % heads, text) is not None
+
+
+def _reason(key, spelling, level, run_call=False):
+    shown = display.ascii_text(" ".join(_folded(word) for word in spelling))[:80]
+    if run_call:
+        return ("the command names %s, which the owner has set to %s here, and is not one literal `wb run` call; %s"
+                % (shown, "none" if level == "none" else "ask or none", _RUN_PASSES))
     if level == "none":
         return ("the command names %s, which the owner has set to none here, in a form the gate cannot tell from a call (a "
                 "wrapper, a compound command, or a path with ~ or $VAR); run it as `%s ...` on its own, with the path spelled "
@@ -648,15 +671,16 @@ def verdict(command, keys, store_bin, levels=None):
                 if any(_names(folded, skel, pieces) for folded, skel in seen):
                     if any(form.fullmatch(text) for form in forms(key, store_bin)):
                         break
-                    return _verdict(NAMES, _reason(key, spelling, (levels or {}).get(key)))
+                    return _verdict(NAMES, _reason(key, spelling, (levels or {}).get(key), _holds_run_call(text, key, store_bin)))
                 letters = _skeleton("".join(pieces))
                 if pattern and (any(_gap_match(wild, letters) for wild in wilds)
                                 or any(_free_match(free, letters) for free in frees)
                                 or any(_subsequence(order_text, letters) for order_text in ordered)):
+                    advice = (_RUN_PASSES if _holds_run_call(text, key, store_bin)
+                              else "run it as `%s ...` on its own" % _hint_command(key))
                     return _verdict(GAP, "the command uses an expansion, a pattern or an escape in place of letters of %s, so "
-                                    "it may spell a command that the owner has set to ask or none here; run it as `%s ...` "
-                                    "on its own, or write the word out" % (display.ascii_text(" ".join(pieces))[:80],
-                                                                          _hint_command(key)))
+                                    "it may spell a command that the owner has set to ask or none here; %s, or write the word "
+                                    "out" % (display.ascii_text(" ".join(pieces))[:80], advice))
             else:
                 continue
             break
