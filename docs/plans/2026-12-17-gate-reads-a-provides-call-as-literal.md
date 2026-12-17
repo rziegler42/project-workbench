@@ -1,6 +1,6 @@
 # The command gate reads a `--provides` call as a literal `wb run` call
 
-Status: In Progress
+Status: Completed
 Created: 2026-12-17
 Candidate: none (a correction that follows from a finding: a refusal reported from the sc2bot project on 2026-12-17)
 Specs: command-permissions
@@ -303,6 +303,19 @@ problems. Not run: the whole suite. Known limits, accepted (advice text only, no
 `run` inside quotes after a separator (`echo 'a; wb run x'`) or after `-c` of a command that is not a shell (`echo -c 'wb run ...'`)
 still chooses the new advice, and a `wb run` after `env`, after an attached option (`bash -lc '...'`) or followed by a tab keeps the
 older advice.
+
+**Whole plan.** Completion criteria, each with the evidence: (1) the engine call of `run-increment` with a path holding `upgrade`,
+`install`, `add`, `pin` or `approve` passes at `ask` and `none` and the refused forms are still refused: `ProvidesCallIsLiteral` in
+`tests/test_command_gate.py`, 195 tests OK; (2) a `--provides` call of a run key's own command with the key's argument first is still
+refused and another plain first argument passes: `ProvidesCallOfTheKeysCommand`; (3) a refused `wb run` call says what makes it pass:
+`TheRuleIsNamed`; (4) the spec says what the gate does in the two places and the decision `2026-12-17-command-gate-reads-a-provides-call-as-literal`
+is Accepted (commit `adac1e2`); (5) the gate test files named in B ran OK after the last code change. Each increment's recorded
+verification stands; rerun after D, because C and D changed `command_gate.py` after B: `tests.test_command_gate`, `tests.test_gate_hook`,
+`tests.test_agent_gate`, `tests.test_gate_heredoc`, `tests.test_gatelog` and `tests.test_gate_corpus`, all OK; `wb check` OK. Commits:
+A `7b1867a` and `adac1e2`, B `dad57b9`, C `146adfc`, D `187f599`. Not done, and for the owner: updating the installer of the sc2bot
+project (and any other) so the gate there is the new one, which is the owner's act; the note on the refusal text in the spec (a todo
+item); a second security review for C and D, which the owner did not ask for (the one of B covered the same surface). The deferred
+entry about naming the key that fired in the refusal is on the todo list.
 
 For Increment B, beyond its listed steps: its tests also pin the two cases the record names (a capability equal to a key's word,
 such as `wb run --provides extend review-engine preview x`, is data; `python3 -m workbench run --provides ...` stays searched),
