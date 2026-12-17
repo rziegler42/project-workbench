@@ -1,6 +1,6 @@
 # The command gate reads a `wb run --provides` call as a literal call
 
-Status: Proposed
+Status: Accepted by Robert Ziegler <25854477+rziegler42@users.noreply.github.com> on 2026-12-17
 
 ## Context
 
