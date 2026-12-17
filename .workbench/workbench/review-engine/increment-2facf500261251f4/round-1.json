@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "docs/decisions/README.md",
+      "problem": "Increment A requires adding this record to the decisions index as Proposed, but the new record has no index row. The index therefore does not expose the decision record and is out of step with the increment.",
+      "severity": "major",
+      "suggestion": "Add a Proposed entry linking to `2026-12-17-command-gate-reads-a-provides-call-as-literal.md` in `docs/decisions/README.md`."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The proposed decision record is present, but the required decisions-index update is missing.",
+  "verdict": "changes_needed"
+}

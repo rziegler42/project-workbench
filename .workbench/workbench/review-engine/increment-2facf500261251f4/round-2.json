@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "docs/decisions/2026-12-17-command-gate-reads-a-provides-call-as-literal.md: Evidence",
+      "problem": "The claimed `wb check` verification lacks the required provenance: it does not identify the tool version or the commit at which that check ran. The decisions documentation requires evidence to state what ran, tool versions, commit, and conclusion.",
+      "severity": "major",
+      "suggestion": "Record the `wb check` invocation with the applicable workbench/Python version and exact commit, alongside its no-problems conclusion."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The proposed decision otherwise covers the required refinement, alternatives, and consequences. Its verification evidence is incomplete.",
+  "verdict": "changes_needed"
+}
