@@ -32,11 +32,12 @@ Every refusal names the rule that fired (``names``, ``gap``, ``dollar-quote-limi
 it with the reason, and the reason ends ``(rule: <name>)``. ``run`` then appends the rule and a short hash of the command, never
 its text, to the refusal log (``gatelog``) after the verdict is fixed.
 
-* for a key of the form ``wb <word>`` and for ``approve-plan``, allows a command that is exactly one literal ``wb run <name>
-  <arguments>`` (plain tokens and single-quoted strings only, on the raw text): ``wb run`` dispatches to a declared, pinned
-  module command and never to an owner-run verb, so a word in the arguments (a commit subject, a path) is data
-  (``docs/decisions/2026-10-27-command-gate-literal-arguments.md``; ``approve-plan`` joins them by decision 4 of
-  ``2026-11-02-command-gate-reads-gaps-and-data-positions``, which the owner chose);
+* for a key of the form ``wb <word>`` and for ``approve-plan``, allows a command that is exactly one literal ``wb run
+  [--provides <capability>] <name> <arguments>`` (plain tokens and single-quoted strings only, on the raw text): ``wb run``
+  dispatches to a declared, pinned module command and never to an owner-run verb, so a word in the arguments (a commit subject,
+  a path) is data (``docs/decisions/2026-10-27-command-gate-literal-arguments.md``; ``approve-plan`` joins them by decision 4 of
+  ``2026-11-02-command-gate-reads-gaps-and-data-positions``, which the owner chose; the option by
+  ``2026-12-17-command-gate-reads-a-provides-call-as-literal``);
 * for a key of the form ``wb run <command> <argument>``, allows the same literal call of that command when its first
   argument is a plain token other than the key's ``<argument>`` (for example a ``preview <argument>`` of the command): the
   launcher runs only the first argument, so the key's argument is data
@@ -81,6 +82,9 @@ _TOKEN = r"[A-Za-z0-9._/:=-]+"
 # The literal ``wb run <name> <arguments>`` form: a name as a pin or a command name is spelled, then plain tokens or
 # single-quoted strings (bash reads those literally, a newline included), each after one space.
 _RUN_NAME = r"[A-Za-z0-9][A-Za-z0-9._+-]{0,63}"
+# The one option ``wb run`` reads, ``--provides <capability>``, spelled as ``commands._CAPABILITY`` spells the capability (decision
+# ``2026-12-17-command-gate-reads-a-provides-call-as-literal``, point 1). It is the first two tokens after ``run`` and only those.
+_RUN_CAPABILITY = r"[a-z0-9][a-z0-9:._-]{0,63}"
 _RUN_PLAIN = r"[A-Za-z0-9._/:=@,+-]+"
 _RUN_ARGUMENT = r"(?:%s|'[^']*')" % _RUN_PLAIN
 # What may follow a module argument's own words in the exact form the ``ask`` rule matches (``forms`` of a key ``wb run <command>
@@ -196,10 +200,12 @@ def siblings(key):
 
 
 def literal_run(text, store_bin):
-    """Whether `text`, as written, is exactly one ``wb run <name> <arguments>`` with literal arguments (through ``wb`` or the
-    guarded store's own ``bin/wb``), a name that is not a launcher or a verb, and nothing else."""
+    """Whether `text`, as written, is exactly one ``wb run [--provides <capability>] <name> <arguments>`` with literal arguments
+    (through ``wb`` or the guarded store's own ``bin/wb``), a name that is not a launcher or a verb, and nothing else. The option
+    is the one ``wb run`` reads (``commands.split``): it changes whether the declaring module may answer and never what is
+    dispatched, and a name starts with a letter or a digit, so the option is never taken for the name."""
     heads = "|".join(["wb", re.escape(store_bin)])
-    found = re.fullmatch(r"(?:%s) run (%s)(?: %s)*" % (heads, _RUN_NAME, _RUN_ARGUMENT), text)
+    found = re.fullmatch(r"(?:%s) run (?:--provides %s )?(%s)(?: %s)*" % (heads, _RUN_CAPABILITY, _RUN_NAME, _RUN_ARGUMENT), text)
     return bool(found) and found.group(1) not in RESERVED_NAMES
 
 

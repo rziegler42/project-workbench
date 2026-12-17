@@ -493,8 +493,11 @@ class LiteralRunCommands(unittest.TestCase):
         unknown = command_gate.judge("bash -c 'wb install'", ["wb install"], STORE_BIN)
         self.assertIn("ask rule", unknown)
 
-    def test_the_provides_form_is_not_exempt_and_a_word_in_its_arguments_is(self):
-        self.assertIsNotNone(self.judge("wb run --provides cap helper commit --subject 'install'"))
+    def test_the_provides_form_is_literal_and_a_word_in_its_arguments_is_data(self):
+        # Changed by plan 2026-12-17-gate-reads-a-provides-call-as-literal, increment B (decision
+        # 2026-12-17-command-gate-reads-a-provides-call-as-literal): one `--provides <capability>` before the name is part of the
+        # literal form. See ProvidesCallIsLiteral.
+        self.assertIsNone(self.judge("wb run --provides cap helper commit --subject 'install'"))
         self.assertIsNone(self.judge("wb run helper --provides install"))
 
     def test_an_option_with_the_quote_after_an_equals_sign_is_not_the_literal_form(self):
@@ -654,6 +657,121 @@ class ModuleArgumentIsData(unittest.TestCase):
         self.assertIsNone(judge("wb run vault preview 'approve-plan'", keys=("approve-plan",)))  # freed by decision 4
         self.assertIsNone(judge("wb run helper commit --subject 'install'", keys=("wb install",)))
         self.assertIsNotNone(judge("bash -c 'wb install'", keys=("wb install",)))
+
+
+class ProvidesCallIsLiteral(unittest.TestCase):
+    """A literal ``wb run --provides <capability> <name> <arguments>`` names the word of a single-word key and of ``approve-plan``
+    only as data, as the call with no option does (``2026-12-17-command-gate-reads-a-provides-call-as-literal``, points 1 and 3).
+    The keys ``wb run <command> <argument>`` are not changed by this increment."""
+
+    WORDS = ("upgrade", "install", "add", "pin", "approve")
+    HEAD = "0123456789abcdef0123456789abcdef01234567"
+    PLAN = "'docs/plans/2026-12-17-a.md#B'"
+
+    def engine(self, path, launcher="wb", options=" --provides peer-review"):
+        return "%s run%s review-engine review-increment %s --head %s -- %s" % (launcher, options, self.PLAN, self.HEAD, path)
+
+    def test_the_review_call_of_the_skill_passes_whatever_word_the_path_holds(self):
+        # The refusal reported from the sc2bot project on 2026-12-17: the word of `wb upgrade` inside a path.
+        for word in self.WORDS:
+            for launcher in ("wb", STORE_BIN):
+                command = self.engine("parts/spending/spare_gas_to_%s.py" % word, launcher)
+                with self.subTest(word=word, launcher=launcher):
+                    self.assertIsNone(judge(command, keys=("wb " + word,)))
+
+    def test_the_review_call_of_the_skill_passes_at_ask_and_at_none(self):
+        for word in self.WORDS:
+            key = "wb " + word
+            command = self.engine("parts/spending/spare_gas_to_%s.py" % word)
+            for level in ("ask", "none"):
+                with self.subTest(word=word, level=level):
+                    self.assertIsNone(command_gate.judge(command, [key], STORE_BIN, {key: level}))
+                    plain = command_gate.judge(command.replace("--provides peer-review ", ""), [key], STORE_BIN, {key: level})
+                    self.assertIsNone(plain)  # the plain call passes at both levels as well
+                    bad = command_gate.judge(command + "; echo", [key], STORE_BIN, {key: level})
+                    self.assertIsNotNone(bad)
+                    if level == "none":
+                        self.assertNotIn("ask rule", bad)
+
+    def test_the_call_with_no_option_passes_already(self):
+        for word in self.WORDS:
+            with self.subTest(word=word):
+                self.assertIsNone(judge(self.engine("a/spare_gas_to_%s.py" % word, options=""), keys=("wb " + word,)))
+
+    def test_a_word_in_a_quoted_argument_passes_and_so_does_the_word_of_approve_plan(self):
+        for word in self.WORDS:
+            command = "wb run --provides peer-review review-engine decide %s R1-F1 applied --reason 'the %s step'" % (self.PLAN, word)
+            with self.subTest(word=word):
+                self.assertIsNone(judge(command, keys=("wb " + word,)))
+        self.assertIsNone(judge("wb run --provides cap helper x 'approve-plan' docs/plans/approve-plan.md", keys=("approve-plan",)))
+
+    def test_a_capability_that_equals_the_word_is_a_plain_token_of_a_literal_call(self):
+        self.assertIsNone(judge("wb run --provides install helper x", keys=("wb install",)))
+        self.assertIsNone(judge("wb run --provides approve helper x", keys=("wb approve",)))
+
+    def test_the_longest_capability_the_launcher_accepts_passes_and_a_longer_one_does_not(self):
+        self.assertIsNone(judge("wb run --provides a%s helper x a/install.py" % ("b" * 63), keys=("wb install",)))
+        self.assertIsNotNone(judge("wb run --provides a%s helper x a/install.py" % ("b" * 64), keys=("wb install",)))
+        self.assertIsNone(judge("wb run --provides a:b._c-1 helper x a/install.py", keys=("wb install",)))
+
+    def test_any_other_form_is_judged_as_before(self):
+        path = "a/install.py"
+        for command in (
+                "wb run --provides cap helper x %s; echo" % path, "wb run --provides cap helper x %s && echo" % path,
+                "wb run --provides cap helper x %s | xargs" % path, "wb run --provides cap helper x %s > out" % path,
+                "wb run --provides cap helper x $(echo %s)" % path, "wb run --provides cap helper x `echo %s`" % path,
+                'wb run --provides cap helper x "%s"' % path, "wb run --provides cap helper x " + BS + path,
+                "wb run --provides cap helper x %s\n" % path, "wb run --provides cap helper x %s\nwb install" % path,
+                "wb run --provides cap helper x 'it's %s" % path, "cd /x && wb run --provides cap helper x %s" % path,
+                "bash -c 'wb run --provides cap helper x %s'" % path, "echo %s | xargs wb run --provides cap helper" % path):
+            with self.subTest(command=command):
+                self.assertIsNotNone(judge(command, keys=("wb install",)))
+
+    def test_the_capability_must_be_spelled_as_the_launcher_spells_it(self):
+        path = "a/install.py"
+        for capability in ("", "-x", "--", "CAP", "Cap", "cap\n", "cap\r", "$C", "${C}", "$(c)", "`c`", "'cap'", '"cap"', "ca" + BS + "p",
+                           "ca$'p'", "cap*", "ca?", "_cap", ".cap", ":cap", "cap;", "cap|", "cap&", "cap<", "ca\tp",
+                           "cap​", "ｃap"):
+            command = "wb run --provides %s helper x %s" % (capability, path)
+            with self.subTest(capability=capability):
+                self.assertIsNotNone(judge(command, keys=("wb install",)))
+
+    def test_only_one_option_and_only_before_the_name(self):
+        path = "a/install.py"
+        for command in ("wb run --provides a --provides b helper x %s" % path, "wb run --provides cap --provides helper x %s" % path,
+                        "wb run --provides cap -x helper x %s" % path, "wb run -x --provides cap helper x %s" % path,
+                        "wb run --provides=cap helper x %s" % path, "wb run --provides  cap helper x %s" % path,
+                        "wb run  --provides cap helper x %s" % path, "wb run --provides cap  helper x %s" % path,
+                        "wb run --provides install", "wb run --provides cap -- %s" % path):
+            with self.subTest(command=command):
+                self.assertIsNotNone(judge(command, keys=("wb install",)))
+
+    def test_the_name_after_the_capability_may_not_be_a_launcher_or_a_verb(self):
+        for name in ("wb", "workbench", "python", "python3", "install", "add", "pin", "approve", "upgrade", "approve-plan", "acknowledge",
+                     "-m"):
+            command = "wb run --provides cap %s x a/install.py" % name
+            with self.subTest(name=name):
+                self.assertIsNotNone(judge(command, keys=("wb install",)))
+
+    def test_a_lookalike_launcher_or_another_launcher_spelling_is_not_the_form(self):
+        for launcher in ("ｗb", "W" + "B", "w​b", "wb‍", "python3 -m workbench", "workbench"):
+            command = "%s run --provides cap helper x a/install.py" % launcher
+            with self.subTest(launcher=launcher):
+                self.assertIsNotNone(judge(command, keys=("wb install",)))
+
+    def test_the_freeing_is_decided_per_key_and_the_run_keys_are_not_changed_here(self):
+        keys = ("wb install", "wb run vault init")
+        self.assertIsNone(judge("wb run --provides cap helper commit --subject 'install'", keys=keys))
+        self.assertIsNotNone(judge("wb run --provides cap helper commit --subject 'vault init'", keys=keys))
+        self.assertIsNotNone(judge("wb run --provides cap vault preview init x", keys=("wb run vault init",)))
+
+    def test_a_very_long_call_is_judged_quickly(self):
+        import time
+        started = time.monotonic()
+        long_call = "wb run --provides cap helper x " + " ".join("'a b c'" for _ in range(8000))
+        self.assertIsNone(judge(long_call + " a/install.py", keys=("wb install",)))
+        self.assertIsNotNone(judge(long_call + " a/install.py 'x", keys=("wb install",)))
+        self.assertLess(time.monotonic() - started, 5)
 
 
 KEYS = ("approve-plan", "wb install", "wb release-approvals", "wb run notary accept", "wb run ledger extend")
@@ -1265,6 +1383,9 @@ class OwnCallOfARunKey(unittest.TestCase):
                 self.assertIsNotNone(self.judge(command))
 
     def test_another_launcher_spelling_a_lookalike_or_the_provides_form_is_not_the_form(self):
+        # "The form" is the key's own call, the one the ask rule matches (`forms`); a `--provides` call is not it. Judged here with
+        # the run key `wb run safe-git commit`, which stays read until Increment C of plan 2026-12-17-gate-reads-a-provides-call-as-literal;
+        # for a single-word key the same call is a literal call and is data (class ProvidesCallIsLiteral).
         for command in ("/usr/local/bin/wb run safe-git commit --subject 'a'", "./wb run safe-git commit --subject 'a'",
                         "ｗb run safe-git commit --subject 'a'", "wb run --provides cap safe-git commit --subject 'a'",
                         "python3 -m workbench run safe-git commit --subject 'a'", "env wb run safe-git commit --subject 'a'",

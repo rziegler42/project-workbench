@@ -370,13 +370,19 @@ for it, as for the other limits listed under "Limits", while auto mode was the o
 setting, and no barrier for these cases is claimed here under factory defaults.
 
 For these keys two more forms are not taken for the word (built by Increment I; decision `2026-10-27-command-gate-literal-arguments`).
-A command that is exactly one literal `wb run <name> <arguments>`, matched in full on the raw text through `wb` or the store's `bin/wb`, with a
+A command that is exactly one literal `wb run [--provides <capability>] <name> <arguments>`, matched in full on the raw text through `wb` or the store's `bin/wb`, with a
 name of the form a pin or a command has that is not a launcher, a verb of `rules`, `python` or `python3`, and arguments that are plain tokens
 (`[A-Za-z0-9._/:=@,+-]+`) or single-quoted strings (any character, a newline included), names the word only as data: `wb run` runs a
 declared, pinned module command and never an owner-run verb. So `wb run safe-git commit --subject 'Add tests' -- tests/test_add.py`
 passes with `wb add` relaxed, whatever words the subject and paths hold. An operator, a substitution, a double-quoted or escaped
-argument, a trailing newline or any other form is judged as before, and `wb run --provides <capability> <name> ...` is not exempted
-(a name does not start with `-`). The same literal `wb run` call is freed for `approve-plan` too, whose word is data in it
+argument, a trailing newline or any other form is judged as before. The one option is `--provides <capability>`, the first two tokens after `run`,
+once, with the capability spelled as the launcher spells it (`[a-z0-9][a-z0-9:._-]{0,63}`) and one space on each side (built by Increment B of the plan
+`2026-12-17-gate-reads-a-provides-call-as-literal`; decision `2026-12-17-command-gate-reads-a-provides-call-as-literal`, which refines the earlier statement that
+the form is not exempted): it changes whether the declaring module may answer and never what is dispatched, so
+`wb run --provides peer-review review-engine review-increment '<plan>#<label>' --head <hash> -- parts/spending/spare_gas_to_upgrade.py`
+passes with `wb upgrade` relaxed. A second option before the name, an empty, uppercase, quoted, escaped or expanded capability, a
+name that is a launcher or a verb after it, and another launcher spelling (`python3 -m workbench run --provides ...`) are judged as before: the call is not literal, and a command that names a relaxed word is refused. An option after the name is an argument, and a plain token such as `install` is data.
+This increment frees the single-word keys and `approve-plan` only; the keys `wb run <command> <argument>` read `--provides` as before until Increment C. The same literal `wb run` call is freed for `approve-plan` too, whose word is data in it
 (decision 4 of `2026-11-02-command-gate-reads-gaps-and-data-positions`, built by Increment I; no other `wb run <command> <argument>`
 key is freed this way). The keys `wb run <command> <argument>` are exempted only in the narrower way described after this paragraph. And a launcher followed by the exact
 token of a command that continues the word (`wb approve-plan` for `wb approve`, taken from `rules`) is removed before the search, as

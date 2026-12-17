@@ -191,7 +191,22 @@ Increment A (the decision record), reviewed by the `reviewer` agent (two passes)
 - Reviewer agent, pass 2: no blocking findings. Its F2 is the engine's R1-F1 (moot). Its F1 (the plan's Increment B steps do not
   list the two pinned cases) is not applied here, because the plan's region is approved and the record was converged; it is an
   instruction to Increment B, recorded in the Result.
-- Left for the owner: accepting the decision (a checkpoint at `ask`).
+- Left for the owner: accepting the decision (a checkpoint at `ask`). Done on 2026-12-17 (commit `adac1e2`).
+
+Increment B (the literal `--provides` call for single-word keys and `approve-plan`), reviewed by the `reviewer` agent (two
+passes), the `security-reviewer` agent (the owner's recommended security review) and the review engine (bridge `ask-codex`, model
+`gpt-5.6-terra`, 3 rounds of the bound 3; converged on round 3 with no findings).
+
+- Reviewer agent, pass 1: no blocking findings. N1 (a test name that reads as misleading): applied as a comment, the test
+  is unchanged. N2 (the plan's step 2 lists "`--provides` after the command name" as a form that must keep failing, which cannot
+  hold): not applied to the plan, recorded in the Result. N3 (an unclear spec parenthetical): applied. Pass 2: no blocking findings;
+  its one finding (the spec sentence could be read as listing an option after the name among the refused forms) applied by
+  changing "one after the name" to "before the name".
+- Security review: no Critical, High or Medium finding; two Low and informational notes, neither a defect of this increment (the
+  run keys' own regex waits for Increment C; the gate is a text speed bump). Nothing to reject or apply.
+- Engine: round 1 no findings; round 2 R2-F1 (the `none` level was not pinned by a test): applied, a test with a levels mapping;
+  R2-F2 (the Result lacked Increment B): applied. Round 3: no findings. The reviewer agents did not see the new test of R2-F1;
+  the engine reviewed the final files.
 
 ## Deferred work
 
@@ -211,6 +226,30 @@ the gate (an attempt was stopped by the auto-mode check, so no cause is confirme
 Not done: the plan's step 2 (an index row), because `docs/decisions/README.md` has no per-record index. Acceptance of the record is
 the owner's, at `ask`: `wb run groundwork preview <record>`, then `accept` with the digest, confirmed by the owner. Increment B
 does not begin before that.
+
+**Increment B.** `literal_run` in `workbench/command_gate.py` now takes one optional `--provides <capability>` after `run`
+(`_RUN_CAPABILITY`, the pattern of `commands._CAPABILITY`), matched in full on the raw text; the name check against
+`RESERVED_NAMES` is on the name group. The module docstring and the paragraph "For these keys two more forms" of
+`docs/specs/command-permissions.md` say so; the spec says the keys `wb run <command> <argument>` read `--provides` as before
+until Increment C. Tests, written first: the new class `ProvidesCallIsLiteral` in `tests/test_command_gate.py` failed 20 subtests
+on the unchanged gate, with the refusal `the command names wb upgrade ... run it as wb upgrade ... (rule: names)` that the
+sc2bot agent reported, so the cause is confirmed by execution for the call form the skill gives; it passes after the change. The
+existing test `test_the_provides_form_is_not_exempt_and_a_word_in_its_arguments_is` was renamed
+`test_the_provides_form_is_literal_and_a_word_in_its_arguments_is_data` and its first assertion reversed; that is the only
+assertion this plan reverses. `test_another_launcher_spelling_a_lookalike_or_the_provides_form_is_not_the_form` is unchanged
+(it judges with the run key `wb run safe-git commit`, which stays read until C) and has a comment saying so.
+The two cases the decision names and the plan's Result note for B asked for are pinned: a capability equal to the key's word
+is data, and `python3 -m workbench run --provides ...` stays refused; an uppercase capability and one with a trailing newline are
+refused. The step's wording "`--provides` after the command name" among the forms that keep failing cannot hold as written:
+`wb run helper x --provides install` is a plain-token literal call and passes, as the renamed test pins; this is recorded here and
+the test asserts the pass. Verification run: `python3 -B -m unittest tests.test_command_gate` (178 tests, OK), and
+`tests.test_gate_corpus` (15), `tests.test_gate_heredoc` (28), `tests.test_gate_hook` (73), `tests.test_gatelog` (14) and
+`tests.test_agent_gate` (68), each alone, OK; `wb check`: no problems. Security review of B, asked for by the owner (the
+`security-reviewer` agent, on a copy; 43 hand-built cases through real bash with a fake `wb`, and 30,000 random strings after the
+option, of which 1,795 were freed and each ran exactly one `wb run` call with a non-reserved name and a capability that does not
+start with `-`): no finding of Critical, High or Medium severity; two Low and informational notes (the run keys' own regex does not
+take `--provides` yet, which is Increment C; the limits of a text gate). Not run: the harness's own ask-rule matcher, other shells,
+the whole suite. No other project was touched; sc2bot keeps the refusal until its installer is updated.
 
 For Increment B, beyond its listed steps: its tests also pin the two cases the record names (a capability equal to a key's word,
 such as `wb run --provides extend review-engine preview x`, is data; `python3 -m workbench run --provides ...` stays searched),

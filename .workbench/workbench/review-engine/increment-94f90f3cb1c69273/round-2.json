@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "tests/test_command_gate.py: ProvidesCallIsLiteral.test_the_review_call_of_the_skill_passes_whatever_word_the_path_holds",
+      "problem": "The required review-engine call is tested only through judge() without a level mapping. Increment B explicitly requires coverage at both ask and none, so the none-level behavior is not pinned.",
+      "severity": "major",
+      "suggestion": "Add assertions using a levels mapping with each tested key set to \"ask\" and then \"none\" for the same provides-form calls."
+    },
+    {
+      "id": "R2-F2",
+      "location": "docs/plans/2026-12-17-gate-reads-a-provides-call-as-literal.md: Result",
+      "problem": "Increment B step 3 requires recording the reversed provides-form test and its scope in Result, but Result still contains only Increment A.",
+      "severity": "major",
+      "suggestion": "Add the Increment B result entry, including the changed tests, the retained run-key behavior, and verification actually performed."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The implementation and specification largely align, but the increment misses required level-specific test coverage and its required plan result record.",
+  "verdict": "changes_needed"
+}
