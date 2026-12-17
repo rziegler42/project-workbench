@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 1,
+  "summary": "Increment C matches its stated outcome: optional literal `--provides` calls are handled for run-key argument-data checks, coverage exercises the required allowed and refused forms, and the specification is aligned. Named file hashes match those supplied.",
+  "verdict": "no_meaningful_changes"
+}

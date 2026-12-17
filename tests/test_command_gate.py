@@ -602,9 +602,12 @@ class ModuleArgumentIsData(unittest.TestCase):
 
     def test_only_the_keys_own_command_is_freed(self):
         for argument in self.ARGUMENTS:
+            # Changed by plan 2026-12-17-gate-reads-a-provides-call-as-literal, increment C: the `--provides` call of the key's own
+            # command is read like the plain call (ProvidesCallOfTheKeysCommand); a differently named command is still not freed.
             for command in ("wb run helper commit --subject 'vault %s'" % argument,
-                            "wb run --provides cap vault preview %s %s" % (argument, self.DOC),
-                            "wb run vault-x preview vault %s" % argument):
+                            "wb run --provides cap helper commit --subject 'vault %s'" % argument,
+                            "wb run vault-x preview vault %s" % argument,
+                            "wb run --provides cap vault-x preview vault %s" % argument):
                 with self.subTest(argument=argument, command=command):
                     self.assertIsNotNone(self.judge(command, argument))
 
@@ -657,6 +660,122 @@ class ModuleArgumentIsData(unittest.TestCase):
         self.assertIsNone(judge("wb run vault preview 'approve-plan'", keys=("approve-plan",)))  # freed by decision 4
         self.assertIsNone(judge("wb run helper commit --subject 'install'", keys=("wb install",)))
         self.assertIsNotNone(judge("bash -c 'wb install'", keys=("wb install",)))
+
+
+class ProvidesCallOfTheKeysCommand(unittest.TestCase):
+    """For a key ``wb run <command> <argument>``, a literal ``wb run --provides <capability> <command> <first> ...`` whose
+    ``<first>`` is a plain token other than the key's ``<argument>`` names the argument only as data, as the call with no option does
+    (``2026-12-17-command-gate-reads-a-provides-call-as-literal``, point 2)."""
+
+    ARGUMENTS = ModuleArgumentIsData.ARGUMENTS
+    DOC = "docs/plans/a.md"
+    HEAD = "0123456789abcdef0123456789abcdef01234567"
+
+    def key(self, argument):
+        return "wb run vault " + argument
+
+    def judge(self, command, argument, **more):
+        return judge(command, keys=(self.key(argument),) + more.get("also", ()))
+
+    def test_the_review_call_of_the_skill_passes_whatever_word_the_path_holds(self):
+        for argument in self.ARGUMENTS:
+            for head in ("wb", STORE_BIN):
+                command = "%s run --provides peer-review vault review-increment 'docs/plans/a.md#C' --head %s -- parts/spending/x_%s.py" % (
+                    head, self.HEAD, argument)
+                with self.subTest(argument=argument, head=head):
+                    self.assertIsNone(self.judge(command, argument))
+
+    def test_a_preview_and_other_arguments_of_the_command_pass(self):
+        for argument in self.ARGUMENTS:
+            for command in ("wb run --provides cap vault preview %s %s 4" % (argument, self.DOC),
+                            "wb run --provides cap vault decide %s F1 applied --reason 'the %s bound'" % (self.DOC, argument),
+                            "wb run --provides cap vault status %s" % self.DOC,
+                            "%s run --provides cap vault preview %s %s 4" % (STORE_BIN, argument, self.DOC)):
+                with self.subTest(argument=argument, command=command):
+                    self.assertIsNone(self.judge(command, argument))
+
+    def test_a_capability_that_equals_the_argument_is_a_plain_token_of_a_literal_call(self):
+        for argument in self.ARGUMENTS:
+            with self.subTest(argument=argument):
+                self.assertIsNone(self.judge("wb run --provides %s vault preview x" % argument, argument))
+                self.assertIsNone(self.judge("wb run --provides %s vault preview %s %s" % (argument, argument, self.DOC), argument))
+
+    def test_a_call_that_runs_the_argument_is_still_refused(self):
+        for argument in self.ARGUMENTS:
+            hexa = "$'" + "".join("\\x%02x" % ord(char) for char in argument) + "'"
+            for command in ("wb run --provides cap vault %s %s 4" % (argument, self.DOC),
+                            "wb run --provides cap vault '%s' %s 4" % (argument, self.DOC),
+                            "wb run --provides cap vault %s''%s %s 4" % (argument[:2], argument[2:], self.DOC),
+                            'wb run --provides cap vault "%s" %s 4' % (argument, self.DOC),
+                            "wb run --provides cap vault %s %s 4" % (hexa, self.DOC),
+                            "A=preview; wb run --provides cap vault $A %s %s 4" % (argument, self.DOC),
+                            "wb run --provides cap vault ${A} %s %s 4" % (argument, self.DOC),
+                            "wb run --provides cap vault pre* %s %s 4" % (argument, self.DOC),
+                            "wb run --provides cap vault %s %s 4" % (argument.capitalize(), self.DOC),
+                            "wb run --provides cap vault %s" % (argument + BS + "\n" + self.DOC),
+                            "wb run --provides cap vault preview vault %s" % argument + ";wb run vault %s %s" % (argument, self.DOC)):
+                with self.subTest(argument=argument, command=command):
+                    self.assertIsNotNone(self.judge(command, argument))
+
+    def test_a_compound_multiline_or_wrapped_command_is_still_searched(self):
+        for argument in self.ARGUMENTS:
+            call = "wb run --provides cap vault preview %s %s 4" % (argument, self.DOC)
+            for command in (call + "; " + call, call + " && " + call, call + "\n" + call, call + "\n", call + " | xargs",
+                            "bash -c '%s'" % call, "wb run --provides cap vault preview %s $(echo %s)" % (argument, self.DOC),
+                            "wb run --provides cap vault preview %s `echo %s`" % (argument, self.DOC), call + " > out",
+                            'wb run --provides cap vault preview %s "%s" 4' % (argument, self.DOC),
+                            "python3 -m workbench run --provides cap vault preview %s %s 4" % (argument, self.DOC),
+                            "env " + call, "cd /x && " + call):
+                with self.subTest(argument=argument, command=command):
+                    self.assertIsNotNone(self.judge(command, argument))
+
+    def test_the_capability_must_be_spelled_as_the_launcher_spells_it(self):
+        for capability in ("", "-x", "CAP", "cap\n", "$C", "${C}", "$(c)", "`c`", "'cap'", '"cap"', "ca" + BS + "p", "cap;", "cap*",
+                           "ｃap", "a" * 65):
+            command = "wb run --provides %s vault preview extend %s" % (capability, self.DOC)
+            with self.subTest(capability=capability):
+                self.assertIsNotNone(self.judge(command, "extend"))
+
+    def test_only_one_option_before_the_command(self):
+        for command in ("wb run --provides a --provides b vault preview extend x", "wb run --provides cap -x vault preview extend x",
+                        "wb run -x --provides cap vault preview extend x", "wb run --provides=cap vault preview extend x",
+                        "wb run --provides  cap vault preview extend x", "wb run --provides cap  vault preview extend x"):
+            with self.subTest(command=command):
+                self.assertIsNotNone(self.judge(command, "extend"))
+
+    def test_a_differently_named_command_is_judged_as_before(self):
+        self.assertIsNone(self.judge("wb run --provides cap other preview extend", "extend"))
+        self.assertIsNotNone(self.judge("wb run --provides cap vault-x extend x", "extend"))
+
+    def test_the_freeing_is_decided_per_key(self):
+        command = "wb run --provides cap vault reset %s 'x'" % self.DOC
+        self.assertIsNone(self.judge(command, "extend"))
+        self.assertIsNotNone(self.judge(command, "extend", also=(self.key("reset"),)))
+        self.assertIsNone(self.judge("wb run --provides cap vault preview reset %s" % self.DOC, "reset", also=(self.key("extend"),)))
+
+    def test_it_holds_at_ask_and_at_none_and_the_none_reason_names_no_ask_rule(self):
+        for level in ("ask", "none"):
+            key = self.key("extend")
+            call = "wb run --provides cap vault preview extend %s 4" % self.DOC
+            with self.subTest(level=level):
+                self.assertIsNone(command_gate.judge(call, [key], STORE_BIN, {key: level}))
+                reason = command_gate.judge("wb run --provides cap vault 'extend' %s 4" % self.DOC, [key], STORE_BIN, {key: level})
+                self.assertIsNotNone(reason)
+                if level == "none":
+                    self.assertNotIn("ask rule", reason)
+
+    def test_the_single_word_keys_and_approve_plan_are_unchanged(self):
+        self.assertIsNone(judge("wb run --provides cap helper x a/install.py", keys=("wb install",)))
+        self.assertIsNotNone(judge("bash -c 'wb run --provides cap helper x a/install.py'", keys=("wb install",)))
+        self.assertIsNone(judge("wb run --provides cap vault preview 'approve-plan'", keys=("approve-plan",)))
+
+    def test_a_very_long_call_is_judged_quickly(self):
+        import time
+        started = time.monotonic()
+        long_call = "wb run --provides cap vault preview extend %s %s" % (self.DOC, " ".join("'a b c'" for _ in range(8000)))
+        self.assertIsNone(self.judge(long_call, "extend"))
+        self.assertIsNotNone(self.judge(long_call + " 'x", "extend"))
+        self.assertLess(time.monotonic() - started, 5)
 
 
 class ProvidesCallIsLiteral(unittest.TestCase):
@@ -759,11 +878,14 @@ class ProvidesCallIsLiteral(unittest.TestCase):
             with self.subTest(launcher=launcher):
                 self.assertIsNotNone(judge(command, keys=("wb install",)))
 
-    def test_the_freeing_is_decided_per_key_and_the_run_keys_are_not_changed_here(self):
+    def test_the_freeing_is_decided_per_key(self):
         keys = ("wb install", "wb run vault init")
         self.assertIsNone(judge("wb run --provides cap helper commit --subject 'install'", keys=keys))
         self.assertIsNotNone(judge("wb run --provides cap helper commit --subject 'vault init'", keys=keys))
-        self.assertIsNotNone(judge("wb run --provides cap vault preview init x", keys=("wb run vault init",)))
+        # Changed by increment C: the run key's own command with another first argument is read as data with the option too
+        # (class ProvidesCallOfTheKeysCommand); the key's own argument as the first argument is not.
+        self.assertIsNone(judge("wb run --provides cap vault preview init x", keys=("wb run vault init",)))
+        self.assertIsNotNone(judge("wb run --provides cap vault init x", keys=("wb run vault init",)))
 
     def test_a_very_long_call_is_judged_quickly(self):
         import time

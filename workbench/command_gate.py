@@ -41,7 +41,8 @@ its text, to the refusal log (``gatelog``) after the verdict is fixed.
 * for a key of the form ``wb run <command> <argument>``, allows the same literal call of that command when its first
   argument is a plain token other than the key's ``<argument>`` (for example a ``preview <argument>`` of the command): the
   launcher runs only the first argument, so the key's argument is data
-  (``docs/decisions/2026-10-28-gate-reads-module-arguments.md``). A quoted, escaped or expanded first token, a command of
+  (``docs/decisions/2026-10-28-gate-reads-module-arguments.md``; the call may carry ``--provides <capability>`` before the
+  command, as above, by ``2026-12-17-command-gate-reads-a-provides-call-as-literal``). A quoted, escaped or expanded first token, a command of
   another name and a compound command are still searched;
 * for such a key, does not take a launcher followed by the exact token of a sibling command that continues the word
   (``wb approve-plan`` for ``wb approve``) for the key's own word; the token alone, as data, is still the word.
@@ -220,7 +221,10 @@ def reads_argument_as_data(text, key, store_bin):
     if not _run_key(key) or len(found) != 2 or not literal_run(text, store_bin):
         return False
     heads = "|".join(["wb", re.escape(store_bin)])
-    call = re.fullmatch(r"(?:%s) run (%s) (%s)(?: %s)*" % (heads, _RUN_NAME, _RUN_PLAIN, _RUN_ARGUMENT), text)
+    # The optional ``--provides <capability>`` of ``literal_run`` is not captured, so the command and the first argument are
+    # groups 1 and 2 as before (decision ``2026-12-17-command-gate-reads-a-provides-call-as-literal``, point 2).
+    call = re.fullmatch(r"(?:%s) run (?:--provides %s )?(%s) (%s)(?: %s)*"
+                        % (heads, _RUN_CAPABILITY, _RUN_NAME, _RUN_PLAIN, _RUN_ARGUMENT), text)
     return bool(call) and call.group(1) == found[0] and _folded(call.group(2)) != _folded(found[1])
 
 

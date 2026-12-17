@@ -382,7 +382,7 @@ the form is not exempted): it changes whether the declaring module may answer an
 `wb run --provides peer-review review-engine review-increment '<plan>#<label>' --head <hash> -- parts/spending/spare_gas_to_upgrade.py`
 passes with `wb upgrade` relaxed. A second option before the name, an empty, uppercase, quoted, escaped or expanded capability, a
 name that is a launcher or a verb after it, and another launcher spelling (`python3 -m workbench run --provides ...`) are judged as before: the call is not literal, and a command that names a relaxed word is refused. An option after the name is an argument, and a plain token such as `install` is data.
-This increment frees the single-word keys and `approve-plan` only; the keys `wb run <command> <argument>` read `--provides` as before until Increment C. The same literal `wb run` call is freed for `approve-plan` too, whose word is data in it
+The keys `wb run <command> <argument>` take the option in the same way, as the paragraph after this one says. The same literal `wb run` call is freed for `approve-plan` too, whose word is data in it
 (decision 4 of `2026-11-02-command-gate-reads-gaps-and-data-positions`, built by Increment I; no other `wb run <command> <argument>`
 key is freed this way). The keys `wb run <command> <argument>` are exempted only in the narrower way described after this paragraph. And a launcher followed by the exact
 token of a command that continues the word (`wb approve-plan` for `wb approve`, taken from `rules`) is removed before the search, as
@@ -399,9 +399,13 @@ is exactly one literal `wb run <command> <first> ...`, in the form above, whose 
 token other than the key's `<argument>`, is not searched for the key's words. The launcher takes the module's action from the first
 argument alone and tests the owner-run list on it, so such a call never runs `<argument>`. With `extend` at `ask` or `none`, an agent can
 therefore run `wb run review-engine preview extend <document> <n>` (and the other four previews), `status`, and a `decide` whose reason says
-`extend`. The rule is applied per key: with `extend` and `reset` both relaxed, `wb run review-engine reset <document>` is freed for the `extend` key but still read for the `reset` key. Still judged as before: the exact simple form of the relaxed command (at `ask` the harness prompts), a quoted or otherwise non-plain first
+`extend`. The call may carry one `--provides <capability>` before the command, spelled as in the paragraph above (built by Increment C of the plan
+`2026-12-17-gate-reads-a-provides-call-as-literal`; decision `2026-12-17-command-gate-reads-a-provides-call-as-literal`, point 2): the engine calls
+that the `run-increment` skill gives, `wb run --provides peer-review review-engine review-increment '<plan>#<label>' --head <hash> -- <path>...`, pass
+whatever words the paths hold, and `wb run --provides peer-review review-engine extend <document> <n>` is read as the plain call is. A capability that equals the key's
+argument is a plain token of a literal call and is data. The rule is applied per key: with `extend` and `reset` both relaxed, `wb run review-engine reset <document>` is freed for the `extend` key but still read for the `reset` key. Still judged as before: the exact simple form of the relaxed command (at `ask` the harness prompts), a quoted or otherwise non-plain first
 token (`'extend'`, `ext''end`, `$'\x65xtend'`, which bash would turn into the argument), a double-quoted or substituted argument, a
-compound or multi-line command, `wb run --provides`, and a differently named command that holds the same words, so a renamed pin of the
+compound or multi-line command, a `--provides` that is not the one literal option before the command, and a differently named command that holds the same words, so a renamed pin of the
 helper is not freed. The rule assumes that a module command takes its action from its first argument alone; a command whose helper took it
 from a later position would need its key left out. The prompt of an `ask` shows the command and the digest and not the preview, so the
 agent runs and shows the preview first (`review-engine.md`).

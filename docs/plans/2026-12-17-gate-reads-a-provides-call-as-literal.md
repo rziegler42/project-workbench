@@ -208,6 +208,11 @@ passes), the `security-reviewer` agent (the owner's recommended security review)
   R2-F2 (the Result lacked Increment B): applied. Round 3: no findings. The reviewer agents did not see the new test of R2-F1;
   the engine reviewed the final files.
 
+Increment C (the same for a run key's own command), reviewed by the `reviewer` agent and the review engine (bridge `ask-codex`,
+model `gpt-5.6-terra`, 1 round of the bound 3). Both found nothing, so no fix followed a finding. The reviewer agent checked that the
+option group is not captured, that a capability equal to the key's argument cannot be taken for the first argument, and that the
+spec is true as written. No second security review was run for C (see the Result).
+
 ## Deferred work
 
 - The refusal text could name the key that fired for a `wb run` call at every level of detail; left to the owner's judgement
@@ -250,6 +255,20 @@ option, of which 1,795 were freed and each ran exactly one `wb run` call with a 
 start with `-`): no finding of Critical, High or Medium severity; two Low and informational notes (the run keys' own regex does not
 take `--provides` yet, which is Increment C; the limits of a text gate). Not run: the harness's own ask-rule matcher, other shells,
 the whole suite. No other project was touched; sc2bot keeps the refusal until its installer is updated.
+
+**Increment C.** `reads_argument_as_data` in `workbench/command_gate.py` takes the optional `--provides <capability>` in its `call`
+pattern (not captured, so the command and the first argument stay groups 1 and 2); `literal_run` is still required first. Tests,
+written first: the new class `ProvidesCallOfTheKeysCommand` failed on the unchanged rule with the `names` refusal and passes
+after; two existing tests were changed only where they asserted what this plan reverses: `test_only_the_keys_own_command_is_freed`
+(the `--provides` entry moved to the new class; the `--provides` forms of a differently named command stay refused) and
+`test_the_freeing_is_decided_per_key` in `ProvidesCallIsLiteral` (the run key's own command with another first argument now
+passes, with the key's argument first it is refused). A capability equal to the key's argument is data and is pinned. The spec
+paragraphs say so, and the sentence of Increment B that said the run keys wait for C was replaced. Verification run:
+`python3 -B -m unittest tests.test_command_gate` (190 tests, OK), `tests.test_gate_corpus` (15), `tests.test_gate_heredoc` (28),
+`tests.test_gate_hook` (73), `tests.test_gatelog` (14) and `tests.test_agent_gate` (68), each alone, OK; `wb check`: no problems.
+`tests/test_review_options.py` does not read the gate (searched), so it was not run. Not run: a second security review (the owner
+asked for one of B, the same surface; the security reviewer's two notes for B named this increment as the remaining work, and the
+reviewer agent found no risk in C). Not run: the whole suite.
 
 For Increment B, beyond its listed steps: its tests also pin the two cases the record names (a capability equal to a key's word,
 such as `wb run --provides extend review-engine preview x`, is data; `python3 -m workbench run --provides ...` stays searched),
