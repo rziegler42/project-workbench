@@ -1,6 +1,6 @@
 # Let the labelling tool show the newest declines first, for one failed check
 
-Status: In Progress
+Status: Completed
 Created: 2026-12-19
 Candidate: none (a correction that follows from a finding: the recent commit declines cannot be judged because the labelling tool shows 1,021 unlabelled commands oldest first)
 Specs: action-review
@@ -91,4 +91,5 @@ The recorded verification of increment A stands. Whether the labels answer why t
 - Verification run: from the repository root, `PYTHONPATH=. python3 -B -W error -m unittest discover -s packages/workbench/action-review/tests -t packages/workbench/action-review/tests -p 'test_tools_label.py'`: 92 tests OK (the 76 existing tests unedited and 16 new; the same command in the clone before the code showed the new tests failing); `wb run code-work check`: no problems (139 plans); `wb verify packages/workbench` after the release: matches. Not run: the whole module suite, the whole repository suite, the test-set runner, and the tool on the real store or in a pseudo-terminal with the new options (it needs a terminal and is the owner's). A `ResourceWarning` that the existing pseudo-terminal test code prints at line 546 under `-W error` is not from this change and does not fail the run.
 - Known limits, accepted: the tool does not know the real check names, so a misspelt name shows an empty queue and says so rather than refusing. Labelling one check at a time skews the sample behind the false-decline rate; the spec says so.
 - Not done, the owner's: copying the new `label.py` into `~/action-review-shadow` (the directory's copy is read-only, as the report's was) and labelling about ten commands with `python3 -B ~/action-review-shadow/label.py --newest --check no_secret_lines`, then the same for `no_reviewer_directed_text`; reading what the engine said and which files the handles name; removing the stale shipped approval records by hand (the release lists 11, two of them the untracked records of the first release of the report plan). Nothing is pushed.
+- **Whole plan.** One increment, so its recorded verification is the plan's: criteria 1 to 5 are met as the new and existing tests show, and criterion 6 as the spec, `docs/development.md`, the docstring and `wb run code-work check` show; nothing was invalidated by a later change, so nothing was rerun. Commit `07ec7fc`. Whether the labels explain the recent declines is for the owner to see; the plan claims no cause.
 - The two records of this release (`481cec42…`, `6a8cdceb…`) are committed with the increment; the untracked `1b4789a3…` and `7356384e…` are stale and are not.
