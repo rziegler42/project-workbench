@@ -1,0 +1,67 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-19T15:00:19Z",
+      "choice": "rejected",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The 115 existing tests of the checks and the scan shapes run unedited and pass against the default call, so the default answers are unchanged. The new test compares explicit true on a fixed list of 8 inputs and the 15 shapes. Not widened; the owner may judge the narrower evidence."
+    }
+  ],
+  "format": 1,
+  "generation": 2,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-19-secret-scan-level-per-project.md#A",
+  "rounds": [
+    {
+      "at": "2026-12-19T15:00:06Z",
+      "bridge": "ask-codex",
+      "document_sha256": "22f0dc3d1fe76be50879fcb6887f39ee0a36b1710419e935697769e00894e786",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "59fef73ca4e1cf1e8aca2ea1518f89a05c59667b",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "docs/specs/action-review.md",
+          "feb16a4b52667a38d6c0361b3a7d5eddb85c23ad848c9183aa57fe9d8aa4b74e"
+        ],
+        [
+          "packages/workbench/action-review/helper/action-review",
+          "54c042f6ef3ddaae551ab9bec1d19e13a92fc47b0a311140ee01b5c695d64c61"
+        ],
+        [
+          "packages/workbench/action-review/tests/test_actionreview_secret_level.py",
+          "d0a19a9b4503b7909844f3a9750bbfa4260ca1c644e64d120b0319c393c18bdd"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "bfe2e502077530ea2cb1f265ca684246b1d92a9c106af9f9d345670ce6cdc4d4",
+      "usage": {
+        "input_tokens": 540802,
+        "output_tokens": 3283,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    }
+  ],
+  "seal": "90ae8c2e10c2f4fc5e3b56112140d65a7bbed9cf1678c7fb1a36d74a22919d21",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

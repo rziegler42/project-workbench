@@ -1,6 +1,6 @@
 # Let the owner set the secret scan of a project to patterns only
 
-Status: Proposed
+Status: In Progress
 Created: 2026-12-19
 Candidate: none (a correction that follows from a finding: the secret scan declines safe commits, and 16 of 16 handles that the owner labelled were wrong)
 Specs: action-review
@@ -86,6 +86,11 @@ The recorded verification of increment A stands. Whether the stalls stop is for 
 - Review engine (`ask-codex`), 3 rounds of the bound of 3, converged in round 3 with no findings. Round 1 (`gpt-5.6-terra`): R1-F1 (major, the edited spec was never copied into the repository) applied: step 4 edits the spec in the repository, steps 5 and 6 name what is read and committed. Round 2 (`gpt-5.6-terra`): R2-F1 (major, a missing guarded store against a missing folder) applied: a missing `action-review` folder in a store that opens is a missing file, a store that is missing or cannot be opened is a refusal with a note; R2-F2 (minor, the hard-link refusal was not tested) applied: it is in criterion 4 and in step 2. Round 3 (`gpt-6.1-sol`, profile `second-opinion`) converged.
 - Rejected: none. Left for the owner: the security review that the plan recommends, if the owner asks for it.
 
+Increment A review (after the build):
+
+- Reviewer agent, one read of the clone's helper, the new tests and the spec edits: no blocking finding, four notes. Applied: a sentence in the limits paragraph of the spec that points to the level. Not changed: the missing test of a file that is a FIFO or a device (a directory is tested; opening a FIFO in a test could hang), and the source-text check of the reader, which is a pin and no fault.
+- Review engine (`ask-codex`, `gpt-5.6-terra`), round 1 of the bound of 3: R1-F1 (major): the new test compares the default scan with explicit `entropy=True` on a fixed list of 8 inputs and the 15 shapes, and criterion 1 asks for the comparison over every input of the existing check and scan-shape tests. Rejected (not applied), with the reason recorded in the engine: those 115 existing tests run unedited and pass against the default call. The same point was the agent's note. No second round was run. Both positions are the owner's to judge.
+
 ## Deferred work
 
 - Narrower exemptions for content hashes in documents, dated file names and long identifiers, if the owner wants a project to keep the random-looking test and not the flags.
@@ -95,4 +100,14 @@ The recorded verification of increment A stands. Whether the stalls stop is for 
 
 ## Result
 
-Empty until work starts.
+Increment A is built and verified, and is not committed: the `Hard stop:` line leaves the verdict to the owner.
+
+Changed: the helper (`read_secret_level`, `_secret_scan_document`, `_file_options`, the option `entropy` of `diff_secret_kind`, `_no_secret_lines`, `run_checks`, and the call in `review()`), the new `test_actionreview_secret_level.py` (30 tests), and `docs/specs/action-review.md` (the table row, the data-files paragraph, the limits paragraph, the "As built: the level of the secret scan" bullet, a runbook step for the owner, and the two sentences that would have become untrue). The helper was built in a scratch clone and copied once; the owner released the approvals.
+
+One change beyond the plan's list: `judge()` runs the code checks a second time, so it takes the level as well (`judge(..., entropy=True)`), or `patterns-only` would have had no effect. The spec says so.
+
+Verification run, on the real tree after the release: `test_actionreview_secret_level.py` 30 tests OK, `test_actionreview_checks.py` 105 OK, `test_actionreview_scan_shapes.py` 10 OK (each with `-W error`); `wb run code-work check` no problems (140 plans); `wb verify packages/workbench` matched. In the scratch clone, before the copy: the 30 new tests failed before the helper change, and the other helper-binding files passed unedited (output 48, bridge 100, collect 22, pins 17, module 11, remove checks 38).
+
+Not run: the whole module suite, the whole repository suite, the test-set runner, the hook on the real store, and `review` against a real `secret-scan.json` in the owner's store. No test of a FIFO or device as the file. The comparison of criterion 1 is narrower than the plan words it (see the review record).
+
+Left for the owner: write `~/.config/project-workbench/action-review/secret-scan.json` for the projects they choose (the runbook step has the command for the project id); whether to run the security review the plan recommends; the verdict on the increment.

@@ -271,7 +271,7 @@ approver, and where it goes"):
 | `paths_not_credentials` | commit | `requested_paths`, `paths`, list `credential_names` | the final segment of a path, case-folded, equals a listed name, or ends with a listed name that begins with `.` (an extension such as `.pem`); as built, an entry may also hold `*` or end in `/` (see `lists`) | none |
 | `paths_regular` | commit | `not_regular_paths` | it is not empty | none |
 | `facts_complete` | commit, remove | `truncated`, and for a commit `binary_paths` | `truncated` is true, or a commit has a binary path | `repository_unreadable`, `index_unreadable`, and any unmapped code |
-| `no_secret_lines` | commit | `diff`, `subject`, `body`, `trailers` | the secret scan (ported from the approver by Increment F) hits, each file under its own options ("As built, and its limits"); a hit withholds the diff from anything sent to a bridge | none |
+| `no_secret_lines` | commit | `diff`, `subject`, `body`, `trailers` | the secret scan (ported from the approver by Increment F) hits, each file under its own options ("As built, and its limits"); a hit withholds the diff from anything sent to a bridge. Under the owner's level `patterns-only` for the project ("As built: the level of the secret scan") the random-looking-token test is skipped and the 15 patterns run as before | none |
 | `confirm_present` | remove | `confirm` | it is false | none |
 | `removal_valid` | remove | `ok` | a removal error | `usage`, `path_duplicate`, `path_refused`, `target_missing`, `recursive_required`, `repository_root_refused`, `nested_repository`, `other_filesystem`, `tree_too_large`, `target_changed` |
 | `ignore_status_known` | remove | `ignore_unknown_targets` | it is not empty | none |
@@ -706,7 +706,9 @@ the account's home directory; no option or file moves it, and the hook takes tha
 decided this on 2026-10-29. The store check of the installer (`workbench/store.py`, `Store.ensure`) creates and checks only the
 store's root and its four directories (`packages`, `cache`, `projects`, `bin`), reads no other entry, and so tolerates this
 subdirectory; read on 2026-10-30. The hook creates it with mode 0700 and its files with 0600, and writes only below it, never to
-`settings`, `projects/`, `packages/`, `cache/` or `bin/`. Every file is strict JSON lines, appended with one write under a lock,
+`settings`, `projects/`, `packages/`, `cache/` or `bin/`. The folder also holds one file that the owner writes and the engine only
+reads, `secret-scan.json`, the level of the secret scan ("As built: the level of the secret scan"); it is one JSON object and not
+a log, and the hook and the tools never write it. Every data file below is strict JSON lines, appended with one write under a lock,
 through no link and with no second hard link; a line over its cap, with a field the format does not name or that is not strict
 JSON is refused on write and skipped, with a count, on read.
 
@@ -1161,6 +1163,18 @@ them. Without `--allowed` the tool walks every unlabelled row, as before. A comm
 false approve and closes the cutover line. (Built by the plan `2026-11-09-label-allowed-commands`; until the owner has copied the new
 `label.py` to their directory the old one has no such option.)
 
+**Relax the secret scan for a project (optional; plan `2026-12-19-secret-scan-level-per-project`).** The report of 2026-12-19 found
+that most commit declines are the check `no_secret_lines`, and every one of 16 labelled ones was a false decline: a hash, a dated
+file name or a long identifier read as a random token. If your remote refuses pushed secrets and you accept that the engine's code
+check then stops only what one of its 15 patterns names, write `~/.config/project-workbench/action-review/secret-scan.json` yourself,
+in a terminal (the agent's edits of the guarded store are denied):
+`{"format": 1, "projects": {"<project id>": "patterns-only"}}`. The project id is the SHA-256 of the `seed` in the project's
+`.workbench/manifest.json`; this prints it, run from the project root:
+`python3 -c 'import hashlib, json; print(hashlib.sha256(json.load(open(".workbench/manifest.json"))["seed"].encode()).hexdigest())'`.
+`"default": "patterns-only"` sets a level for every project with no entry. Remove the entry, or the file, to go back to `full`. The
+engine reads the file at each review, so nothing needs to be copied or restarted. An unreadable file leaves the scan at `full`, and
+the review prints one note about it on standard error.
+
 **Turn it off.** Set the key back (remove the entry from `levels`, or give it `none` or `block`) and run `wb rerender`. The hook reads
 `wb settings` at each prompt, so the next prompt is not answered; nothing else needs to change. To stop the hook running at all, remove
 its entry from your user-level harness settings.
@@ -1250,7 +1264,8 @@ was reviewed by the approver and declines under `describe` (`safe-git.md`).
 - The reviewer-facing exemption can be claimed by choosing a path name such as `skills/second-opinion/x.md`; only the model
   stands between text there and a pass.
 - The secret scan is best effort: lock files in any directory skip the entropy test, generic assignments are relaxed under
-  `tests/`, and some token shapes and file names are not scanned. The exemptions avoid false declines on real files; the
+  `tests/`, and some token shapes and file names are not scanned. The owner can also set a project to the level `patterns-only`,
+  which skips the entropy test everywhere (the bullet "As built: the level of the secret scan" below). The exemptions avoid false declines on real files; the
   model is the backstop. The install manifest (`.workbench/manifest.json`, only at the root) and a release record
   (`workbench/shipped_approvals/packages/<64 lowercase hex>/approval.json`, an exact shape) also skip the entropy test, because
   they hold the public tree and declaration hashes of the packages, which the test otherwise reads as a secret: on 2026-11-06, a
@@ -1333,6 +1348,28 @@ was reviewed by the approver and declines under `describe` (`safe-git.md`).
   - a secret could otherwise pass only if it were itself a run of consecutive characters or exactly a review key. No key
     generator produces either shape; a deliberate encoding can, as it can elsewhere (about 60 bits in 40 characters of
     runs).
+- **As built: the level of the secret scan** (plan `2026-12-19-secret-scan-level-per-project`, increment A). The owner may write
+  `secret-scan.json` in `~/.config/project-workbench/action-review/`: strict JSON, one object of at most 16 KiB with `format` (the
+  integer 1), an optional `default` and an optional `projects` (a project id of 64 lowercase hex digits, the SHA-256 of the manifest
+  seed, to a level; at most 64 entries). A level is exactly `full` (the scan as it was; the default) or `patterns-only`, which skips
+  the random-looking-token test for every file of the diff and for the subject, body and trailers; the 15 patterns, the decoded
+  reading and the relaxed generic assignments of a test directory run as before, and a pattern hit declines the commit and keeps the
+  diff from the bridge as before. The project's entry wins over `default`, which wins over `full`. The file is read with the
+  kit's `safefs` (no link, one regular file, one hard link) through `HOME` alone, as `review-profiles.json` is: no variable, option
+  or project file moves it or selects the level, because a commit or the agent can write those. It is read once per review, only
+  for a rule that has `no_secret_lines` (a removal review never reads it), and the level reaches the check as an argument of
+  `run_checks` and of `judge` (which runs the checks again) and is never put in the `describe` object, so `facts_sha256` is the
+  same at every level. It fails closed: a missing file or folder is `full` and says nothing; a store that cannot be opened, a file
+  of another form (a repeated key, an unknown field, `format` of anything but the integer 1, another word or case for a level, a
+  malformed id, too many entries, too large), a file that is a link or has another hard link, and a project whose id cannot be read
+  are `full` with one fixed note on standard error that names the file and quotes nothing of it. Only the exact word
+  `patterns-only` relaxes. A passing diff under `patterns-only` goes to the bridge with its text, and the shadow hook stores it,
+  redacted, as any approved commit's. The residual risk is the owner's to weigh: a secret that no pattern names (a random base64 or
+  hex token, a vendor key of another shape) is no longer stopped by the code check at the projects set to `patterns-only`; the model
+  still reads the diff, and GitHub push protection and `safe-git push-check` stand behind it. The rendered rules deny the agent's
+  edits of `~/.config/project-workbench/**` and not its reads, nothing stops a write made through the shell, and a process that runs
+  as the owner is not stopped at all, so the file is a request that only relaxes one heuristic and never an authorization. The
+  level is not recorded in the verdict rows.
 - A reply schema swapped after the helper checked it and before the bridge reads it is not covered, because the bridge reads
   the path itself; the reply is validated again against the rule, so only instruction text could reach the vendor. A fix
   needs a bridge that takes the schema's content.
@@ -1491,7 +1528,7 @@ file `~/.claude/settings.json`.
    the cutover is still your decision and a plan of its own (plan 5): a hook that decides does not exist.
 
 **To stop,** remove the hook's entry from the user-level settings; nothing else is running. Delete `~/.config/project-workbench/action-review/`
-when you no longer want the data.
+when you no longer want the data; that also removes `secret-scan.json`, which puts every project back at the level `full`.
 
 **Not verified.** The hook has never run against the real `wb` launcher, a real bridge or Claude Code; the tests replay the real
 engine's own output bytes through a fake `wb`, and start the hook through a stub that patches the account database. Whether it fires in
@@ -1590,7 +1627,8 @@ Decided in session while plan `2026-10-29-action-review-shadow-hook` was drafted
   (the owner's steps say so).
 
 - **The shadow's data directory is `~/.config/project-workbench/action-review/`**, a subdirectory of the guarded store, fixed (no
-  environment variable moves it), mode 0700 ("The data files").
+  environment variable moves it), mode 0700 ("The data files"). It also holds the owner's `secret-scan.json`, which the engine reads
+  and never writes.
 - **The engine hands the facts to the collector on `--collect`,** so the command is parsed once, by the engine ("The collect
   lines").
 - **The cutover bound has no comparison with the approver:** at most 10% false declines among the labelled real commands, at least
