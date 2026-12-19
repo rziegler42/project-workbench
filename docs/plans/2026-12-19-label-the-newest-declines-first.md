@@ -1,6 +1,6 @@
 # Let the labelling tool show the newest declines first, for one failed check
 
-Status: Proposed
+Status: In Progress
 Created: 2026-12-19
 Candidate: none (a correction that follows from a finding: the recent commit declines cannot be judged because the labelling tool shows 1,021 unlabelled commands oldest first)
 Specs: action-review
@@ -74,6 +74,8 @@ The recorded verification of increment A stands. Whether the labels answer why t
 - Reviewer agent, two reads of the plan, no blocking finding either time. Applied: the skew sentence and the rewording of "oldest first" made criteria (criterion 6, step 3); the exact count and empty-queue wording for every combination (criterion 2); the argument-before-terminal order and the store-reader patch in the refusal tests (criterion 3); the runbook step near line 1450 and the runbook paragraph near lines 1141 to 1147 added to the scope; the usage line named as the one byte that differs without the new options (criterion 4); a whole-string match for the name, with a trailing newline among the refused forms; the position of the full stop after several parentheticals.
 - Review engine (`ask-codex`), 3 rounds of the bound of 3, converged in round 3 with no findings. Round 1 (`gpt-5.6-terra`): R1-F1 (major, the plan never said where the set of known check names comes from) applied: the tool keeps no list and accepts any name of the stored shape, an unknown name giving the empty-queue line; R1-F2 (minor, the count line for `--skipped` was unspecified) applied: it has no parenthetical, as today. Round 2 (`gpt-5.6-terra`) converged. Round 3 ran on the final text after the reviewer agent's wording fixes and converged; the engine named the model of that round `gpt-6.1-sol`, so the profile for the round differed from rounds 1 and 2.
 - Rejected: none. Left for the owner: nothing.
+- Increment A, reviewer agent, one read of the code and tests in the scratch clone and of the docs in the real tree, before anything was copied to `packages/`: no blocking finding. Applied: the two blank lines before the new constants of the tests, and a test of `--skipped`, `--allowed`, `--check` and `--newest` together (the reviewer found that combination untested). Not applied: the older sentence about the options in the spec at line 832 needs no change, as the reviewer said.
+- Increment A, review engine (`ask-codex`, `gpt-5.6-terra`, medium), at head `e82eb31`: 1 round of the bound of 3, converged with no findings (review `increment-0f273b9d56c9029f`). Rejected: none.
 
 ## Deferred work
 
@@ -82,4 +84,11 @@ The recorded verification of increment A stands. Whether the labels answer why t
 
 ## Result
 
-Empty until work starts.
+### Increment A
+
+- Done: `label.py` takes `--newest` and `--check <name>`. A new `read_arguments` reads the words (each flag once; `--check` once, its value matched whole against `[a-z][a-z0-9_]{0,63}`, so an option word, a trailing line break, an empty string and 65 characters are refused); a refused form prints the usage line and exits 2 before the terminal check and before the store is read. The queue is filtered by `--skipped`, `--allowed` and `--check`, then reversed for `--newest`. The count line adds `(the hook allowed each one)`, `(failed check <name>)` and `(newest first)` in that order, and the empty line gains ` with the failed check <name>`; the name goes through the cleaner. The tool keeps no list of check names. The module docstring, the spec (the usage and the "oldest first" wording at three places, runbook step 7, and a new paragraph "As built: `--newest` and `--check <name>`" with the skew limit) and the `docs/development.md` row are updated. Test class `NewestAndCheck` has 16 tests.
+- Order of work: the tests were written first in a fresh scratch clone and failed (the options were refused) before the code; the code and the docs were then written, the reviewer agent read the clone's files, its two points were applied, and the two package files were copied into `packages/` in one pass, so one release covered everything. The owner ran `wb preview release-approvals` and `wb release-approvals --digest ca73214951fc7428e49ef72523a78352` (module tree `0395950579db`).
+- Verification run: from the repository root, `PYTHONPATH=. python3 -B -W error -m unittest discover -s packages/workbench/action-review/tests -t packages/workbench/action-review/tests -p 'test_tools_label.py'`: 92 tests OK (the 76 existing tests unedited and 16 new; the same command in the clone before the code showed the new tests failing); `wb run code-work check`: no problems (139 plans); `wb verify packages/workbench` after the release: matches. Not run: the whole module suite, the whole repository suite, the test-set runner, and the tool on the real store or in a pseudo-terminal with the new options (it needs a terminal and is the owner's). A `ResourceWarning` that the existing pseudo-terminal test code prints at line 546 under `-W error` is not from this change and does not fail the run.
+- Known limits, accepted: the tool does not know the real check names, so a misspelt name shows an empty queue and says so rather than refusing. Labelling one check at a time skews the sample behind the false-decline rate; the spec says so.
+- Not done, the owner's: copying the new `label.py` into `~/action-review-shadow` (the directory's copy is read-only, as the report's was) and labelling about ten commands with `python3 -B ~/action-review-shadow/label.py --newest --check no_secret_lines`, then the same for `no_reviewer_directed_text`; reading what the engine said and which files the handles name; removing the stale shipped approval records by hand (the release lists 11, two of them the untracked records of the first release of the report plan). Nothing is pushed.
+- The two records of this release (`481cec42…`, `6a8cdceb…`) are committed with the increment; the untracked `1b4789a3…` and `7356384e…` are stale and are not.

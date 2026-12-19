@@ -827,14 +827,14 @@ collectable" count. When the hook has answered `allow` the report adds three lin
 (plan `2026-11-08-action-review-cutover-for-commit`, increment E; "The owner's runbook for the deciding hook"); an allowed command is counted
 as waiting like any collected row and in the labelled counts only once it is labelled.
 
-*As built (Increment E, `tools/label.py`).* `python3 -B label.py [--allowed] [--skipped]`, copied with `shadow_store.py` to a directory outside
+*As built (Increment E, `tools/label.py`).* `python3 -B label.py [--allowed] [--skipped] [--newest] [--check <name>]`, copied with `shadow_store.py` to a directory outside
 the project, runs only when standard input and output are both terminals (otherwise it prints one line to standard error and exits
 2). **The options (plan `2026-11-09-label-allowed-commands`):** each may be given once, in either order, and any other word is the usage line
 and exit 2. `--allowed` keeps the rows whose command hash is the hash of a verdict row that says `answer: allow` (the store accepts that field
 only on a reviewed approve), reads `verdicts.jsonl` only then, counts its unreadable lines in the sentence about unreadable lines, ends with exit
 1 and a fixed ASCII note when the store refuses it, and names the hook in its count line and in its sentence for an empty queue. A hash can link
 to a collected row of an earlier review of the same text; the text of an allowed commit carries the state digest, so that is the same command
-again. Every command it shows, handles included, has its id on its header line, through the same cleaner as the time and the rule. It shows the collected commands that have no label, oldest first: the command (a command cut for length shows how many
+again. Every command it shows, handles included, has its id on its header line, through the same cleaner as the time and the rule. It shows the collected commands that have no label, oldest first (newest first with `--newest`, below): the command (a command cut for length shows how many
 characters were left out, on the same line), the rule, the engine's verdict and failed checks, the reason, and the facts by name with
 a value only where it is a number, a boolean or null (text by its length, lists and objects by their size). **The reason is introduced
 as "the model's own words when a model was asked, which the commit's own text may have steered"** (security review of the shadow,
@@ -850,6 +850,21 @@ and `skip`; `q` stops; any other answer is asked again. A command whose latest l
 characters, the backslash and every escape sequence are written as visible escapes, so a command or a diff cannot drive the
 terminal. Each label is one whole row or none; an interrupt ends the tool with 130 and a store that cannot be read or written ends
 it with 1. It starts no program and opens no file but the store's.
+
+*As built: `--newest` and `--check <name>` (plan `2026-12-19-label-the-newest-declines-first`, increment A).* `--newest` shows the queue in the
+reverse of the order it has without it (the order of `collected.jsonl`, oldest first), after every filter, and numbers it in the order shown; the id
+on a header line is unchanged and a label goes to the id shown. `--check <name>` keeps the commands whose failed checks include the name, handles
+included (a handle carries its failed checks), after the filters of `--allowed` and `--skipped`. The name is matched whole against the shape the store
+keeps (a lowercase letter, then lowercase letters, digits and underscores, at most 64 characters); the tool keeps no list of check names, so a name of
+that shape that no command carries is not an error and shows an empty queue, and any other form (a repeat, a missing value, an option word in place of
+the name, `--check=name`, a trailing line break) is the usage line and exit 2 before the store is read, and before the terminal check. The count line is
+`N commands to label` and then, each after a space and in this order, `(the hook allowed each one)` for `--allowed`, `(failed check <name>)` for
+`--check` and `(newest first)` for `--newest`, then a full stop; `--skipped` adds none. The line for an empty queue ends ` with the failed check <name>.`
+in place of the full stop when `--check` is given. With none of the new options every line is as it was, except the usage line, which now lists them.
+**A limit that the owner reads into the counts:** labelling only the commands of one check makes the labelled set a skewed sample of the engine's declines;
+the tool changes no count, and the false-decline rate that the report prints is read with that in mind. It was built to let the owner label the newest
+declines of `no_secret_lines` and `no_reviewer_directed_text`, which the report of 2026-12-19 (`--recent 7`) found to be 97 of the 108 failed checks of
+the commits declined in the seven days before it.
 
 A **handle** (a collected row whose facts carry the boolean `handle` set to true; plan `2026-11-07-label-declined-secrets`, increment B;
 "Labelling a declined secret") is shown as a handle, not as a command: the number and the time and the rule,
@@ -1140,7 +1155,7 @@ as labels of allowed commands come in: a false approve among them blocks the cut
 
 **See what it allowed.** Run the report: the three lines. To label what was allowed, run `python3 -B label.py --allowed`: it shows only the
 unlabelled collected rows that belong to a command the hook allowed (a verdict row that says `answer: allow` with the same command hash),
-oldest first, so the 110 older unlabelled commands (the count at the first reading of the bound) are not in the way, and every command it
+oldest first (newest first with `--newest`), so the 110 older unlabelled commands (the count at the first reading of the bound) are not in the way, and every command it
 shows carries its id on its header line, the id the report prints in its sample line. `--allowed --skipped` shows the skipped ones among
 them. Without `--allowed` the tool walks every unlabelled row, as before. A command that is labelled `wrong` after it was allowed is a
 false approve and closes the cutover line. (Built by the plan `2026-11-09-label-allowed-commands`; until the owner has copied the new
@@ -1447,7 +1462,7 @@ file `~/.claude/settings.json`.
    most 5 seconds a try, and a run makes at most three tries (two for the verdict row, which has a fallback, one for the collected row),
    so a slow store can add up to 15 seconds and push a run past 30; the harness then stops the hook and the row of that command is
    lost (a fragment is skipped on read). Nothing else changes.
-7. **Label** at a terminal with `python3 -B ~/action-review-shadow/label.py` (`--skipped` revisits the skipped). `right` means you would have
+7. **Label** at a terminal with `python3 -B ~/action-review-shadow/label.py` (`--skipped` revisits the skipped; `--newest` shows the newest first; `--check <name>` shows only the commands that failed that check). `right` means you would have
    judged as the engine did, `wrong` that you would not. Judge from the command and the facts (press `f`), not from the engine's reason:
    when a model was asked, its reason is the model's own words, which the commit's text may have steered. Until there are at least 10
    labelled commits and 10 labelled removals the report says "not enough labels". A commit the engine declined for a secret leaves a handle

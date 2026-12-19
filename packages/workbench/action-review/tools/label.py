@@ -3,18 +3,25 @@
 
 The owner copies this file and ``shadow_store.py`` out of the project to a directory of their own and runs it at a terminal:
 
-    python3 -B /path/to/label.py [--allowed] [--skipped]
+    python3 -B /path/to/label.py [--allowed] [--skipped] [--newest] [--check <name>]
 
 (``docs/specs/action-review.md``, "Labelling and the report"). It shows one collected command at a time with the engine's verdict
 and records ``right``, ``wrong`` or ``skip`` in ``labels.jsonl``, with an optional note: ``r``, ``w`` or ``s``, then a space and
 the note. ``f`` shows the facts in full, ``q`` stops. A command already labelled is not shown again; with ``--skipped`` the ones
-that were skipped are shown once more. ``right`` means the owner would have judged as the engine did, ``wrong`` that they
+that were skipped are shown once more. Without ``--newest`` the commands come oldest first. ``right`` means the owner would have judged as the engine did, ``wrong`` that they
 would not.
 
 With ``--allowed`` only the commands the hook allowed are shown: those whose collected row has the command hash of a verdict row that
 says ``answer: allow`` (plan ``2026-11-09-label-allowed-commands``). The options may be combined, each once. Every command is shown with
 its id on the line that names its number, which is the id the report prints for the rows to sample. The verdicts are read only with
 ``--allowed``.
+
+With ``--newest`` the commands are shown in the reverse of that order, newest first, after the other options have chosen which are
+shown (plan ``2026-12-19-label-the-newest-declines-first``). With ``--check <name>`` only the commands whose failed checks include
+that name are shown, handles included; the name is a check name as the store keeps it (a lowercase letter, then lowercase letters,
+digits and underscores, at most 64 characters in all) and the tool keeps no list of names, so a name that no command carries shows
+an empty queue. Each of the four options is given once, in any order. Labelling only one check makes the labelled commands a skewed
+sample of the engine's declines: the report's false-decline rate is read with that in mind.
 
 A command the engine declined for a secret is collected only as a handle (a row whose facts carry ``handle`` set to true, with
 paths and no text). It is shown as a handle: the rule, the failed checks, the time and the paths, and a line that says the owner may
@@ -36,8 +43,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import shadow_store as store  # noqa: E402  the store beside this file
 
-USAGE = "usage: label.py [--allowed] [--skipped]"
-OPTIONS = ("--allowed", "--skipped")
+USAGE = "usage: label.py [--allowed] [--skipped] [--newest] [--check <name>]"
+OPTIONS = ("--allowed", "--skipped", "--newest")
+CHECK_OPTION = "--check"
+CHECK_NAME = re.compile(r"[a-z][a-z0-9_]{0,63}")  # a check name as the store keeps it; matched whole, so a trailing line break is refused
 PROMPT = "[r]ight  [w]rong  [s]kip  [f]acts  [q]uit > "
 # Printed with every command: a flipped reading of "right" for a decline would corrupt the counts the cutover rests on.
 MEANING = "right = you would have judged as the engine did; wrong = you would not"
@@ -236,35 +245,67 @@ def read_choice(line):
     return None
 
 
+def read_arguments(argv):
+    """``(options, check)`` from the words given, or None when they are not a form the tool takes: each of the flags once, and
+    ``--check`` once with a name of the stored shape as the next word (so another option word is never taken as a name)."""
+    options, check, index = set(), None, 0
+    while index < len(argv):
+        word = argv[index]
+        if word == CHECK_OPTION:
+            if check is not None or index + 1 >= len(argv) or not CHECK_NAME.fullmatch(argv[index + 1]):
+                return None
+            check, index = argv[index + 1], index + 2
+        elif word in OPTIONS and word not in options:
+            options.add(word)
+            index += 1
+        else:
+            return None
+    return options, check
+
+
 def run(argv, stdin, stdout, stderr, home):
-    if any(word not in OPTIONS for word in argv) or len(set(argv)) != len(argv):
+    arguments = read_arguments(argv)
+    if arguments is None:
         stderr.write(USAGE + "\n")
         return 2
+    options, check = arguments
     if not (stdin.isatty() and stdout.isatty()):
         stderr.write("label.py records your judgment and runs only at a terminal\n")
         return 2
-    wanted = "skip" if "--skipped" in argv else None
+    wanted = "skip" if "--skipped" in options else None
     try:
         collected, unread_c = store.read("collected.jsonl", home)
         labels, unread_l = store.read("labels.jsonl", home)
-        verdicts, unread_v = store.read("verdicts.jsonl", home) if "--allowed" in argv else ([], 0)
+        verdicts, unread_v = store.read("verdicts.jsonl", home) if "--allowed" in options else ([], 0)
     except store.StoreError as exc:
         stderr.write("the store cannot be read: %s\n" % visible(str(exc), 200))
         return 1
     latest = {row["id"]: row["label"] for row in labels}  # a later row for the same command replaces an earlier one
     queue = [row for row in collected if latest.get(row["id"]) == wanted]
-    if "--allowed" in argv:  # the store accepts `answer` only on a reviewed approve, so a row that has one is an allow
+    if "--allowed" in options:  # the store accepts `answer` only on a reviewed approve, so a row that has one is an allow
         allowed = {row["command_sha256"] for row in verdicts if row.get("answer") == "allow"}
         queue = [row for row in queue if row["command_sha256"] in allowed]
+    if check is not None:  # every collected row has a list of failed checks, a handle's too
+        queue = [row for row in queue if check in row["failed_checks"]]
+    if "--newest" in options:  # after every filter, so the numbering follows the order shown
+        queue.reverse()
     unread = unread_c + unread_l + unread_v
     if unread:
         stdout.write("%d line%s of the files could not be read and %s not shown.\n"
                      % (unread, "" if unread == 1 else "s", "is" if unread == 1 else "are"))
     if not queue:
-        stdout.write("Nothing the hook allowed is waiting to be labelled.\n" if "--allowed" in argv else "Nothing to label.\n")
+        nothing = "Nothing the hook allowed is waiting to be labelled" if "--allowed" in options else "Nothing to label"
+        stdout.write("%s%s.\n" % (nothing, "" if check is None else " with the failed check " + visible(check, 64)))
         return 0
+    notes = []
+    if "--allowed" in options:
+        notes.append("(the hook allowed each one)")
+    if check is not None:
+        notes.append("(failed check %s)" % visible(check, 64))
+    if "--newest" in options:
+        notes.append("(newest first)")
     stdout.write("%d command%s to label%s.\n"
-                 % (len(queue), "" if len(queue) == 1 else "s", " (the hook allowed each one)" if "--allowed" in argv else ""))
+                 % (len(queue), "" if len(queue) == 1 else "s", "".join(" " + note for note in notes)))
     done = 0
     for number, row in enumerate(queue, 1):
         show(stdout, row, number, len(queue))
