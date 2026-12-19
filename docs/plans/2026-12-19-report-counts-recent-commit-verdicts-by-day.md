@@ -1,6 +1,6 @@
 # Make the shadow report count recent verdicts by day and failed check
 
-Status: Proposed
+Status: In Progress
 Created: 2026-12-19
 Candidate: none (a correction that follows from a finding: commits stall for the owner's prompt, and the report cannot say why)
 Specs: action-review
@@ -83,6 +83,13 @@ Reviewed by the `reviewer` agent (three reads, 3 of the 6 exchanges) and the rev
 - Engine rounds 1 and 2 read the plan after the first fixes and after the second ones; both converged with no finding.
 - Left for the owner: nothing from the reviews.
 
+Increment A (the `--recent` section), reviewed by the `reviewer` agent (two reads, 5 of the 6 exchanges used in all) and the review engine (bridge `ask-codex`, model `gpt-5.6-terra`, 2 rounds of the bound 3; converged on round 2).
+
+- Reviewer agent, read 1: no blocking finding; six notes. Applied: a long all-digit value crashed `int()` (now refused by length first, with tests); a newest row with an impossible date crashed the section (now one line, with tests); the paragraph on `--fold-handles` was left out of the spec (now names the option); the lists of what the code reads were short in the docstring and the spec (now complete); `isinstance(rule, str)` as `allowed_lines` has it; the edge cases without a test (not-reviewed row before the window, a reviewed row with no hash and no rule) got tests. Not applied: the collected row whose rule is not a string (the store requires a string, so it cannot occur through the reader).
+- Reviewer agent, read 2: no blocking finding. One note, not applied: a newest row with an impossible date replaces the section with the one line even when valid rows exist; this follows from the design of the fix and the spec states it. Another, applied here: the Result records the new date line and the digit-length rule, which the approved plan text does not mention.
+- Engine round 1: R1-F1 (major), rejected: only the newest row's date is parsed, so a correctly shaped impossible date on another row is printed as a day heading. Reason: only a hand-written verdict row can hold one, since the hook writes real times; the fix would need a third release for input nobody writes; the limit is now stated in the spec. Round 2, read after the spec sentence: converged, no finding.
+- Left for the owner: whether to have the other-row date case fixed (a third release); the plan does not require it.
+
 ## Deferred work
 
 - A fix for whatever the section shows as the largest cause of a stalled commit, written as its own plan once the owner has read the numbers.
@@ -90,4 +97,12 @@ Reviewed by the `reviewer` agent (three reads, 3 of the 6 exchanges) and the rev
 
 ## Result
 
-Empty until work starts.
+**Increment A.** Built in a scratch clone of the repository, tests first, and copied into `packages/` in one pass, twice (the second pass after the reviewer agent's first read; the owner released the package tree after each, 2026-12-19).
+
+- `packages/workbench/action-review/tools/report.py`: the option `--recent <days>` (`recent_days`, `recent_lines`, `new_recent_action`, `RECENT_OPTION`, `MOST_DAYS`), the usage line `usage: report.py [--fold-handles] [--recent <days>]`, and `main` taking exactly `[]`, `["--fold-handles"]` and `["--recent", "<days>"]`. The module docstring names the option. Beyond the plan's wording, a value is refused when it has more than two digits after its leading zeros (a run of thousands of digits would make `int()` raise, reviewer finding 1), and a newest verdict row whose date is not a calendar date gives the one line `recent verdicts: the newest verdict row has a date that cannot be read` (reviewer finding 2).
+- `packages/workbench/action-review/tests/test_tools_report.py`: class `Recent`, 25 tests; against the report as it was before the code, the first 20 failed with exit 2 on the option (34 failing subtests and tests), and the existing 108 passed. The five added after the reviewer's first read (a long run of leading zeros, two bad-date cases, a not-reviewed row before the window, a reviewed row with no hash and no rule) and four more bad argument forms were not run against the code as it was before the fixes, so they were not seen failing.
+- `docs/specs/action-review.md`: the paragraph on `--fold-handles` (near line 823), the As built paragraph of the report (near line 872) and a new paragraph `As built: --recent <days>` after the report's limits; `docs/development.md`: the report row.
+- Verification run: from the repository root, `PYTHONPATH=. python3 -B -W error -m unittest discover -s packages/workbench/action-review/tests -t packages/workbench/action-review/tests -p 'test_tools_report.py'`: 133 tests OK after the last code change; `wb check` and `wb run code-work check`: no problems; `wb verify packages/workbench` after the second release: the module tree `dbae4892632d` matches. Not run: the whole `action-review` module suite, the whole repository suite and the test-set runner, as the plan says; the report on the owner's real store (the store is the owner's); `wb preview release-approvals` and the release by the agent (the owner ran both, twice).
+- Known limits, accepted: a verdict row whose date is correctly shaped but impossible (`2026-02-30`) and is not the newest is placed in the window by its text and printed as a day heading (engine finding R1-F1, rejected; the spec states it; only a hand-written row can hold one, since the hook writes real times). A bad date that sorts newest hides every other row behind the one line. The counts of a day include every project that shares the store.
+- Not done, the owner's: copying the new `report.py` and `shadow_store.py` into `~/action-review-shadow` and running `python3 -B ~/action-review-shadow/report.py --recent 7`, which is what answers why recent commits waited; reading its numbers; removing the nine stale shipped approval records by hand (the release lists them); the upgrade and the rerender, if the owner wants the module's installed copy to match. Nothing is pushed.
+- The two records of the first release (`1b4789a3…`, `7356384e…`) are stale and are not committed; the pair of the second release (`303785d1…`, `fdc7e3c6…`) is committed with the increment.

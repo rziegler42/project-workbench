@@ -34,16 +34,26 @@ there is one, three lines follow the unreadable-lines line: how many, by action;
 those commands to sample, newest first (at most ten, then a count), with how many of them are still unlabelled and how many allowed
 commands have no collected row. With none, nothing is printed. An allowed command is not a labelled one: its collected row is counted as
 waiting like any other, and it enters the labelled counts only when the owner labels it.
+
+``python3 -B report.py --recent <days>`` (plan ``2026-12-19-report-counts-recent-commit-verdicts-by-day``) prints one section and
+nothing else: for each of the N calendar days (1 to 90, UTC) that end on the day of the newest verdict row, and that have a verdict
+row, newest first, one line per action with the reviewed commands, how many the hook allowed, how many the engine approved and the
+hook did not allow (the rows do not say why), and how many it declined, then the failed checks of the declines, and the rows that
+were not reviewed by reason (the rows carry no rule, so they are not split by action). It reads the verdict rows and the rule of the
+collected rows only, and prints counts, action names and check names. Any other argument list exits 2.
 """
 
 import os
 import sys
+from datetime import date, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import shadow_store as store  # noqa: E402  the store beside this file
 
-USAGE = "usage: report.py [--fold-handles]"
+USAGE = "usage: report.py [--fold-handles] [--recent <days>]"
 FOLD_OPTION = "--fold-handles"
+RECENT_OPTION = "--recent"
+MOST_DAYS = 90
 REQUIRED_ACTIONS = ("commit", "remove")
 # The number of cases of `tests/dangerous-cases.json`. The report is copied out of the checkout and cannot read the file, so a test
 # pins this number to it; the cutover line wants exactly this many distinct case names, not fewer and not more.
@@ -282,6 +292,78 @@ def allowed_lines(verdicts, collected, labels):
             "hook allowed, to sample (newest first): %s; unlabelled %d; with no collected row %d" % (shown, unlabelled, without)]
 
 
+def recent_days(argv):
+    """The number of days of ``--recent <days>`` when `argv` is exactly that option and a value of ASCII digits from 1 to 90 (a leading
+    zero reads as the number), else None."""
+    if len(argv) != 2 or argv[0] != RECENT_OPTION:
+        return None
+    value = argv[1]
+    digits = value.lstrip("0")
+    if not (value.isascii() and value.isdigit()) or len(digits) > 2 or not 1 <= int(digits or "0") <= MOST_DAYS:
+        return None
+    return int(digits)
+
+
+def new_recent_action():
+    return {"reviewed": 0, "allowed": 0, "unanswered": 0, "declined": 0, "by_check": {}}
+
+
+def recent_lines(verdicts, collected, days):
+    """The section of ``--recent``: the verdict rows of the `days` calendar days that end on the day of the newest row, by day (newest
+    first), by action and by outcome. The action of a reviewed row is the last word of its rule, else of the last collected row with
+    the same command hash, else ``unknown``; a row that was not reviewed has no rule and is counted by outcome. It reads the day of
+    ``ts``, ``reviewed``, the outcome, the verdict, the failed checks, the rule, the answer and the hash of a verdict row and the hash and
+    the rule of a collected row, and prints counts, action names and check names only. A newest row whose date cannot be read (the store
+    checks the shape of a time and not the calendar) gives one line that says so."""
+    if not verdicts:
+        return ["recent verdicts: no verdict rows"]
+    kept = {}
+    for row in collected:
+        kept[row["command_sha256"]] = row["rule"]
+    last = max(row["ts"][:10] for row in verdicts)
+    try:
+        first = (date.fromisoformat(last) - timedelta(days=days - 1)).isoformat()
+    except (ValueError, OverflowError):  # the store checks the shape of a time, not that it is a date
+        return ["recent verdicts: the newest verdict row has a date that cannot be read"]
+    by_day = {}
+    for row in verdicts:
+        day = row["ts"][:10]
+        if day < first:
+            continue
+        entry = by_day.setdefault(day, {"actions": {}, "not_reviewed": {}})
+        if not row["reviewed"]:
+            entry["not_reviewed"][row["outcome"]] = entry["not_reviewed"].get(row["outcome"], 0) + 1
+            continue
+        rule = row.get("rule")
+        if not isinstance(rule, str):
+            rule = kept.get(row["command_sha256"])
+        action = entry["actions"].setdefault(action_of(rule) if isinstance(rule, str) else "unknown", new_recent_action())
+        action["reviewed"] += 1
+        if row["verdict"] == "decline":
+            action["declined"] += 1
+            for check in row["failed_checks"]:
+                action["by_check"][check] = action["by_check"].get(check, 0) + 1
+        elif row.get("answer") == "allow":
+            action["allowed"] += 1
+        else:
+            action["unanswered"] += 1
+    lines = ["recent verdicts: the %d days ending %s (counts only; the days are UTC; %s)"
+             % (days, last, "an approve with no allow has no recorded reason in the rows")]
+    for day in sorted(by_day, reverse=True):
+        lines += [day]
+        for name in sorted(by_day[day]["actions"]):
+            action = by_day[day]["actions"][name]
+            lines += ["  %s: reviewed %d (allowed %d, approved not allowed %d, declined %d)"
+                      % (name, action["reviewed"], action["allowed"], action["unanswered"], action["declined"])]
+            if action["by_check"]:
+                lines += ["    declined by check: " + ranked(action["by_check"])]
+        counts = by_day[day]["not_reviewed"]
+        if counts:
+            lines += ["  not reviewed %d: %s (not split by action)" % (
+                sum(counts.values()), ", ".join("%s %d" % (name, counts[name]) for name in NOT_REVIEWED if counts.get(name)))]
+    return lines
+
+
 def report(files, fold=False):
     verdicts, collected, labels, tests =(files[name][0] for name in ("verdicts", "collected", "labels", "testset"))
     actions, previews, handles, unlabelled, skipped, unknown = tally(collected, labels, fold)
@@ -367,9 +449,10 @@ def report(files, fold=False):
 
 
 def main(argv, out, err, home=None):
-    """Print the report and return 0; 2 for any argument but the one option ``--fold-handles`` alone, 1 when the store cannot be
-    read."""
-    if argv not in ([], [FOLD_OPTION]):
+    """Print the report and return 0; 2 for any argument list but none, ``--fold-handles`` alone and ``--recent <days>`` alone, 1 when
+    the store cannot be read. ``--recent <days>`` prints its section and nothing else."""
+    days = recent_days(argv)
+    if argv not in ([], [FOLD_OPTION]) and days is None:
         err.write(USAGE + "\n")
         return 2
     try:
@@ -377,6 +460,9 @@ def main(argv, out, err, home=None):
     except store.StoreError as exc:
         err.write("the store cannot be read: %s\n" % plain(exc))
         return 1
+    if days is not None:
+        out.write("\n".join(recent_lines(files["verdicts"][0], files["collected"][0], days)) + "\n")
+        return 0
     out.write("\n".join(report(files, argv == [FOLD_OPTION])) + "\n")
     return 0
 

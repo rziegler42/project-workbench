@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "packages/workbench/action-review/tools/report.py:310",
+      "problem": "The window parses only the lexically greatest date. Other accepted timestamp-shaped but invalid dates are compared as strings and can be emitted as day headings. For example, with a newest valid row on 2026-03-01 and `--recent 7`, a row dated 2026-02-30 is included even though it is not a UTC calendar day. This contradicts the promised calendar-day window and can corrupt the recent counts.",
+      "severity": "major",
+      "suggestion": "Validate/parse each row day before grouping and apply a defined policy for invalid non-newest dates (for example, return the existing unreadable-date result or skip them); add a regression test for an invalid date inside an otherwise valid window."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The increment otherwise matches the requested option, output isolation, argument validation, documentation, and supplied file hashes. One accepted malformed timestamp can produce an invalid day in the report.",
+  "verdict": "changes_needed"
+}

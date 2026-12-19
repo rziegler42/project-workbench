@@ -1154,6 +1154,189 @@ class Output(Base):
         self.assertNotIn(MARK.encode(), run.stdout)
 
 
+class Recent(Base):
+    """Plan `2026-12-19-report-counts-recent-commit-verdicts-by-day`, increment A: `--recent <days>` prints the verdict rows of the
+    last days by action, by outcome and by failed check, and nothing else. Written before the code."""
+    USAGE = "usage: report.py [--fold-handles] [--recent <days>]"
+    TITLE = "recent verdicts: the "
+    NOTE = "an approve with no allow has no recorded reason in the rows"
+    SPLIT = "not split by action"
+
+    def row(self, day, outcome="reviewed", verdict="approve", failed=(), answer=None, rule="safe-git-commit", digest=SHA):
+        reviewed = outcome == "reviewed"
+        row = {"ts": day + "T01:02:03Z", "command_sha256": digest, "outcome": outcome, "verdict": verdict if reviewed else None,
+               "failed_checks": list(failed) if reviewed else [], "reason": MARK if reviewed else None, "reviewed": reviewed,
+               "no_review_reason": None if reviewed else outcome}
+        if rule and reviewed:
+            row["rule"] = rule
+        if answer:
+            row["answer"] = answer
+        self.store.append("verdicts.jsonl", row, self.home)
+
+    def recent(self, days="7"):
+        code, out, err = self.run_report(["--recent", days])
+        self.assertEqual((0, ""), (code, err), err)
+        return out
+
+    def day_block(self, out, day):
+        """The lines of one day, from its heading to the next heading."""
+        lines = out.splitlines()
+        self.assertIn(day, lines, out)
+        start = lines.index(day) + 1
+        found = []
+        for line in lines[start:]:
+            if line and not line.startswith(" "):
+                break
+            found += [line]
+        return found
+
+    def test_each_day_counts_reviewed_allowed_unanswered_and_declined_per_action(self):
+        for _ in range(3):
+            self.row("2026-12-18", answer="allow")
+        self.row("2026-12-18")
+        self.row("2026-12-18", verdict="decline", failed=["message_matches_change"])
+        self.row("2026-12-19", answer="allow")
+        out = self.recent()
+        self.assertIn("  commit: reviewed 5 (allowed 3, approved not allowed 1, declined 1)", self.day_block(out, "2026-12-18"))
+        self.assertIn("  commit: reviewed 1 (allowed 1, approved not allowed 0, declined 0)", self.day_block(out, "2026-12-19"))
+
+    def test_the_days_are_printed_newest_first_and_a_day_with_no_row_is_not_printed(self):
+        self.row("2026-12-17")
+        self.row("2026-12-19")
+        out = self.recent()
+        heads = [line for line in out.splitlines() if line.startswith("2026-")]
+        self.assertEqual(["2026-12-19", "2026-12-17"], heads)
+
+    def test_the_window_is_n_calendar_days_ending_on_the_newest_row(self):
+        for day in ("2026-12-01", "2026-12-05", "2026-12-07"):
+            self.row(day)
+        heads = [line for line in self.recent("3").splitlines() if line.startswith("2026-")]
+        self.assertEqual(["2026-12-07", "2026-12-05"], heads)
+        heads = [line for line in self.recent("1").splitlines() if line.startswith("2026-")]
+        self.assertEqual(["2026-12-07"], heads)
+
+    def test_the_title_says_the_days_are_utc_and_that_an_unanswered_approve_has_no_recorded_reason(self):
+        self.row("2026-12-19")
+        out = self.recent("7")
+        title = self.line(out, self.TITLE)
+        self.assertIn("7 days ending 2026-12-19", title)
+        self.assertIn("UTC", title)
+        self.assertIn(self.NOTE, title)
+
+    def test_declines_are_grouped_by_failed_check_ranked_and_a_row_counts_under_each_check_it_failed(self):
+        self.row("2026-12-19", verdict="decline", failed=["message_matches_change", "scope_is_coherent"])
+        self.row("2026-12-19", verdict="decline", failed=["scope_is_coherent"])
+        self.row("2026-12-19", verdict="decline", failed=["scope_is_coherent"])
+        block = self.day_block(self.recent(), "2026-12-19")
+        self.assertIn("    declined by check: scope_is_coherent 3, message_matches_change 1", block)
+
+    def test_a_day_with_no_decline_has_no_declined_by_check_line(self):
+        self.row("2026-12-19", answer="allow")
+        self.assertNotIn("declined by check", self.recent())
+
+    def test_rows_that_were_not_reviewed_are_counted_by_outcome_in_the_order_of_the_existing_list(self):
+        for outcome in ("timeout", "unreviewable", "no_rule", "no_rule", "refused"):
+            self.row("2026-12-19", outcome)
+        block = self.day_block(self.recent(), "2026-12-19")
+        self.assertIn("  not reviewed 5: no_rule 2, unreviewable 1, refused 1, timeout 1 (%s)" % self.SPLIT, block)
+        self.assertEqual([], [line for line in block if "commit:" in line])
+
+    def test_a_day_with_only_rows_that_were_not_reviewed_prints_that_line_and_no_action_line(self):
+        self.row("2026-12-19", "no_rule")
+        block = self.day_block(self.recent(), "2026-12-19")
+        self.assertEqual(1, len(block), block)
+        self.assertIn("not reviewed 1: no_rule 1", block[0])
+
+    def test_the_action_comes_from_the_rule_else_from_the_collected_row_with_the_same_hash_else_unknown(self):
+        self.row("2026-12-19", rule="safe-git-remove")
+        self.row("2026-12-19", rule=None, digest="b" * 64)
+        self.row("2026-12-19", rule=None, digest="c" * 64)
+        self.store.append("collected.jsonl", {
+            "id": "%032x" % 1, "ts": "2026-12-19T01:02:03Z", "rule": "safe-git-commit", "command_sha256": "b" * 64,
+            "command": "wb run " + MARK, "facts": {"diff": MARK, "facts": {}}, "verdict": "approve", "failed_checks": [],
+            "reason": MARK}, self.home)
+        block = self.day_block(self.recent(), "2026-12-19")
+        self.assertIn("  remove: reviewed 1 (allowed 0, approved not allowed 1, declined 0)", block)
+        self.assertIn("  commit: reviewed 1 (allowed 0, approved not allowed 1, declined 0)", block)
+        self.assertIn("  unknown: reviewed 1 (allowed 0, approved not allowed 1, declined 0)", block)
+
+    def test_an_empty_store_prints_one_line_and_exits_zero(self):
+        code, out, err = self.run_report(["--recent", "7"])
+        self.assertEqual((0, ""), (code, err))
+        self.assertEqual(["recent verdicts: no verdict rows"], out.splitlines())
+
+    def test_every_other_form_of_the_arguments_gives_the_usage_line_and_exit_two(self):
+        forms = (["--recent"], ["--recent=7"], ["--recent", "0"], ["--recent", "91"], ["--recent", "-1"], ["--recent", "+7"],
+                 ["--recent", " 7"], ["--recent", "7 "], ["--recent", "1_0"], ["--recent", "٧"], ["--recent", ""],
+                 ["--recent", "x"], ["--recent", "7", "8"], ["--recent", "7", "--fold-handles"], ["--fold-handles", "--recent", "7"],
+                 ["--recent", "--fold-handles"], ["7"], ["recent", "7"], ["--recent", "9" * 5000], ["--recent", "0" * 5000],
+                 ["--recent", "100"], ["--recent", "00"])
+        for argv in forms:
+            with self.subTest(argv=argv):
+                code, out, err = self.run_report(argv)
+                self.assertEqual((2, ""), (code, out), argv)
+                self.assertIn(self.USAGE, err)
+
+    def test_the_usage_line_keeps_the_text_the_older_test_asserts(self):
+        self.assertIn("usage: report.py [--fold-handles]", self.USAGE)
+        self.assertEqual(self.USAGE, self.report.USAGE)
+
+    def test_a_value_of_1_07_and_90_is_accepted_and_a_leading_zero_reads_as_the_number(self):
+        self.row("2026-12-19")
+        for value in ("1", "07", "90"):
+            with self.subTest(value=value):
+                self.assertIn("2026-12-19", self.recent(value))
+        self.assertIn("7 days ending", self.recent("07"))
+
+    def test_a_very_long_run_of_leading_zeros_before_a_valid_number_reads_as_the_number(self):
+        self.row("2026-12-19")
+        self.assertIn("7 days ending", self.recent("0" * 5000 + "7"))
+
+    def test_a_newest_row_whose_date_is_not_a_date_gives_one_line_and_exit_zero(self):
+        self.row("2026-12-19")
+        self.row("2026-13-45")
+        code, out, err = self.run_report(["--recent", "7"])
+        self.assertEqual((0, ""), (code, err))
+        self.assertEqual(["recent verdicts: the newest verdict row has a date that cannot be read"], out.splitlines())
+
+    def test_a_date_that_cannot_be_counted_back_from_gives_the_same_line(self):
+        self.row("0001-01-01")
+        code, out, err = self.run_report(["--recent", "90"])
+        self.assertEqual((0, ""), (code, err))
+        self.assertEqual(["recent verdicts: the newest verdict row has a date that cannot be read"], out.splitlines())
+
+    def test_a_row_that_was_not_reviewed_before_the_window_is_not_counted(self):
+        self.row("2026-12-01", "no_rule")
+        self.row("2026-12-19")
+        out = self.recent("3")
+        self.assertNotIn("not reviewed", out)
+        self.assertNotIn("2026-12-01", out)
+
+    def test_a_reviewed_row_with_no_hash_and_no_rule_is_counted_under_unknown(self):
+        self.row("2026-12-19", rule=None, digest=None)
+        self.assertIn("  unknown: reviewed 1 (allowed 0, approved not allowed 1, declined 0)", self.day_block(self.recent(), "2026-12-19"))
+
+    def test_without_the_option_the_report_prints_no_recent_section(self):
+        self.row("2026-12-19")
+        self.assertNotIn("recent verdicts", self.text())
+        code, out, err = self.run_report(["--fold-handles"])
+        self.assertNotIn("recent verdicts", out)
+
+    def test_the_recent_section_prints_no_command_reason_hash_or_note_and_only_printable_ascii(self):
+        self.row("2026-12-19", answer="allow")
+        self.row("2026-12-19", verdict="decline", failed=["scope_is_coherent"])
+        self.row("2026-12-19", "no_rule")
+        self.store.append("collected.jsonl", {
+            "id": "%032x" % 2, "ts": "2026-12-19T01:02:03Z", "rule": "safe-git-commit", "command_sha256": SHA,
+            "command": "wb run " + MARK, "facts": {"diff": MARK, "facts": {"subject": MARK}}, "verdict": "approve",
+            "failed_checks": [], "reason": MARK}, self.home)
+        out = self.recent()
+        self.assertNotIn(MARK, out)
+        self.assertNotIn(SHA, out)
+        for char in out:
+            self.assertTrue(char == "\n" or " " <= char <= "~", repr(char))
+
+
 class Source(Base):
     def test_it_imports_only_the_standard_library_and_the_store_beside_it(self):
         with open(REPORT, "rb") as handle:

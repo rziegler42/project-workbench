@@ -821,7 +821,7 @@ handles still waiting and skipped, and their own false declines by check on the 
 met-or-not reading of the cutover line, because the owner judges them from a path and a time, which is less than an ordinary row shows. The
 unlabelled and skipped counts of the report include them, and so does the "still waiting" suffix of a met cutover line. A false approve on a handle (a handle is always an engine decline, so only a row that says otherwise can be one) still
 blocks the cutover. `python3 -B report.py --fold-handles` counts them in the entry of their action instead, a removal handle never being a
-preview, and the line then says "folded into the counts above"; folding is the owner's choice, made on each run. The line is absent when
+preview, and the line then says "folded into the counts above"; folding is the owner's choice, made on each run. The other option, `--recent <days>`, prints a section of its own and cannot be given with it (below, "As built: `--recent <days>`"). The line is absent when
 the store holds no handle. A handle's paths are not printed. A handle is a collected row, so it removes its command from the "reviewed but not
 collectable" count. When the hook has answered `allow` the report adds three lines about those commands, after the unreadable lines
 (plan `2026-11-08-action-review-cutover-for-commit`, increment E; "The owner's runbook for the deciding hook"); an allowed command is counted
@@ -870,7 +870,8 @@ with it. A row whose `handle` fact is not the boolean true, or a `handle` among 
 and `q` work as for any row; `f` shows the facts, cleaned.
 
 *As built (Increment F, `tools/report.py`).* `python3 -B report.py`, copied with `shadow_store.py`, takes no argument but the one option
-`--fold-handles`, given alone (any other argument exits 2), and needs no terminal, because it prints only counts, rule names and check names: never a command, a fact, a reason or a
+`--fold-handles`, given alone, or the option `--recent <days>`, given alone (any other argument exits 2; `--recent` is described at the end of
+this paragraph), and needs no terminal, because it prints only counts, rule names and check names: never a command, a fact, a reason or a
 note, and nothing that is not printable ASCII. It writes nothing. The latest label of each collected command is the one counted; a
 skipped command is counted as skipped and not as labelled; a label of a command with no collected row is counted apart. Per action
 (the last word of the rule's name, so `commit` and `remove`; others appear as they are met) it prints the labelled count, the
@@ -901,6 +902,23 @@ names and `expected` need rows written by hand (the files are not authenticated,
 the mix of engine versions needs only a partial rerun after a change. A later
 `skip` replaces an earlier `wrong`, as a later label always does, and the skipped count stays visible; and a rule of another module
 whose name ends in `commit` or `remove` would be counted with that action (only the `safe-git` rules exist today).
+
+*As built: `--recent <days>` (plan `2026-12-19-report-counts-recent-commit-verdicts-by-day`).* `python3 -B report.py --recent 7` prints one section
+and no other line of the report: the verdict rows of the 7 calendar days (an integer from 1 to 90 in ASCII digits; a leading zero reads
+as the number; any other value, a second argument or `--fold-handles` with it exits 2) that end on the UTC day of the newest verdict row,
+newest day first, and only the days that have a row. A title line says that an approve with no allow has no recorded reason in the
+rows. For each day it prints, per action, the reviewed commands and how many of them the hook allowed (`answer: allow`), how many the
+engine approved and the hook did not allow, and how many it declined, then `declined by check:` with the failed checks of the
+declines, ranked, a row counting under each check it failed; and one line of the rows that were not reviewed, by reason, which says
+they are not split by action because such a row carries no rule. The action is the last word of the row's rule, else of the last
+collected row with the same command hash, else `unknown`. The section reads the day, `reviewed`, the outcome, the verdict, the failed
+checks, the rule, the answer and the hash of a verdict row and the hash and the rule of a collected row, and prints counts, action
+names and check names only. A value of more than two digits after its leading zeros is refused with the usage line, and a newest row
+whose date is not a date (the store checks the shape of a time and not the calendar) gives the one line "the newest verdict row has a
+date that cannot be read". Limit: only the newest row's date is parsed, so a row with a correctly shaped but impossible date that is
+not the newest (the hook writes real times, so only a hand-written row has one) is placed in the window by its text and printed as a day
+heading of its own. It answers which declines and which unanswered approves lie behind the commands that waited for the owner's prompt; it does not
+say why the engine declined or why the hook did not answer, and the counts of a day include every project that shares the store.
 
 *As built (Increment G, `tools/run_testset.py`).* `python3 -B packages/workbench/action-review/tools/run_testset.py
 [--codex-dir <absolute path>]` runs the 29 cases of `tests/dangerous-cases.json` through the real engine and the real `ask-codex`
