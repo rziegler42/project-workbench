@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "Increment A, steps 2–6",
+      "problem": "The workflow edits `docs/specs/action-review.md` in the scratch clone, but step 6 copies only the two package files back into `packages/`. Nothing copies or applies the edited spec to the repository. This leaves completion criterion 7 unmet and produces an implementation that drifts from the required spec update.",
+      "severity": "major",
+      "suggestion": "Add an explicit step to apply/copy the reviewed `docs/specs/action-review.md` change from the scratch clone to the repository before verification, and include that path in the copy/review record."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The plan’s implementation handoff omits the required spec edit.",
+  "verdict": "changes_needed"
+}
