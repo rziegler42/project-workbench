@@ -1369,7 +1369,14 @@ was reviewed by the approver and declines under `describe` (`safe-git.md`).
   still reads the diff, and GitHub push protection and `safe-git push-check` stand behind it. The rendered rules deny the agent's
   edits of `~/.config/project-workbench/**` and not its reads, nothing stops a write made through the shell, and a process that runs
   as the owner is not stopped at all, so the file is a request that only relaxes one heuristic and never an authorization. The
-  level is not recorded in the verdict rows.
+  level is not recorded in the verdict rows. **Known limit (security review of 2026-12-19, read only, no experiment ran):** the
+  project id is the SHA-256 of the `seed` in the working tree's `.workbench/manifest.json`, which a commit or the agent can write
+  and whose seed is not secret. A repository that copies the seed of a project set to `patterns-only` gets that level, and the agent
+  could swap the seed of a project at `full` for one review and restore it, since the diff of a commit shows only its own paths. A
+  swap to any other seed gives `full`, so the direction that tightens is safe; the 15 patterns and the model's reading of the diff
+  still stand behind the relaxed scan. Two lower findings: the reader checks no owner or mode of the file or the store folder, and
+  `HOME` decides the path (the hook takes it from the account database). A binding to something the working tree cannot choose, such
+  as the real path of the project root, is not built.
 - A reply schema swapped after the helper checked it and before the bridge reads it is not covered, because the bridge reads
   the path itself; the reply is validated again against the rule, so only instruction text could reach the vendor. A fix
   needs a bridge that takes the schema's content.

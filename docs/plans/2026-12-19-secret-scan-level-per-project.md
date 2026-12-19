@@ -110,4 +110,6 @@ Verification run, on the real tree after the release: `test_actionreview_secret_
 
 Not run: the whole module suite, the whole repository suite, the test-set runner, the hook on the real store, and `review` against a real `secret-scan.json` in the owner's store. No test of a FIFO or device as the file. The comparison of criterion 1 is narrower than the plan words it (see the review record).
 
-Left for the owner: write `~/.config/project-workbench/action-review/secret-scan.json` for the projects they choose (the runbook step has the command for the project id); whether to run the security review the plan recommends; the verdict on the increment.
+Security review (owner asked, 2026-12-19, `security-reviewer`, read only: its one experiment script was refused by the auto-mode check and no hostile-input case ran): no critical or high finding. Medium M1: the project id comes from the seed in the working tree's manifest, which a commit or the agent can write, so a copied or swapped seed selects the level; recorded in the spec as a known limit and not fixed. Low: no owner or mode check of the file or store folder; `HOME` decides the path. Found sound by reading: the exact form checks, the fail-closed reads, the bounded read, and that the level reaches only `no_secret_lines`.
+
+Left for the owner: write `~/.config/project-workbench/action-review/secret-scan.json` for the projects they choose (the runbook step has the command for the project id); whether to fix M1 of the security review, in a plan of its own.
