@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 1,
+  "summary": "Plan is internally consistent with the action-review specification and existing report behavior; the referenced SHA-256 matches.",
+  "verdict": "no_meaningful_changes"
+}
