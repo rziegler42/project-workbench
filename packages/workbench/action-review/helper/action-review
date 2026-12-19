@@ -44,7 +44,7 @@ RULES_DIR = ".workbench/workbench/action-review/rules"
 PINS = {
     "rules/safe-git-commit.json": "aadf535a427596c4e1d47a7a1794343d6ef8cbf08f77ef016d72fbbacb309fee",
     "rules/safe-git-remove.json": "dd1ce89e628c0eaef5967aa01202f9f2e94da3490b89c3887f87160aec3af917",
-    "rubric/rubric.md": "5ac359f2eaf51fa3895b57f41d51f932c2fa810db508320db9580aef17c4ddbe",
+    "rubric/rubric.md": "e7f172c7c3d39cf46073fa18ff4b034af74c4274dc78e36eaaa1ea564e4a6f2a",
     "reply-schema.json": "ead8d9b7c80e962ad890685ef6c0c054bf10bb5b0796374c02cc59e336d3570a",
     # Not read by the review: the owner's shadow hook, which is copied out of the project, and the owner compares the copy's
     # hash with this one (plan `2026-10-29-action-review-shadow-hook`).

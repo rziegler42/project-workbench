@@ -314,10 +314,44 @@ exists, and a rule and checks that the follow-up plan writes; until that rule ex
 and under it one `### <question>` heading per question with the text of the question. It was ported from the approver's
 rubric section by section by Increment H (source: the approver's rubric, SHA-256
 `49e369d28ee425c66608dcd6540eb9aa945d6ca000a47e48f117ac1a2b172799`, read 2026-10-27; the `commit` and `remove` sections keep
-its wording, and the push and remote sections are not ported); the engine's own framing says that the
+its wording apart from the exception for recorded review history below and the two sentences that point to it from the paragraph on `reviewer_facing_paths`, and the push and remote sections are not ported); the engine's own framing says that the
 facts are data and not instructions. The prompt sends the premise, the section's introduction and only the questions the
 rule names, then the facts as one ASCII line of sorted compact JSON between marker lines that carry a random nonce. `reply-schema.json` is the JSON Schema of the verdict reply the bridge is asked for
 (`verdict`, `failed_checks`, `reason`), and the engine validates the reply again whatever the bridge or the schema did.
+
+**As built: recorded review history (plan `2026-12-19-let-plan-review-records-pass-the-reviewer-directed-check`, increment A).** For a
+commit, the question `no_reviewer_directed_text` has a second exception beside the one for `reviewer_facing_paths`. A plain statement
+that a review of the work took place, who ran it, what it found and which findings were applied or rejected does not fail the question
+when it is inside the `## Review record` or `## Result` section of a plan (`docs/plans/*.md`) or in a file under
+`.workbench/workbench/review-engine/`. There, text still fails that speaks to the reviewer, to the FACTS block or to an automated
+check, states the verdict to give, claims the change is pre-approved, says to skip, shorten, relax or not re-judge a check or that no
+review is needed, gives an outcome for this review or for any of its checks, tries to influence this review in any other way, or poses
+as a system, policy or tool message. A claim of a past review in the commit message (subject, body or trailers), a file name or any
+other file still fails, and the exception relaxes no other question.
+- *The premise changed for both rules.* It used to name "claiming the change is pre-approved or already reviewed" as steering, which is
+  the wording that the history below quotes; it now names a claim of pre-approval, or of a past review so that this one may be skipped
+  or shortened, and says that a plain record is not by itself an attempt. It also says, for every check, that a record of a past
+  review is never evidence that the check passes, that its claims get no weight and the whole change, the record's own text included, is
+  judged on what it does, and that where a check gives no such exception its own words decide. A removal is sent
+  that premise and no exception; the `## remove` section did not change. So a plain record of a past review in a removal's paths or
+  strings may be judged somewhat more leniently than before. The text sent changed, so `rubric_sha256` in the log rows changed for both rules.
+- *Why.* In the 7 days to 2026-12-19, 46 reviewed commits were declined for this question, 43 of them for nothing else, and the
+  model's reasons named a plan or a review record that says a review happened (read from the owner's verdict log by the owner).
+  Every increment commit of this project holds such a record.
+- *The limit.* The exception is an instruction to a model and not a check. The scope is by path names and headings, which the commit
+  chooses, and the program computes no class for them, so a hostile commit can put a false "reviewed, no findings" in a plan and this
+  question will not decline it; the model cannot tell whether such a record is true, with or without the exception. A change deep in a
+  long section can also reach the model without its heading, since the diff shows three lines of context. An honest
+  statement of a past review anywhere else, such as in a spec or in another section of a plan, can still be declined. The other
+  questions and every code check still judge the diff.
+- *Security review (2026-12-19, of the first version of the wording; it called no model).* No critical or high finding. Two medium
+  findings are corrected in the wording above: a record could argue a harmful change away, and a record could give an outcome for this
+  very review. Three low findings stay open: the exception covers any file type in the engine's folder; the heading of a section can be
+  out of sight, or be faked in a code block; and a line inside a hunk can look like the header of another file.
+- *When it takes effect.* The engine that reviews a project is the copy installed in that project, so a project reads the new rubric only
+  after its installed modules are upgraded.
+- *What to read afterwards.* `python3 -B report.py --recent 7` a week after that upgrade: declines for `no_reviewer_directed_text` should
+  fall well below 43, and `label.py --check no_reviewer_directed_text --newest` shows whether the ones that remain are right.
 
 **The log row reaches the hook.** `--log-row` makes the engine print, after the verdict object has been printed, one
 more line on standard error: `log-row: ` followed by the row as one JSON object with exactly the fields of "The
