@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "Assumptions and constraints; Completion criterion 3; Increment A step 2",
+      "problem": "The plan requires `--check` to reject a check name “the tool does not know” before reading the store, but never defines an authoritative set of known names or how the standalone copied tool obtains it. The store deliberately accepts any syntactically valid check name, while the engine’s semantic checks are rule-defined; filtering based on rows would require the forbidden store read. This leaves required behavior unimplementable and risks an arbitrary, drifting duplicate list.",
+      "severity": "major",
+      "suggestion": "Specify the accepted check-name source and ownership (for example, a fixed list maintained in the tool, or accept every store-valid name), its update policy, and tests for each boundary. If unknown names must be rejected before any read, enumerate or otherwise locally provide that set."
+    },
+    {
+      "id": "R1-F2",
+      "location": "Completion criterion 2",
+      "problem": "The required count-line wording says there is one parenthetical for each option given, but provides parentheticals only for `--allowed`, `--check`, and `--newest`; `--skipped` is also a combinable option. Thus the expected output for `--skipped` alone or combined with a new option is unspecified.",
+      "severity": "minor",
+      "suggestion": "State whether `--skipped` has a count-line parenthetical and give the exact output/order for combinations including it."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The plan has a major unresolved contract for recognizing `--check` values before store access, plus one count-line ambiguity.",
+  "verdict": "changes_needed"
+}
