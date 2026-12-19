@@ -1,6 +1,6 @@
 # Make the shadow report count recent verdicts by day and failed check
 
-Status: In Progress
+Status: Completed
 Created: 2026-12-19
 Candidate: none (a correction that follows from a finding: commits stall for the owner's prompt, and the report cannot say why)
 Specs: action-review
@@ -105,4 +105,5 @@ Increment A (the `--recent` section), reviewed by the `reviewer` agent (two read
 - Verification run: from the repository root, `PYTHONPATH=. python3 -B -W error -m unittest discover -s packages/workbench/action-review/tests -t packages/workbench/action-review/tests -p 'test_tools_report.py'`: 133 tests OK after the last code change; `wb check` and `wb run code-work check`: no problems; `wb verify packages/workbench` after the second release: the module tree `dbae4892632d` matches. Not run: the whole `action-review` module suite, the whole repository suite and the test-set runner, as the plan says; the report on the owner's real store (the store is the owner's); `wb preview release-approvals` and the release by the agent (the owner ran both, twice).
 - Known limits, accepted: a verdict row whose date is correctly shaped but impossible (`2026-02-30`) and is not the newest is placed in the window by its text and printed as a day heading (engine finding R1-F1, rejected; the spec states it; only a hand-written row can hold one, since the hook writes real times). A bad date that sorts newest hides every other row behind the one line. The counts of a day include every project that shares the store.
 - Not done, the owner's: copying the new `report.py` and `shadow_store.py` into `~/action-review-shadow` and running `python3 -B ~/action-review-shadow/report.py --recent 7`, which is what answers why recent commits waited; reading its numbers; removing the nine stale shipped approval records by hand (the release lists them); the upgrade and the rerender, if the owner wants the module's installed copy to match. Nothing is pushed.
+- **Whole plan.** One increment, so its recorded verification is the plan's: criteria 1 to 7 are met as the tests, the docs and the two checks show (criteria 1 to 6 by the `Recent` tests and the existing ones, 7 by the spec, `docs/development.md`, the docstring and `wb run code-work check`); nothing was invalidated by a later change, so nothing was rerun. Commit `14ddc6f`. Whether the section answers why recent commits waited is for the owner's run on the real store.
 - The two records of the first release (`1b4789a3…`, `7356384e…`) are stale and are not committed; the pair of the second release (`303785d1…`, `fdc7e3c6…`) is committed with the increment.
