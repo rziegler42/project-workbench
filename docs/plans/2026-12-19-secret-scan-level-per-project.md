@@ -1,6 +1,6 @@
 # Let the owner set the secret scan of a project to patterns only
 
-Status: In Progress
+Status: Completed
 Created: 2026-12-19
 Candidate: none (a correction that follows from a finding: the secret scan declines safe commits, and 16 of 16 handles that the owner labelled were wrong)
 Specs: action-review
@@ -100,7 +100,7 @@ Increment A review (after the build):
 
 ## Result
 
-Increment A is built and verified, and is not committed: the `Hard stop:` line leaves the verdict to the owner.
+Increment A is built, verified and committed (`e34990e`) on the owner's word, after the owner accepted the narrower comparison of criterion 1.
 
 Changed: the helper (`read_secret_level`, `_secret_scan_document`, `_file_options`, the option `entropy` of `diff_secret_kind`, `_no_secret_lines`, `run_checks`, and the call in `review()`), the new `test_actionreview_secret_level.py` (30 tests), and `docs/specs/action-review.md` (the table row, the data-files paragraph, the limits paragraph, the "As built: the level of the secret scan" bullet, a runbook step for the owner, and the two sentences that would have become untrue). The helper was built in a scratch clone and copied once; the owner released the approvals.
 
