@@ -1,0 +1,123 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-19T15:26:28Z",
+      "choice": "rejected",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "That list grants the full exception for text aimed at the reviewer, so putting plan files in it would excuse steering text, which is the wrong meaning. A program-computed class of record paths needs a new list name in the engine and is recorded as deferred work. The plan states that the model judges path names the commit chooses, and the wording keeps the steering cases failing."
+    },
+    {
+      "at": "2026-12-19T15:28:57Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R2-F1",
+      "reason": "The probe now has eight cases: the two honest records and one case for each retained boundary, with the number of vendor calls and the owner checkpoint stated in step 8."
+    },
+    {
+      "at": "2026-12-19T15:28:57Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R2-F2",
+      "reason": "Step 9 now stops to ask the owner whether to run a security review, and records the answer in the result before the engine review."
+    }
+  ],
+  "format": 1,
+  "generation": 7,
+  "kind": "plan",
+  "path": "docs/plans/2026-12-19-let-plan-review-records-pass-the-reviewer-directed-check.md",
+  "rounds": [
+    {
+      "at": "2026-12-19T15:26:10Z",
+      "bridge": "ask-codex",
+      "document_sha256": "6231d37bba4e47992bdaa7a29cfe7e2ddaad2875becb6c416aa8b5c1ae0b6557",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        }
+      ],
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "d90c55eb5a07be100fc520505beaac092c0eb8816b47be2e955088311a72983c",
+      "usage": {
+        "input_tokens": 321975,
+        "output_tokens": 2384,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-19T15:28:38Z",
+      "bridge": "ask-codex",
+      "document_sha256": "426b34509c8cd8907e2a711294e990d00c3eca4ebe1e249d265ae5619cdadaab",
+      "file": "round-2.json",
+      "findings": [
+        {
+          "id": "R2-F1",
+          "severity": "major"
+        },
+        {
+          "id": "R2-F2",
+          "severity": "major"
+        }
+      ],
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "e057ea5706266f1d6a85161f73c01e22bf8a0d6ab0674b7aeba487982f292a98",
+      "usage": {
+        "input_tokens": 235796,
+        "output_tokens": 3239,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-19T15:29:21Z",
+      "bridge": "ask-codex",
+      "document_sha256": "325c3006f2e8f4153cae9c0ca73d2be3943531c93ad828c2ee18c2cae8312fa2",
+      "file": "round-3.json",
+      "findings": [],
+      "mismatch": false,
+      "model": "gpt-6.1-sol",
+      "n": 3,
+      "profile": "second-opinion",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "low",
+        "model": "gpt-6.1-sol",
+        "options": {}
+      },
+      "sha256": "2015ec420593902d34b8187d90743a5b7b359b25bd1172079330a08fec8834b7",
+      "usage": {
+        "input_tokens": 168365,
+        "output_tokens": 454,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "3b2cfbd268399bc34b834163077edc5d744b4b87b3cd13d593fbf20ea5312b94",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}
