@@ -1,6 +1,6 @@
 # Let a plan's own review record pass the reviewer-directed text check
 
-Status: In Progress
+Status: Completed
 Created: 2026-12-19
 Candidate: none (a correction that follows from a finding: 43 of 46 recent declines for this check were a plan or review record that says an earlier review happened)
 Specs: action-review
