@@ -44,7 +44,7 @@ class Declaration(unittest.TestCase):
         self.assertIn("helper/todo", self.document["ships"])
         command = self.document["commands"]["todo"]
         self.assertEqual("helper/todo", command["helper"])
-        self.assertEqual(["add", "list", "show", "drop"], command["arguments"])
+        self.assertEqual(["add", "list", "show", "drop", "review"], command["arguments"])   # review: plan 2026-12-21-todo-triage, increment B
         for field in ("owner", "levels", "preview", "checkpoint_of", "describes", "describe", "asks"):
             self.assertNotIn(field, command)
 

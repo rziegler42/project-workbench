@@ -153,6 +153,28 @@ which this plan does not make.
   tests. Round 2: no findings. Round 3: one minor point, the early commit lookup, as above.
 - Left for the owner: nothing.
 
+### Increment B
+
+- **Reviewer agent** (read-only), four exchanges of the cap of 6. Round 1: findings F1 to F8; applied: a status superseded in part read
+  in both forms, the successor name read in ASCII and only when tracked, an unplaced start makes the item's start unknown, an item grouped
+  under every reference, the wording for a plan with no commits, NUL-framed walk records checked against `rev-list`, a docstring; kept as
+  built: "at least" for a start given as a date before a cut walk. Round 2: one blocking finding, N1 (an anchor older than a cut walk read
+  as off HEAD, so a confirmed group could not go last and a deleted path read `unknown`), and three others; N1 and the reasons printed for
+  `unknown` applied, the comment on the git environment corrected; the stricter reading rules and the cleaned output of `list`, `show` and
+  `drop` go to "As built" in D. Round 3: no blocking finding; four small points (a reason when git gives no answer, stale comments, one
+  git call per old anchor, the estimate with merges) left for later, the last to "As built". Round 4, on the `--touched-by` change: no
+  blocking finding; an out-of-date docstring and an untested path that shares the same code, left for later.
+- **Review engine**, Codex `gpt-5.6-terra`, four rounds of the bound of 3 extended by one on the owner's confirmation, converged. Round 1:
+  R1-F1 a status superseded in part, R1-F2 grouping by every reference; both applied. Round 2: R2-F1 a path anchor older than the walk;
+  applied with the reviewer's N1. Round 3: R3-F1 `review --touched-by` listing an item whose start is unknown as touched; applied, such
+  items are listed apart. Round 4: no findings.
+- **Security review** with experiments, on the owner's request (git 2.54, Python 3.9): no Critical, High or Medium finding. Six Low
+  findings, all fixed on the owner's word, each with a test that failed first: a partial clone filter counted as a promisor, the deadline
+  checked in the Python loops, a failed `ls-files` read as `unknown`, commit dates out of order read as `unknown`, NUL record framing,
+  item text printed through the display cleaner. Tested and sound: lazy fetch blocked, configuration canaries, the environment stripped,
+  no planted git used, forged records failing closed, the deadlines and caps on git, no write outside the todo folder.
+- Left for the owner: nothing.
+
 ## Deferred work
 
 - The second form of the batch drop, if the owner wants it.
@@ -174,3 +196,22 @@ which this plan does not make.
 - Noticed and not fixed, added to the owner's todo list: a timing race in an existing groundwork module test, and an existing drop test
   that fails now and then.
 - The release records the owner wrote while A was copied in are not part of A's commit; they are handled at the end of the plan.
+
+### Increment B (done)
+
+- Built in a scratch clone and copied in: `review`, `review --group` and `review --touched-by` with the fixed state words, one walk of at
+  most 2,000 commits, later work from each item's start, shared files left out, the four order rules and the caps; `review` added to the
+  declaration. Each hash an item records is placed as in the walk, older than a cut walk (one fixed `git merge-base --is-ancestor`), or
+  off HEAD. The git runner adds to `safe-git`'s environment `GIT_ALLOW_PROTOCOL=/`, refuses git below 2.31 and a partial clone, bounds the
+  whole run to 120 seconds, and the walk is NUL-framed and checked against `rev-list`.
+- Deviations from the plan's affected areas: B also changes `tests/test_todo_add.py` and `tests/test_todo_about.py` (the expected git
+  environment). Item text in `list`, `show` and `drop` now goes through the display cleaner as well.
+- Verification as run in the project, after the owner released the shipped approvals: `python3 -B -W error -m unittest discover -s
+  packages/workbench/groundwork/tests -t packages/workbench/groundwork/tests -p 'test_todo_*.py'`: `Ran 246 tests`, `OK`;
+  `python3 -B -m unittest discover -s packages/workbench/groundwork/tests -t packages/workbench/groundwork/tests -p
+  'test_groundwork_module.py'`: `Ran 52 tests`, `OK`; `wb verify packages/workbench`: no mismatch; `wb run code-work check`: no problems
+  (142 plans). The new tests failed before the code was written.
+- Not run: Python 3.9 and Linux at this state (the security review's experiments and the build at C ran the todo tests on Python 3.9);
+  the whole groundwork folder, which D runs.
+- Known limit: a document is read up to 64 KiB, and `docs/roadmaps/workbench-v1.md` is larger, so a candidate past that point reads as
+  `missing`. Small review points left for later were added to the owner's todo list.

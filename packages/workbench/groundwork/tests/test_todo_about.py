@@ -360,7 +360,7 @@ class FakeGit(Documents):
         expected = {"GIT_NO_REPLACE_OBJECTS": "1", "GIT_TERMINAL_PROMPT": "0", "GIT_EDITOR": "true", "GIT_PAGER": "cat", "GIT_LITERAL_PATHSPECS": "1",
                     "GIT_NO_LAZY_FETCH": "1", "GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_COUNT": "3", "GIT_CONFIG_KEY_0": "core.fsmonitor",
                     "GIT_CONFIG_VALUE_0": "false", "GIT_CONFIG_KEY_1": "maintenance.auto", "GIT_CONFIG_VALUE_1": "false", "GIT_CONFIG_KEY_2": "gc.auto",
-                    "GIT_CONFIG_VALUE_2": "0"}
+                    "GIT_CONFIG_VALUE_2": "0", "GIT_ALLOW_PROTOCOL": "/"}   # the last: plan 2026-12-21-todo-triage, increment B
         for call in calls:
             with self.subTest(argv=call["argv"]):
                 git_vars = {key: value for key, value in call["env"].items() if key.startswith("GIT_")}

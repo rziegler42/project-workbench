@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "packages/workbench/groundwork/helper/todo:1357-1360",
+      "problem": "A valid anchor that is older than the bounded history walk is deliberately discarded when computing a path group's state, so a path that existed at that anchor but is now absent reports `unknown` rather than the required `gone`. The walk bound applies to later-work counts; the specified path-state definition still uses the item's anchor.",
+      "severity": "major",
+      "suggestion": "Keep valid, reachable anchors usable for path-state checks and call the bounded `ls-tree` check for them; reserve `unknown` for anchors that are invalid, unreachable, or cannot be read."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The review report mishandles path states for valid anchors outside the recent history window.",
+  "verdict": "changes_needed"
+}

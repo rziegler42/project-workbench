@@ -5,6 +5,7 @@
     todo list [--size quick|sitting|session|large] [--mechanical] [--older-than DAYS] [--about R | --unlinked]
     todo show <id>
     todo drop <id>   removes an item, prints it in full, and appends one line to the drop log ``dropped.log`` in the list's folder
+    todo review [--group R | --touched-by plan:<stem>]   groups the items and puts first those the history suggests are stale (read-only)
 
 It is a kit helper (kit API 1) started from the project. The list is the untracked folder ``.workbench/local/todo/``, one file
 ``<id>.md`` for each item, and the helper writes only there. It also reads files that git tracks (only through no link, and only their
@@ -56,7 +57,8 @@ USAGE = ("usage: todo add --title <title> [--source <text>] [--step <text>] [--s
          " [--about <reference>]...\n"
          "       todo list [--size quick|sitting|session|large] [--mechanical] [--older-than <days>] [--about <reference> | --unlinked]\n"
          "       todo show <id>\n"
-         "       todo drop <id>")
+         "       todo drop <id>\n"
+         "       todo review [--group <reference> | --touched-by plan:<stem>]")
 MAX_TITLE, MAX_SOURCE, MAX_STEP, MAX_BODY, MAX_ITEM, MAX_ITEMS = 120, 200, 200, 4096, 6144, 1000
 MAX_ABOUT, MAX_REFERENCES = 400, 8   # characters of the ``about`` line, and references in it
 MAX_ANCHOR, MAX_CONFIRMED = 64, 75   # a full hash; a date, a space and a full hash
@@ -363,11 +365,13 @@ def age_days(added):
 
 
 def safe_text(name, value):
-    """`value`, or a note that names the field and the rules when it holds credential-shaped text. The text itself is never printed then."""
+    """`value` as the kit shows text read from disk (``display.clean``: a control, invisible or filler character and a combining mark are
+    shown as an escape; a body keeps its line breaks), or a note that names the field and the rules when it holds credential-shaped text.
+    The text itself is never printed then."""
     hits = credential_hits(value)
     if hits:
         return "[%s not shown: credential-shaped text (%s)]" % (name, ", ".join(sorted({rule for _, rule in hits})))
-    return value
+    return "\n".join(display.clean(line) for line in value.split("\n")) if name == "body" else display.clean(value)
 
 
 def find_list(root):
@@ -457,8 +461,9 @@ def create(folder, name, data):
 
 
 # -- git, run safely ---------------------------------------------------------------------------------------------------------------------------
-# A copy of the environment that the project's git helper builds for its own git calls (its ``git_environment`` and the PATH rules before it),
-# copied and not imported, so that neither module names the other.
+# Based on the environment that the project's git helper builds for its own git calls (its ``git_environment`` and the PATH rules before it),
+# copied and not imported, so that neither module names the other. It is not an exact copy: GIT_ALLOW_PROTOCOL is added, and the checks
+# around it (the least git version, the promisor check, the bounded reader and the deadline of a review) are this helper's own.
 KEPT = ("HOME", "XDG_CONFIG_HOME", "USER", "LOGNAME", "LANG", "TZ", "TERM", "TMPDIR")
 FALLBACK_PATH = ["/usr/bin", "/bin"]
 HASH = re.compile(r"\A(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
@@ -521,16 +526,40 @@ def git_environment(entries):
                 "GIT_PAGER": "cat", "GIT_LITERAL_PATHSPECS": "1", "GIT_NO_LAZY_FETCH": "1", "GIT_OPTIONAL_LOCKS": "0",
                 "GIT_CONFIG_COUNT": "3", "GIT_CONFIG_KEY_0": "core.fsmonitor", "GIT_CONFIG_VALUE_0": "false",
                 "GIT_CONFIG_KEY_1": "maintenance.auto", "GIT_CONFIG_VALUE_1": "false",
-                "GIT_CONFIG_KEY_2": "gc.auto", "GIT_CONFIG_VALUE_2": "0"})
+                "GIT_CONFIG_KEY_2": "gc.auto", "GIT_CONFIG_VALUE_2": "0",
+                "GIT_ALLOW_PROTOCOL": "/"})   # no transport is allowed, and "/" cannot be in the name of a remote helper program
     return env
 
 
-def run_git(root, args, stdin=b""):
+RUN = {"deadline": None, "passed": False}   # set by review: one time bound for the whole run, and whether it was passed
+GIT_LEAST = (2, 31)   # an older git ignores some of the settings above, so it is not used
+NOTES = []   # notes for the error output, written once at the end of a command
+
+
+def note(text):
+    if text not in NOTES:
+        NOTES.append(text)
+
+
+def git_new_enough(root):
+    """True when ``git version`` reports at least ``GIT_LEAST``; otherwise a note says why git is not used."""
+    out = run_git(root, ["version"])
+    found = re.match(rb"\Agit version ([0-9]+)\.([0-9]+)", out or b"")
+    if found and (int(found.group(1)), int(found.group(2))) >= GIT_LEAST:
+        return True
+    if out is not None:
+        note("note: git is older than %d.%d, which ignores some of the settings this helper relies on; the history is not read"
+             % GIT_LEAST)
+    return False
+
+
+def run_git(root, args, stdin=b"", codes=(0,), status=False):
     """The output of ``git <args>`` run in `root`, as bytes, or ``None`` when git is not found, fails, takes too long or prints too much. The
     arguments are fixed by the caller; no value from an item is ever an option (a path is refused when it starts with ``-`` and always follows
     ``--``). No shell is used and standard error is discarded. The output is read with a bound: at most ``GIT_OUTPUT`` bytes are read, and a
     program that prints more, or runs past ``GIT_TIMEOUT``, is stopped with everything it started. `stdin` is written as the output is read,
-    so a large input and a large output cannot block each other."""
+    so a large input and a large output cannot block each other. An exit code in `codes` counts as success; with `status`, the result is
+    ``(code, output)``."""
     import select       # read below the bound, with a deadline, and no thread
     import signal
     import subprocess   # the one program this helper starts
@@ -541,6 +570,11 @@ def run_git(root, args, stdin=b""):
     if found is None:
         return None
     deadline = time.monotonic() + GIT_TIMEOUT
+    if RUN["deadline"] is not None:   # the bound of a whole review: no call starts after it, and none runs past it
+        if time.monotonic() >= RUN["deadline"]:
+            RUN["passed"] = True
+            return None
+        deadline = min(deadline, RUN["deadline"])
     try:
         child = subprocess.Popen([found] + list(args), cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                  env=git_environment(entries), start_new_session=True)
@@ -602,9 +636,34 @@ def run_git(root, args, stdin=b""):
                 pass
             code = child.wait()
             good = False
-    if not good or code:
+    if not good and RUN["deadline"] is not None and time.monotonic() >= RUN["deadline"]:
+        RUN["passed"] = True
+    if not good or code not in codes:
         return None
-    return b"".join(chunks)
+    return (code, b"".join(chunks)) if status else b"".join(chunks)
+
+
+PROMISOR = r"^(extensions\.partialclone|remote\..*\.(promisor|partialclonefilter))$"   # POSIX extended, matched against the canonical key
+FALSE_WORDS = (b"false", b"no", b"off", b"0")
+
+
+def no_promisor(root):
+    """True when the configuration git reads at `root` names no partial clone and no promisor remote. A git before 2.45 ignores
+    ``GIT_NO_LAZY_FETCH``, and a missing object of a partial clone would be fetched from the remote; such a repository is not read. A
+    configuration that cannot be read is treated as naming one. The pattern is fixed; nothing from an item reaches the call."""
+    out = run_git(root, ["config", "--null", "--get-regexp", PROMISOR], codes=(0, 1))   # 1: nothing matches
+    named = out is None
+    for entry in (out or b"").split(b"\0"):
+        if not entry:
+            continue
+        key, newline, value = entry.partition(b"\n")
+        if key.lower() == b"extensions.partialclone" or key.lower().endswith(b".partialclonefilter") or not newline \
+                or value.strip().lower() not in FALSE_WORDS + (b"",):   # a filter, whatever its value, makes the remote a promisor
+            named = True
+    if named:
+        note("note: this repository is a partial clone or has a promisor remote, and git could fetch from it while it is read; the history "
+             "is not read")
+    return not named
 
 
 class Repository:
@@ -613,12 +672,15 @@ class Repository:
 
     def __init__(self, root):
         self.root, self.head, self._tracked, self._commits, self._read = root, None, None, {}, {}
+        self.tracked_known = False
         # the project is a repository only when it is the top of the work tree git finds there (a linked worktree included); a project that is
         # a folder inside some outer repository is not one
-        found = run_git(root, ["rev-parse", "--show-toplevel"])
+        found = run_git(root, ["rev-parse", "--show-toplevel"]) if git_new_enough(root) else None
         try:
             self.ok = found is not None and os.path.realpath(found.decode("utf-8").rstrip("\n")) == os.path.realpath(root)
         except UnicodeDecodeError:
+            self.ok = False
+        if self.ok and not no_promisor(root):
             self.ok = False
         if self.ok:
             head = run_git(root, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"])
@@ -626,10 +688,11 @@ class Repository:
             self.head = text if HASH.match(text) else None
 
     def tracked(self):
-        """``{path: mode}`` of the files git tracks, from the index; empty with no repository."""
+        """``{path: mode}`` of the files git tracks, from the index; empty with no repository. `tracked_known` says whether git gave it."""
         if self._tracked is None:
             self._tracked = {}
             out = run_git(self.root, ["ls-files", "-z", "--stage", "--full-name"]) if self.ok else None
+            self.tracked_known = out is not None
             for record in (out or b"").split(b"\0"):
                 info, tab, name = record.partition(b"\t")
                 parts = info.split(b" ")
@@ -667,7 +730,8 @@ class Repository:
                 current = following
             descriptor = os.open(parts[-1], flags | os.O_NONBLOCK, dir_fd=current)
             try:
-                if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                info = os.fstat(descriptor)
+                if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:   # a second hard link may be a file from outside the project
                     return None
                 chunks, size = [], 0
                 while size < READ_LIMIT:
@@ -823,10 +887,12 @@ def inferred_reference(source, repository):
     return None
 
 
-def references_of(fields, repository):
+def references_of(fields, repository, check_targets=True):
     """``(references, unused)``: the ``Reference`` values an item is about, recorded or inferred, and how many recorded ones were not used:
-    one not in a written form, and, in a repository, one whose document git does not track or whose candidate is not a heading of its
-    roadmap. With no repository a recorded reference in its written form is kept, its target not checked (``review`` shows it ``unknown``)."""
+    one not in a written form, and, in a repository and with `check_targets` (the filters of ``list``), one whose document git does not track
+    or whose candidate is not a heading of its roadmap. ``review`` passes ``check_targets=False``: such a reference is kept and its group
+    shows ``missing``. With no repository a recorded reference in its written form is kept, its target not checked (``review`` shows it
+    ``unknown``)."""
     if "about" not in fields:
         found = inferred_reference(fields["source"], repository) if "source" in fields else None
         return ([found] if found else []), 0
@@ -834,11 +900,685 @@ def references_of(fields, repository):
     references, unused = [], max(0, len(words) - MAX_REFERENCES)   # a hand-edited line may hold more than 8: the rest are counted, not used
     for text in words[:MAX_REFERENCES]:
         reference = parse_reference(text) if credential_hits(text) == [] else None
-        if reference is None or reference.text() != text or (repository.ok and target_problem(reference, repository) is not None):
+        if reference is None or reference.text() != text or (
+                check_targets and repository.ok and target_problem(reference, repository) is not None):
             unused += 1
         else:
             references.append(reference)
     return references, unused
+
+
+# -- the history: one walk -----------------------------------------------------------------------------------------------------------------------
+WALK_LIMIT = 2000   # commits in the one walk of a run; a test sets it low
+SHARED_FRACTION = 0.25   # a file that more than this share of the plans in the walk changed is shared, and leaves a plan's own files
+SHARED_LEAST = 2   # and that at least this many plans changed: a file one plan alone changed is never shared
+LOG_OPTIONS = ["--encoding=UTF-8", "--no-show-signature", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", "--name-only", "-z",
+               "--format=%x00%x00%H %cI%n%B"]   # a record starts after an empty NUL field: a message and a path hold no NUL
+TRAILER = re.compile(r"\APlan: (%s)(?:#(%s))?\Z" % (NAME, LABEL))
+
+
+class Commit:
+    def __init__(self, identity, day, plan, label, files):
+        self.hash, self.day, self.plan, self.label, self.files = identity, day, plan, label, files
+
+
+def plan_trailer(body):
+    """``(stem, label)`` of the first ``Plan:`` trailer in the last paragraph of a commit message, or ``(None, None)``. A value that is not in
+    the form of a plan stem names no plan, and the commit counts as one with no plan."""
+    paragraphs = [part for part in body.strip("\n").split("\n\n") if part.strip()]
+    for line in (paragraphs[-1].split("\n") if paragraphs else []):
+        found = TRAILER.match(line.rstrip())
+        if found:
+            return found.group(1), found.group(2)
+    return None, None
+
+
+class Walk:
+    """The last ``WALK_LIMIT`` commits from ``HEAD``, newest first, each with its date, its plan trailer and the files it changed, read in one
+    git call. `truncated` says that older commits exist beyond the walk; `ok` is false when git could not give it."""
+
+    def __init__(self, repository):
+        self.commits, self.truncated, self.ok, self.position, self.shared, self._plan_files = [], False, False, {}, set(), {}
+        if not repository.ok or repository.head is None:
+            return
+        out = run_git(repository.root, ["log", "-n", str(WALK_LIMIT + 1)] + LOG_OPTIONS + ["HEAD", "--"])
+        # the hashes read, in order, must also be those that rev-list gives for the same walk; when they differ, the walk is not used
+        order = run_git(repository.root, ["rev-list", "--max-count=%d" % (WALK_LIMIT + 1), "HEAD", "--"]) if out is not None else None
+        if out is None or order is None:
+            return
+        # the output is fields split by NUL: a field after an empty one is a record's head and message (git cuts a message at a NUL), and a
+        # field after a field is a path the commit changed (a path is never empty); the first path follows a newline
+        parsed, previous, files = True, b"", None
+        for field in out.split(b"\0"):
+            if expired():
+                self.commits = []   # past the time bound the walk is not known
+                return
+            if field and not previous:
+                head, _, body = field.decode("utf-8", "replace").partition("\n")
+                parts = head.split(" ")
+                if len(parts) != 2 or not HASH.match(parts[0]) or not re.match(r"\A[0-9]{4}-[0-9]{2}-[0-9]{2}", parts[1]):
+                    parsed = False   # a record that does not parse: the walk is not used
+                    break
+                plan, label = plan_trailer(body)
+                files = set()
+                self.commits.append(Commit(parts[0], parts[1][:10], plan, label, files))
+            elif field:
+                if files is None:
+                    parsed = False
+                    break
+                name = field[1:] if not files and field.startswith(b"\n") else field
+                files.add(name.decode("utf-8", "replace"))
+            previous = field
+        if not parsed or [commit.hash for commit in self.commits] != order.decode("ascii", "replace").split():
+            self.commits = []
+            note("note: the history could not be read in a form that a commit message cannot forge; counts show unknown")
+            return
+        self.ok = True
+        if len(self.commits) > WALK_LIMIT:
+            self.truncated, self.commits = True, self.commits[:WALK_LIMIT]
+        self.position = {commit.hash: index for index, commit in enumerate(self.commits)}
+        plans_of = {}
+        for commit in self.commits:
+            if commit.plan:
+                for name in commit.files:
+                    plans_of.setdefault(name, set()).add(commit.plan)
+        count = len({commit.plan for commit in self.commits if commit.plan})
+        self.shared = {name for name, plans in plans_of.items() if len(plans) > SHARED_FRACTION * count and len(plans) >= SHARED_LEAST}
+
+    def plan_files(self, stem, label=None):
+        """``(files, found)``: the files the commits of a plan (or of one increment) changed, less the shared files, and whether any of its
+        commits is in the walk. Kept for each (stem, label). Past the time bound it gives nothing and is not kept; the caller shows unknown."""
+        key = (stem, label)
+        if key not in self._plan_files:
+            files, found = set(), False
+            for commit in self.commits:
+                if expired():
+                    return set(), True
+                if commit.plan == stem and (label is None or commit.label == label):
+                    found = True
+                    files |= commit.files
+            self._plan_files[key] = (frozenset(files - self.shared), found)
+        files, found = self._plan_files[key]
+        return set(files), found
+
+    def after_day(self, day):
+        """``(count, kind)``: the newest commits up to the last one dated after `day`, as a count. `kind` is ``exact``; ``at-least`` when
+        every commit of a cut walk is after it; ``unknown`` when a commit dated on or before the day comes before one dated after it, so the
+        dates are out of order and which commits are later is not sure; or past the time bound."""
+        count, before = 0, False
+        for index, commit in enumerate(self.commits):
+            if expired():
+                return 0, "unknown"
+            if commit.day > day:
+                count = index + 1
+                unsure = before
+            else:
+                before = True
+        if count and unsure:
+            return count, "unknown"
+        return count, "at-least" if count == len(self.commits) and self.truncated else "exact"
+
+
+def touches(commit, files, folders):
+    """Whether `commit` changed one of `files` or a file under `folders`. Past the time bound of a review it says no; the caller then shows
+    unknown."""
+    if not folders:
+        return bool(commit.files & files)
+    for name in commit.files:
+        if expired():
+            return False
+        if name in files or name.startswith(folders):
+            return True
+    return False
+
+
+# -- the review --------------------------------------------------------------------------------------------------------------------------------
+CONFIRM_DAYS = 60   # a group whose items were all confirmed within this many days goes last
+REVIEW_GROUPS, REVIEW_LINES, GROUP_ITEMS = 40, 200, 20
+HINT = "hint: every line below is a hint from the project's history, not a verdict; check an item against the current files before judging it"
+PLAN_STATES = (("in progress", "in-progress"), ("proposed", "proposed"), ("approved", "approved"), ("completed", "completed"),
+               ("superseded", "superseded"))
+SPEC_STATES = (("draft", "draft"), ("current", "current"), ("superseded", "superseded"))
+DECISION_STATES = (("proposed", "proposed"), ("accepted", "accepted"), ("rejected", "rejected"), ("superseded", "superseded"))
+FIRST = ("missing", "gone", "superseded")   # the states that move a group to the top; then superseded-in-part
+SUCCESSOR = re.compile(r"\b[Ss]uperseded(?: in part)? by `?(?:docs/(?:plans|specs|decisions)/)?(%s)(?:\.md)?`?(?![A-Za-z0-9-])" % NAME, re.ASCII)
+PART = re.compile(r"\A(?:superseded in part\b)|\bdecisions? [0-9]+(?:(?:, | and )[0-9]+)* (?:is |are )?superseded\b|\bsuperseded in part\b")
+CONFIRMED = re.compile(r"\A([0-9]{4}-[0-9]{2}-[0-9]{2})(?: ([0-9a-f]{40}|[0-9a-f]{64}))?\Z")
+
+
+def status_line(data):
+    """The value of the first ``Status:`` line of a document, or ``None``."""
+    for line in data.decode("utf-8", "replace").split("\n"):
+        if line.startswith("Status:"):
+            return line[len("Status:"):].strip()
+    return None
+
+
+def state_word(value, states, part=False, successor_ok=lambda name: False):
+    """``(word, printed)``: the state a ``Status:`` value starts with, from `states`, or ``unknown``; and the text printed for it, which is
+    that word and, for a superseded document, the successor's name when it has the form of a document name and `successor_ok` says it names
+    a tracked document of the same kind. With `part` (a decision), a status that starts with "Superseded in part", or one not itself
+    superseded that says a decision, or a part, is superseded, reads ``superseded-in-part``. A value with credential-shaped text is named
+    by the field and the rule and nothing else."""
+    if value is None:
+        return "unknown", "unknown"
+    hits = credential_hits(value)
+    if hits:
+        return "unknown", "[status not shown: credential-shaped text (%s)]" % ", ".join(sorted({rule for _, rule in hits}))
+    lower = " ".join(re.split(r"[^a-z0-9]+", value.lower())).strip()
+    word = next((state for start, state in states if lower == start or lower.startswith(start + " ")), "unknown")
+    if part and (lower.startswith("superseded in part") or (word != "superseded" and PART.search(lower))):
+        word = "superseded-in-part"
+    printed = word
+    if word.startswith("superseded"):
+        found = SUCCESSOR.search(value)
+        if found and not credential_hits(found.group(1)) and successor_ok(found.group(1)):
+            printed = "%s by %s" % (word, found.group(1))
+    return word, printed
+
+
+class Context:
+    """What a run of ``review`` reads once: the repository, the walk, the documents and the candidates that plans name."""
+
+    def __init__(self, root):
+        self.repository = Repository(root)
+        self.walk = Walk(self.repository)
+        self.known = self.repository.ok and self.walk.ok
+        self._documents, self._promoted, self._existed, self._places = {}, None, {}, {}
+
+    def place(self, value):
+        """Where the commit `value` (already confirmed to be one) lies: ``walk`` (in the walk), ``older`` (an ancestor of HEAD before a cut
+        walk), ``off`` (not in the history of HEAD) or ``unknown``. Asked once for each hash in a run, by one fixed call."""
+        if value not in self._places:
+            if not self.known:
+                found = "unknown"
+            elif value in self.walk.position:
+                found = "walk"
+            elif not self.walk.truncated:
+                found = "off"   # an uncut walk holds the whole history of HEAD
+            elif not HASH.match(value) or expired():
+                found = "unknown"
+            else:
+                result = run_git(self.repository.root, ["merge-base", "--is-ancestor", value, "HEAD"], codes=(0, 1), status=True)
+                found = "unknown" if result is None else "older" if result[0] == 0 else "off"
+            self._places[value] = found
+        return self._places[value]
+
+    def count_after(self, value):
+        """How many of the walk's commits come after the commit `value`, for a placed one (in the walk, or older than it); else ``None``."""
+        where = self.place(value)
+        if where == "walk":
+            return self.walk.position[value]
+        return len(self.walk.commits) if where == "older" else None
+
+    def document_state(self, kind, name):
+        """``(word, printed)`` for the plan, spec or decision `name`."""
+        key = (kind, name)
+        if key not in self._documents:
+            rel = "%s/%s.md" % (DOCUMENT_FOLDERS[kind], name)
+            self.repository.tracked()
+            if not self.repository.ok or not self.repository.tracked_known:   # what git tracks is not known: never "missing"
+                result = ("unknown", "unknown")
+            elif not self.repository.tracked_file(rel):
+                result = ("missing", "missing")
+            else:
+                data = self.repository.read(rel)
+                states = {"plan": PLAN_STATES, "spec": SPEC_STATES, "decision": DECISION_STATES}[kind]
+                result = state_word(status_line(data) if data is not None else None, states, part=kind == "decision",
+                                    successor_ok=lambda name: self.repository.tracked_file("%s/%s.md" % (DOCUMENT_FOLDERS[kind], name)))
+            self._documents[key] = result
+        return self._documents[key]
+
+    def promoted(self):
+        """``{(roadmap, candidate): stem}`` from the ``Candidate:`` lines of the tracked plans, or ``None`` (not known) past
+        ``PROMOTED_FILES`` plans or the time bound. Only each plan's ``Candidate:`` value is kept, not its bytes."""
+        if self._promoted is None:
+            found_map, plans = {}, [rel for rel in sorted(self.repository.tracked()) if rel.startswith("docs/plans/")]
+            if len(plans) > PROMOTED_FILES or not self.repository.tracked_known:
+                plans, found_map = [], None
+            for rel in plans:
+                if expired():
+                    found_map = None
+                    break
+                found = re.match(r"\Adocs/plans/(%s)\.md\Z" % NAME, rel)
+                data = self.repository.read_once(rel) if found and not credential_hits(found.group(1)) else None   # its stem is printed
+                for line in (data or b"").decode("utf-8", "replace").split("\n"):
+                    if line.startswith("Candidate:"):
+                        value = re.match(r"\A`?(%s)#(%s)`?(?:[ .,;]|\Z)" % (NAME, CANDIDATE), line[len("Candidate:"):].strip())
+                        if value:
+                            found_map.setdefault((value.group(1), value.group(2)), found.group(1))
+                        break
+            self._promoted = (found_map,)
+        return self._promoted[0]
+
+    def existed(self, anchor, path):
+        key = (anchor, path)
+        if key not in self._existed:
+            out = run_git(self.repository.root, ["ls-tree", "-z", "--name-only", anchor, "--", path])
+            self._existed[key] = None if out is None else bool(out.strip(b"\0"))
+        return self._existed[key]
+
+    def path_exists(self, path):
+        """True or false, or ``None`` past the time bound."""
+        tracked = self.repository.tracked()
+        if path in tracked:
+            return True
+        for name in tracked:
+            if expired():
+                return None
+            if name.startswith(path + "/"):
+                return True
+        return False
+
+    def state(self, reference, anchors, unplaced=False):
+        """``(word, printed)`` for the target of a group. `anchors` are the usable anchors of its items that lie in the walk, for a path;
+        `unplaced` says that an item has an anchor outside the walk, which is not used, so the state cannot be ``not-yet`` or ``absent``."""
+        self.repository.tracked()
+        if not self.repository.ok or not self.repository.tracked_known:   # never "missing" or "absent" when git did not say what it tracks
+            return "unknown", "unknown"
+        if reference.kind in ("plan", "spec", "decision"):
+            return self.document_state(reference.kind, reference.name)
+        if reference.kind == "roadmap":
+            data = self.repository.read(reference.document()) if self.repository.tracked_file(reference.document()) else None
+            if data is None or reference.label not in candidates_of(data):
+                return "missing", "missing"
+            candidates = self.promoted()
+            if candidates is None:
+                return "unknown", "unknown"
+            stem = candidates.get((reference.name, reference.label))
+            if stem is None:
+                return "listed", "listed"
+            return "promoted", "promoted by plan:%s (%s)" % (stem, self.document_state("plan", stem)[1])
+        exists = self.path_exists(reference.name)
+        if exists:
+            return "exists", "exists"
+        if exists is None:
+            return "unknown", "unknown"
+        if not anchors:
+            return ("unknown", "unknown") if unplaced else ("absent", "absent")
+        existed = [self.existed(anchor, reference.name) for anchor in sorted(anchors)[:GROUP_ITEMS]]
+        if any(existed):
+            return "gone", "gone"
+        if None in existed or unplaced or expired():
+            return "unknown", "unknown"   # git could not say, an anchor is outside the walk, or the time bound was passed
+        return "not-yet", "not-yet"
+
+    def printable_plan(self, stem):
+        return stem if stem and re.match(r"\A%s\Z" % NAME, stem) and self.repository.tracked_file("docs/plans/%s.md" % stem) \
+            and not credential_hits(stem) else None
+
+
+class Entry:
+    """One item as the review sees it: its references, its files, its start and its later work."""
+
+    def __init__(self, identifier, fields, context):
+        self.identifier, self.fields, self.notes, self.reason = identifier, fields, [], None   # `reason`: why the later work is unknown
+        self.age = age_days(fields["added"])
+        self.references, unused = references_of(fields, context.repository, check_targets=False)   # an untracked target groups as missing
+        if unused:
+            self.notes.append("%d about reference%s not used" % (unused, "" if unused == 1 else "s"))
+        self.confirmed_day, self.confirmed_hash = self.read_confirmed(fields.get("confirmed"), context)
+        self.anchor = self.read_anchor(fields.get("anchor"), context)
+        self.files, self.folders, self.own, self.plan_outside = self.files_of(context)
+        self.start = self.find_start(context)
+        self.later = self.later_work(context)
+
+    def read_anchor(self, value, context):
+        if value is None:
+            return None
+        if not context.repository.ok:
+            return None   # it cannot be checked, so it is treated as absent
+        if HASH.match(value) and context.repository.commits([value])[value]:
+            return value
+        self.notes.append("anchor not used")
+        return None
+
+    def read_confirmed(self, value, context):
+        if value is None:
+            return None, None
+        found = CONFIRMED.match(value)
+        day = None
+        if found:
+            try:
+                day = datetime.date.fromisoformat(found.group(1))
+            except ValueError:
+                day = None
+        if day is None or (found.group(2) and context.repository.ok and not context.repository.commits([found.group(2)])[found.group(2)]):
+            self.notes.append("confirmed not used")
+            return None, None
+        return day, found.group(2) if context.repository.ok else None   # a hash that cannot be checked is treated as absent
+
+    def recently_confirmed(self):
+        return self.confirmed_day is not None and 0 <= (today() - self.confirmed_day).days <= CONFIRM_DAYS
+
+    def files_of(self, context):
+        """``(files, folders, own plans, a plan whose commits lie outside the walk)``: what the item is about, as files."""
+        files, folders, own, outside = set(), (), set(), None   # `outside`, when set, is why the later work is unknown
+        for reference in self.references:
+            if reference.kind == "path":
+                files.add(reference.name)
+                folders += (reference.name + "/",)
+                continue
+            if reference.kind in ("spec", "decision"):
+                files.add(reference.document())
+                continue
+            stem, label = (reference.name, reference.label) if reference.kind == "plan" else (None, None)
+            if reference.kind == "roadmap" and context.known:
+                candidates = context.promoted()
+                if candidates is None:
+                    outside = outside or (TIME_BOUND if expired() else "which plan took its candidate is not known")
+                    continue
+                stem = candidates.get((reference.name, reference.label))
+            if stem:
+                own.add(stem)
+                if context.walk.ok:
+                    found_files, found = context.walk.plan_files(stem, label)
+                    files |= found_files
+                    if not found and context.walk.truncated:
+                        outside = outside or "its plan's commits are not among the last %d commits of the history of HEAD" % WALK_LIMIT
+                    if not found and not context.walk.truncated and "no commits of the plan" not in self.notes:
+                        self.notes.append("no commits of the plan")   # its later work is 0 because it has no files, not because nothing changed
+        return files, folders, own, outside
+
+    def find_start(self, context):
+        """``(kind, count)``: the later of the anchor and the confirmed commit, as how many of the newest commits lie after it. `kind` is
+        ``exact``, ``at-least`` (a day before every commit of a cut walk) or ``unknown`` (a commit outside the walk, or no walk)."""
+        if not context.known:
+            self.reason = TIME_BOUND if expired() else "no history to read"
+            return ("unknown", 0)
+        found = []
+        for value in (self.anchor, self.confirmed_hash):   # a commit older than a cut walk lies before every commit of it
+            if value is not None:
+                count = context.count_after(value)
+                if count is None:
+                    self.reason = TIME_BOUND if expired() else "its anchor or confirmed commit is not in the history of HEAD"
+                found.append(("unknown", 0) if count is None else ("exact", count) if context.place(value) == "walk" else ("at-least", count))
+        if self.confirmed_day is not None and self.confirmed_hash is None:
+            found.append(self.day_start(context, self.confirmed_day.isoformat()))
+        if self.anchor is None:
+            if "anchor not used" not in self.notes:
+                self.notes.append("measured from after %s" % self.fields["added"])
+            else:
+                self.notes[self.notes.index("anchor not used")] = "anchor not used; measured from after %s" % self.fields["added"]
+            found.append(self.day_start(context, self.fields["added"]))
+        if not found or any(start[0] == "unknown" for start in found):
+            return ("unknown", 0)   # a start that cannot be placed (a commit not in the history of HEAD) makes the whole start unknown
+        return min(found, key=lambda start: (start[1], start[0] == "exact"))   # the later start; at a tie, "at least"
+
+    def day_start(self, context, day):
+        count, kind = context.walk.after_day(day)
+        if kind == "unknown":
+            self.reason = TIME_BOUND if expired() else "commit dates out of order"
+        return kind, count
+
+    def later_work(self, context):
+        """``(kind, plans, newest stem, commits)`` or ``None`` for an item with no reference."""
+        if not self.references:
+            return None
+        kind, count = self.start
+        if kind != "unknown" and self.plan_outside:
+            self.reason = self.plan_outside
+        if kind == "unknown" or self.plan_outside or expired():
+            if expired():
+                self.reason = TIME_BOUND
+            return ("unknown", 0, None, 0)
+        plans, newest, loose = set(), None, 0
+        for commit in context.walk.commits[:count]:
+            if expired():
+                self.reason = TIME_BOUND
+                return ("unknown", 0, None, 0)
+            if not touches(commit, self.files, self.folders):
+                continue
+            if commit.plan is None:
+                loose += 1
+            elif commit.plan not in self.own:
+                if newest is None:
+                    newest = commit.plan
+                plans.add(commit.plan)
+        return (kind, len(plans), newest, loose)
+
+    def weight(self):
+        return (self.later[1], self.later[3]) if self.later and self.later[0] != "unknown" else (0, 0)
+
+    def changed_after_confirmed(self, context, targets, folders):
+        """True when a commit after the confirmed point changed or removed a target file of the group."""
+        if self.confirmed_hash is not None:
+            count = context.count_after(self.confirmed_hash)   # a commit older than a cut walk lies before every commit of it
+            if count is None:
+                return True   # off HEAD, or not placed: the target is taken as changed and the group keeps its place
+        else:
+            count, kind = context.walk.after_day(self.confirmed_day.isoformat())
+            if kind == "unknown":
+                return True   # which commits came after is not sure: the target is taken as changed
+        for commit in context.walk.commits[:count]:
+            if expired():
+                return True   # past the time bound the target is taken as changed, and the group keeps its place
+            if touches(commit, targets, folders):
+                return True
+        return False
+
+    def line(self, context, about=None):
+        parts = ["  [%s] %dd  %s" % (self.identifier, self.age, safe_text("title", self.fields["title"]))]
+        if self.later is not None:
+            parts.append("later work: " + later_text(self.later, context, self.reason))
+        if self.confirmed_day is not None:
+            parts.append("confirmed %s" % self.confirmed_day.isoformat())
+        if any(reference.inferred for reference in self.references):
+            parts.append("inferred from source")
+        if about:
+            parts.append("about " + about)
+        return " -- ".join([parts[0], "; ".join(parts[1:] + self.notes)]) if len(parts) > 1 or self.notes else parts[0]
+
+
+def plural(count, word):
+    return "%d %s%s" % (count, word, "" if count == 1 else "s")
+
+
+TIME_BOUND = "the time bound of the review was passed"
+
+
+def later_text(later, context, reason=None):
+    kind, plans, newest, loose = later
+    if kind == "unknown":
+        if reason is None:
+            reason = TIME_BOUND if RUN["passed"] else "no history to read" if not context.known else "its start is not known"
+        return "unknown (%s)" % reason
+    prefix = "at least " if kind == "at-least" else ""
+    named = context.printable_plan(newest)
+    return "%s%s%s, %s%s with no plan" % (prefix, plural(plans, "plan"), " (newest %s)" % named if named else "", prefix, plural(loose, "commit"))
+
+
+class Group:
+    def __init__(self, key, reference, entries, context):
+        self.key, self.reference, self.entries = key, reference, entries
+        if reference is None:
+            self.word, self.printed = "none", None
+        else:
+            anchors = {entry.anchor for entry in entries if entry.anchor}
+            placed = {anchor for anchor in anchors if context.place(anchor) in ("walk", "older")}   # an anchor off HEAD is not used
+            self.word, self.printed = context.state(reference, placed, unplaced=placed != anchors)
+        self.age = max(entry.age for entry in entries)
+        self.weight = max(entry.weight() for entry in entries)
+        self.last = all(entry.recently_confirmed() for entry in entries) and not self.target_changed(context)
+        self.entries.sort(key=lambda entry: (entry.recently_confirmed(), tuple(-value for value in entry.weight()), -entry.age, entry.identifier))
+
+    def target_changed(self, context):
+        """Whether the target's document or path changed or went after the newest confirmed point of the group's items."""
+        if self.reference is None or not context.known:
+            return False
+        if any(entry.start[0] == "unknown" for entry in self.entries):
+            return True   # a start that cannot be placed: the group keeps its place
+        if self.reference.kind == "path":
+            targets, folders = {self.reference.name}, (self.reference.name + "/",)
+        else:
+            targets, folders = {self.reference.document()}, ()
+        newest = max(self.entries, key=lambda entry: (entry.confirmed_day, -(context.count_after(entry.confirmed_hash) or 0)
+                                                      if entry.confirmed_hash else 0))
+        return newest.changed_after_confirmed(context, targets, folders)
+
+    def order(self):
+        tier = 0 if self.word in FIRST else 1 if self.word == "superseded-in-part" else 3 if self.reference is None else 2
+        return (self.last, tier, -self.weight[0], -self.weight[1], -self.age, self.key)
+
+    def header(self):
+        if self.reference is None:
+            return "== no target  (%s)" % plural(len(self.entries), "item")
+        return "== %s:  %s  (%s)" % (self.key, self.printed, plural(len(self.entries), "item"))
+
+
+def review_arguments(args):
+    """``(group, touched)`` from the arguments after ``review``: at most one of ``--group <reference>`` and ``--touched-by plan:<stem>``."""
+    if not args:
+        return None, None
+    if len(args) != 2 or args[0] not in ("--group", "--touched-by"):
+        raise Usage(USAGE)
+    if credential_hits(args[1]):
+        raise Refused("the reference holds credential-shaped text; it is not shown")
+    reference = normalized(args[1])
+    if args[0] == "--touched-by":
+        if reference.kind != "plan":
+            raise Refused("--touched-by takes a plan reference, plan:<stem>")
+        return None, reference
+    return reference, None
+
+
+PROMOTED_FILES = 2000   # plans read for their Candidate: lines; with more, which plan took a candidate is unknown
+REVIEW_DEADLINE = 120   # seconds for a whole review; past it, the counts and the states that need git show unknown
+
+
+def review(args, out, cwd):
+    """`review_run` within one time bound; the report says when the bound was passed."""
+    import time
+    RUN.update({"deadline": time.monotonic() + REVIEW_DEADLINE, "passed": False})
+    try:
+        code = review_run(args, out, cwd)
+        if RUN["passed"] or time.monotonic() >= RUN["deadline"]:
+            out.write("note: the review passed its time bound of %d seconds; the counts and states after that point show unknown\n"
+                      % REVIEW_DEADLINE)
+        return code
+    finally:
+        RUN.update({"deadline": None, "passed": False})
+
+
+def expired():
+    """True once the time bound of a review is passed (and marks it)."""
+    import time
+    if RUN["deadline"] is not None and time.monotonic() >= RUN["deadline"]:
+        RUN["passed"] = True
+    return RUN["passed"]
+
+
+def review_run(args, out, cwd):
+    group_reference, touched = review_arguments(args)
+    root = root_of(cwd)
+    folder = find_list(root)
+    items, unreadable, beyond = ([], [], 0)
+    if folder is not None:
+        try:
+            items, unreadable, beyond = read_all(folder)
+        finally:
+            os.close(folder)
+    out.write(HINT + "\n")
+    if not items:
+        out.write("the list is empty\n" if not unreadable else "no item is readable; list shows the files that are not\n")
+        return 0
+    context = Context(root)
+    if context.known:   # every anchor and confirmed hash is asked about in one git call
+        context.repository.commits([value for _, fields in items for value in (fields.get("anchor", ""), fields.get("confirmed", "")[11:])
+                                    if HASH.match(value)])
+    entries = [Entry(identifier, fields, context) for identifier, fields in items]
+    if touched is not None:
+        return review_touched(out, touched, entries, context)
+    if group_reference is not None:
+        chosen = [entry for entry in entries if any(reference.matches(group_reference) for reference in entry.references)]
+        if not chosen:
+            out.write("no item is about %s\n" % group_reference.text())
+            return 0
+        key = group_reference.group() if group_reference.kind == "plan" else group_reference.text()
+        group = Group(key, parse_reference(key), chosen, context)
+        out.write(group.header() + "\n")
+        for entry in group.entries[:GROUP_ITEMS]:
+            out.write(entry.line(context) + "\n")
+            if "step" in entry.fields:
+                out.write("      step: %s\n" % safe_text("step", entry.fields["step"]))
+            for line in safe_text("body", entry.fields["body"]).rstrip("\n").split("\n") if entry.fields["body"] else []:
+                out.write("      | %s\n" % line)
+        if len(group.entries) > GROUP_ITEMS:
+            out.write("... %d more items in this group are not shown\n" % (len(group.entries) - GROUP_ITEMS))
+        return 0
+    keyed = {}
+    for entry in entries:   # an item is in the group of each thing it is about
+        keys = list(dict.fromkeys(reference.group() for reference in entry.references)) or [None]
+        for key in keys:
+            keyed.setdefault(key, []).append(entry)
+    groups = [Group(key, parse_reference(key) if key else None, members, context) for key, members in keyed.items()]
+    groups.sort(key=lambda group: group.order())
+    lines_left, shown_groups, shown_items = REVIEW_LINES, 0, 0
+    total = sum(len(group.entries) for group in groups)   # item lines: an item with two references has two
+    for group in groups[:REVIEW_GROUPS]:
+        if lines_left <= 0:
+            break
+        out.write(group.header() + "\n")
+        shown_groups += 1
+        for entry in group.entries[:lines_left]:
+            out.write(entry.line(context) + "\n")
+            shown_items += 1
+        lines_left -= min(lines_left, len(group.entries))
+    if shown_groups < len(groups) or shown_items < total:
+        out.write("... %d more groups and %d more items are not shown; review --group <reference> shows one group\n"
+                  % (len(groups) - shown_groups, total - shown_items))
+    if unreadable:
+        out.write("... %d files are not readable as items; list names them\n" % len(unreadable))
+    if beyond:
+        out.write("... %d more files in the folder were not read\n" % beyond)
+    return 0
+
+
+def review_touched(out, plan, entries, context):
+    """The items, other than those about `plan` itself, whose files the plan's commits changed after the item's start."""
+    out.write("== items whose files %s changed, other than its own\n" % plan.text())
+    if not context.known:
+        out.write("there is no history to read here\n")
+        return 0
+    commits = [(index, commit) for index, commit in enumerate(context.walk.commits)
+               if commit.plan == plan.name and (plan.label is None or commit.label == plan.label)]
+    if not commits:
+        out.write("%s has no commit in the last %d commits\n" % (plan.text(), len(context.walk.commits)))
+        return 0
+    found, unplaced, stopped = [], [], False
+    for entry in entries:
+        if expired():
+            stopped = True
+            break
+        if not entry.references or any(reference.kind == "plan" and reference.name == plan.name for reference in entry.references) \
+                or plan.name in entry.own:
+            continue
+        if entry.start[0] == "unknown":
+            # whether the plan's commits came after its start cannot be established: it is not listed as touched, but apart, when the
+            # plan's commits changed its files at all
+            if any(touches(commit, entry.files, entry.folders) for _, commit in commits):
+                unplaced.append(entry)
+        elif any(index < entry.start[1] and touches(commit, entry.files, entry.folders) for index, commit in commits):
+            found.append(entry)
+    for part in (found, unplaced):
+        part.sort(key=lambda entry: (-entry.age, entry.identifier))
+    shown = 0
+    for entry in found[:GROUP_ITEMS]:
+        out.write(entry.line(context, about=entry.references[0].group()) + "\n")
+        shown += 1
+    if not found and not stopped:
+        out.write("no other item is about a file it changed\n" if not unplaced else
+                  "no other item with a known start is about a file it changed\n")
+    if unplaced:
+        out.write("start unknown, not checked: %d\n" % len(unplaced))
+        for entry in unplaced[:GROUP_ITEMS - shown]:
+            out.write(entry.line(context, about=entry.references[0].group()) + "\n")
+            shown += 1
+    if len(found) + len(unplaced) > shown:
+        out.write("... %d more items are not shown\n" % (len(found) + len(unplaced) - shown))
+    if stopped:
+        out.write("... the time bound was passed; the other items were not checked\n")
+    return 0
 
 
 # -- the commands ----------------------------------------------------------------------------------------------------------------------------
@@ -1092,7 +1832,21 @@ def drop(args, out, err, cwd):
 
 
 def main(argv, stdin, out, err, cwd, terminal=False):
-    """Run one command from `cwd`. Returns the exit code: 0 done, 1 refused with nothing written, 2 usage."""
+    """Run one command from `cwd`. Returns the exit code: 0 done, 1 refused with nothing written, 2 usage. The notes the command gathered (an
+    old git, a history that could not be read) are written to the error output at the end, each once."""
+    del NOTES[:]
+    try:
+        return run_command(argv, out, err, cwd)
+    finally:
+        for text in NOTES:
+            try:
+                err.write(text + "\n")
+            except (OSError, ValueError, UnicodeError):
+                break
+        del NOTES[:]
+
+
+def run_command(argv, out, err, cwd):
     try:
         if not argv:
             raise Usage(USAGE)
@@ -1104,6 +1858,8 @@ def main(argv, stdin, out, err, cwd, terminal=False):
             return show(argv[1:], out, cwd)
         if argv[0] == "drop":
             return drop(argv[1:], out, err, cwd)
+        if argv[0] == "review":
+            return review(argv[1:], out, cwd)
         raise Usage(USAGE)
     except Usage as exc:
         err.write("%s\n" % exc)

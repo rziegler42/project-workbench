@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R3-F1",
+      "location": "packages/workbench/groundwork/helper/todo:1556-1558",
+      "problem": "`review --touched-by` treats an item whose start is unknown as though every commit in the walk were after its start. An off-HEAD anchor or confirmed hash can therefore cause the report to list an item even though it cannot establish that this plan changed it after the item’s start, contradicting the command’s stated result.",
+      "severity": "major",
+      "suggestion": "Skip entries with an unknown start (or report them separately as indeterminate), rather than using the full walk as their post-start range; add a regression test with an off-history anchor or confirmation."
+    }
+  ],
+  "format": 1,
+  "round": 3,
+  "summary": "The touched-by report can produce false positives when an item’s start cannot be placed.",
+  "verdict": "changes_needed"
+}

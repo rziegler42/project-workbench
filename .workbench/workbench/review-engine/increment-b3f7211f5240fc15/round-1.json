@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "packages/workbench/groundwork/helper/todo:963-965",
+      "problem": "A decision whose Status line starts with \"Superseded in part\" is classified as `superseded`, not `superseded-in-part`: matching `superseded` first prevents the conditional from changing it. This violates the required decision-state set and incorrectly gives it the rule-1 ordering reserved for fully superseded targets.",
+      "severity": "major",
+      "suggestion": "Detect `superseded in part` before the general state match (or allow the conversion when the initially matched word is `superseded`), and add a test whose status begins with that phrase."
+    },
+    {
+      "id": "R1-F2",
+      "location": "packages/workbench/groundwork/helper/todo:1285-1288",
+      "problem": "The normal `review` report groups each item only by `entry.references[0]`. Valid items can carry up to eight `about` references, so an item about a later reference is omitted from that target's report group and its stale state cannot affect ordering, contrary to the report being grouped by what items are about.",
+      "severity": "major",
+      "suggestion": "Add an entry to every referenced target group (with caps applied to emitted item lines), and add coverage for an item with multiple `about` references."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The report has two correctness gaps in required state handling and multi-reference grouping.",
+  "verdict": "changes_needed"
+}
