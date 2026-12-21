@@ -151,10 +151,17 @@ class Skills(unittest.TestCase):
                         "the commands of `delegate-approval`"):
             self.assertIn(command, flat_text, command)
         self.assertEqual(1, flat_text.count("Where a module provides `memory-recall`, one search per task through it is also allowed."))
-        knowledge = ("Where a module provides a capability named `knowledge-search`, with or without a package's prefix, its searches "
-                     "and reads that change no stored content and send nothing off the machine are also allowed, as its policy gives "
-                     "them.")
-        # Plan 2026-12-21-drafting-skills-allow-knowledge-search, increment A.
+        knowledge = ("Where a module provides a capability named `knowledge-search`, with or without a package's prefix, "
+                     "its searches and reads that change no stored content and send nothing off the machine are also "
+                     "allowed, as its policy gives them, and so is `wb settings`. So are the owner-run commands that "
+                     "module itself declares and its policy names, at the level `wb settings` prints for each: at `none`, "
+                     "run it; at `ask`, run its preview, show the owner the whole text it prints, then run the command "
+                     "with `--digest <digest>` as a command of its own, which the owner confirms; at `block` or any other "
+                     "reading, it is not allowed.")
+        # Plans 2026-12-21-drafting-skills-allow-knowledge-search and 2026-12-21-knowledge-search-calls-the-owners-servers.
+        self.assertNotIn("as its policy gives them.", flat_text)
+        for phrase in ("do not run", "don't run", "never run"):
+            self.assertNotIn(phrase, flat_text.lower(), phrase)
         self.assertEqual(1, flat_text.count(knowledge))
         self.assertTrue(flat_text.rstrip().endswith("Where a module provides `memory-recall`, one search per task through it is also "
                                                     "allowed. " + knowledge + " Run no other command."))

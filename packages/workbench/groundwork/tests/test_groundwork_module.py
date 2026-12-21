@@ -29,9 +29,15 @@ DRAFTING = ("brainstorm",) + TEMPLATED
 SKILLS = DRAFTING + ("triage-todo",)   # triage-todo runs the todo commands: plan 2026-12-21-todo-triage, increment D (test_todo_guidance)
 MEMORY_SEARCH = "Where a module provides `memory-recall`, one search per task through it is also allowed."
 # Plan 2026-12-21-drafting-skills-allow-knowledge-search, increment A: every drafting skill but draft-spec allows these reads.
-KNOWLEDGE_SEARCH = ("Where a module provides a capability named `knowledge-search`, with or without a package's prefix, its "
-                    "searches and reads that change no stored content and send nothing off the machine are also allowed, as "
-                    "its policy gives them.")
+# Extended by plan 2026-12-21-knowledge-search-calls-the-owners-servers, increment A: the owner-run commands at their levels.
+KNOWLEDGE_SEARCH = ("Where a module provides a capability named `knowledge-search`, with or without a package's prefix, "
+                    "its searches and reads that change no stored content and send nothing off the machine are also "
+                    "allowed, as its policy gives them, and so is `wb settings`. So are the owner-run commands that "
+                    "module itself declares and its policy names, at the level `wb settings` prints for each: at `none`, "
+                    "run it; at `ask`, run its preview, show the owner the whole text it prints, then run the command "
+                    "with `--digest <digest>` as a command of its own, which the owner confirms; at `block` or any other "
+                    "reading, it is not allowed.")
+EARLIER_KNOWLEDGE_SEARCH_END = "as its policy gives them."
 KNOWLEDGE_SKILLS = ("brainstorm", "draft-decision", "draft-roadmap")
 NEUTRAL = os.path.join(MODULE, "harness", "neutral")
 AREAS = ("specs", "roadmaps", "decisions", "references")
@@ -336,6 +342,21 @@ class Skills(unittest.TestCase):
             self.assertEqual(1, flat.count(KNOWLEDGE_SEARCH), name)
             self.assertIn(MEMORY_SEARCH + " " + KNOWLEDGE_SEARCH + " Run no other command.", flat, name)
         self.assertNotIn("knowledge-search", skill_text("draft-spec"))
+
+    def test_the_knowledge_search_sentence_allows_only_the_providers_own_owner_run_commands_at_their_levels(self):
+        """Plan `2026-12-21-knowledge-search-calls-the-owners-servers`, increment A: the earlier sentence is gone, the commands are
+        those the providing module itself declares, and the `ask` flow shows the owner the preview before a run with its digest.
+        The words avoid the phrases the drift test reads as never running a relaxed key."""
+        for name in DRAFTING:
+            flat = " ".join(skill_text(name).split())
+            self.assertNotIn(EARLIER_KNOWLEDGE_SEARCH_END, flat, name)
+            for phrase in ("do not run", "don't run", "never run"):
+                self.assertNotIn(phrase, flat.lower(), (name, phrase))
+        for name in KNOWLEDGE_SKILLS:
+            flat = " ".join(skill_text(name).split())
+            for phrase in ("that module itself declares", "show the owner the whole text it prints", "`--digest <digest>`",
+                           "at `block` or any other reading, it is not allowed."):
+                self.assertIn(phrase, flat, (name, phrase))
 
     def test_the_decision_skill_accepts_only_at_the_levels_ask_and_none_and_only_through_the_command(self):
         text = self.decision_skill()

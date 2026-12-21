@@ -128,4 +128,19 @@ The plan has one increment; its recorded verification is the plan's.
 
 ## Result
 
-Empty until work starts.
+### Increment A — built, copied into the tree, waiting for the owner's release
+
+- **Built in a scratch clone** of `83f77d1`; eight paths changed: the four skills and the four test files.
+- **Tests first:** 7 failed before the skill change (6 groundwork, 1 code-work).
+- **Verification in the clone,** after a rewrap that keeps the code span `--digest <digest>` on one line and the reviewer's two test
+  tightenings: groundwork `Ran 579 tests ... OK`; code-work `Ran 379 tests ... OK (skipped=2)`; `tests/test_permissions_drift.py` OK.
+  No `wb` command was run in the clone.
+- **Reviewer agent** (Claude Code 2.1.354, Opus 5.5), 1 exchange, no blocking findings. Applied both: the earlier sentence's ending
+  "as its policy gives them." is now checked absent anywhere, and the never-run phrase check covers `draft-plan` too.
+- **Copied into the tree** in one step; the owner released the approvals (15 written, 3 records of the earlier release left stale).
+- **Verification in the tree,** as the plan names it: groundwork `Ran 579 tests ... OK`; code-work `Ran 379 tests ... OK
+  (skipped=2)`; `tests/test_permissions_drift.py` `Ran 23 tests ... OK`; `wb run code-work check`: no problems (144 plans).
+- **No engine round:** the plan is not delegable (markup in its Risks section), so the level reads `block` and the verdict is the
+  owner's.
+- **The owner's verdict** on 2026-12-21: commit. The three stale approval records were deleted on the owner's word, and the commit
+  holds the eight paths, this plan, the three new approval records and the three deletions.
