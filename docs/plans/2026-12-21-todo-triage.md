@@ -1,6 +1,6 @@
 # Build the todo triage
 
-Status: Proposed
+Status: In Progress
 Created: 2026-12-21
 Candidate: none (an extension of the built `todo` command that the owner asked for on 2026-12-21, designed in `todo-triage.md`)
 Specs: todo-triage, todo-list, groundwork, code-work, command-permissions
@@ -139,7 +139,19 @@ which this plan does not make.
 
 ## Review record
 
-Empty until a review is asked for.
+### Increment A
+
+- **Reviewer agent** (read-only), three exchanges of the cap of 6. Round 1: one blocking finding (free text inferred as a plan outside a
+  repository) and four others; applied: no inference without a repository, the capped output reader, the docstring; not applied: an
+  early commit lookup that B uses (kept so the git code is in one place). Round 2: one blocking finding (a blocking write to git's input
+  that the deadline could not stop) and four others; applied: a non-blocking input pipe with a test, a fixture between the old and the
+  new bound, references past the eighth counted as unused; rejected: a reference to an untracked target staying out of `list` filtering
+  (the engine's finding R1-F2, below, asked for that; B's `review` shows it as `missing`), and a docstring that describes the check B
+  uses. Round 3: no blocking finding; one cosmetic point (a local name shadowing an unused function) left as it is.
+- **Review engine**, Codex `gpt-5.6-terra` at medium, three rounds of the bound of 3, converged. Round 1: R1-F1 linked worktrees, R1-F2
+  recorded references to untracked targets, R1-F3 inference without a repository, R1-F4 a trailing slash in a path; all applied with
+  tests. Round 2: no findings. Round 3: one minor point, the early commit lookup, as above.
+- Left for the owner: nothing.
 
 ## Deferred work
 
@@ -148,4 +160,17 @@ Empty until a review is asked for.
 
 ## Result
 
-Empty until work starts.
+### Increment A (done)
+
+- Built in a scratch clone and copied in: `add --about` (up to 8, one form each, documents tracked, candidates a heading, the `path:`
+  rules), `anchor` from `HEAD`, the fields `about`, `anchor` and `confirmed` read with the 6 KiB bound, inference from `source` only
+  in a readable repository, `list --about` and `list --unlinked`. One git runner with `safe-git`'s environment copied in, a capped
+  output reader with a deadline, a non-blocking input pipe. A linked worktree counts as a repository.
+- Verification as run, after the owner released the shipped approvals: `python3 -B -W error -m unittest discover -s
+  packages/workbench/groundwork/tests -t packages/workbench/groundwork/tests -p 'test_todo_*.py'`: `Ran 171 tests`, `OK`;
+  `wb run code-work check`: no problems (142 plans). The new tests failed before the code was written.
+- Not run: Python 3.9 and Linux for this state (the non-blocking write is the part that differs on Linux); the whole groundwork folder,
+  which increment D runs.
+- Noticed and not fixed, added to the owner's todo list: a timing race in an existing groundwork module test, and an existing drop test
+  that fails now and then.
+- The release records the owner wrote while A was copied in are not part of A's commit; they are handled at the end of the plan.

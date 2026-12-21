@@ -183,9 +183,9 @@ class Bounds(Base):
         self.assertEqual((0, ""), (code, err), out)
 
     def test_the_whole_item_is_bounded_in_bytes(self):
-        euro = "\u20ac"   # three bytes each, so the header alone is near 1.5 KiB
-        err = self.refused("add", "--title", euro * 120, "--source", euro * 200, "--step", euro * 200, "--body", "b" * 4000)
-        self.assertIn("5 KiB", err)
+        wide = "\U0001f600"   # four bytes each, so the header alone is near 2 KiB
+        err = self.refused("add", "--title", wide * 120, "--source", wide * 200, "--step", wide * 200, "--body", "b" * 4096)
+        self.assertIn("6 KiB", err)
         self.assertEqual([], self.files())
 
     def test_the_body_bound_counts_bytes_not_characters(self):
@@ -350,7 +350,7 @@ class Passed(Base):
     def test_an_item_that_is_too_large_is_passed_over(self):
         os.makedirs(self.path())
         with open(self.path("big.md"), "w") as handle:
-            handle.write(self.SAME + "x" * 6000)
+            handle.write(self.SAME + "x" * 7000)
         self.assertEqual((0, "added: same-title\n", ""), self.add("Same title"))
 
     def test_a_fifo_with_an_item_name_does_not_hang_add(self):

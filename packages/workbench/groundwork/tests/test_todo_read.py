@@ -148,7 +148,7 @@ class Unreadable(Base):
             "no-blank-line": "title: T\nadded: 2026-11-01\n" + secret,
             "long-title": header("t" * 121, "2026-11-01") + secret,
             "control": header("T", "2026-11-01") + secret + "\x1b[31m",
-            "too-big": header("T", "2026-11-01") + "x" * 5200,
+            "too-big": header("T", "2026-11-01") + "x" * 6200,
             "body-too-big": header("T", "2026-11-01") + "x" * 4097,
         }
         for name, text in bad.items():

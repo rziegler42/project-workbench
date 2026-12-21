@@ -1,0 +1,36 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "packages/workbench/groundwork/helper/todo:551-555",
+      "problem": "Repository detection compares Git's actual git-dir to `<root>/.git`, so it rejects normal linked worktrees, where `.git` is a file that points at the actual git-dir. In such a clone, `add` omits `anchor` and refuses tracked document references, contrary to the increment outcome.",
+      "severity": "major",
+      "suggestion": "Establish repository validity by checking Git's reported top-level worktree against `root` (or safely resolving the `.git` file), and add a linked-worktree test."
+    },
+    {
+      "id": "R1-F2",
+      "location": "packages/workbench/groundwork/helper/todo:759-765",
+      "problem": "Recorded `about` values from item files are only parsed syntactically before filtering. A hand-written `plan:`, `spec:`, `decision:`, or roadmap reference whose target is not tracked is still used by `list --about` and keeps the item out of `--unlinked`, although invalid on-disk values must be checked where used and not used when invalid.",
+      "severity": "major",
+      "suggestion": "Apply `target_problem` when converting recorded references for filtering; count invalid targets as unused, and test malformed/untracked recorded document references."
+    },
+    {
+      "id": "R1-F3",
+      "location": "packages/workbench/groundwork/helper/todo:743-748",
+      "problem": "When Git cannot read a repository, `inferred_reference` accepts a source solely because it has a valid reference spelling. The increment requires inference only when the source names a tracked plan, spec, or decision, so these items are incorrectly treated as linked outside a repository.",
+      "severity": "major",
+      "suggestion": "Require a usable repository and a tracked target for inference; otherwise return no inferred reference, with tests for both list filters outside a repository."
+    },
+    {
+      "id": "R1-F4",
+      "location": "packages/workbench/groundwork/helper/todo:680-687",
+      "problem": "`path_problem` strips trailing slashes before checking path components, accepting references such as `path:a/` despite the required prohibition on empty path components.",
+      "severity": "minor",
+      "suggestion": "Validate the original split path (or explicitly reject paths ending in `/`) before normalizing, and add trailing-slash cases to the refusal tests."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The increment largely implements the requested fields and filters, but repository/worktree handling and validation of inferred or on-disk references leave required filter behavior incorrect.",
+  "verdict": "changes_needed"
+}
