@@ -1,6 +1,6 @@
 # Build the todo triage
 
-Status: In Progress
+Status: Completed
 Created: 2026-12-21
 Candidate: none (an extension of the built `todo` command that the owner asked for on 2026-12-21, designed in `todo-triage.md`)
 Specs: todo-triage, todo-list, groundwork, code-work, command-permissions
