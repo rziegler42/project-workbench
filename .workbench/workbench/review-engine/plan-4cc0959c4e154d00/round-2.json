@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "Increment C, step 1 (`docs/specs/harness-modules.md`)",
+      "problem": "The planned spec edits explicitly change only the example `run` line, while the current spec has normative old-token rules in the confined-agent grammar and agent-gate matching rules that still define `{scratch}/<name>`. Merely stating run-folder rules can leave those authoritative passages contradictory to the new parser and gate behavior.",
+      "severity": "major",
+      "suggestion": "Explicitly require updating every normative token/matching/rendering description in `harness-modules.md` to `{scratch}/{run}/<name>` and to the run-folder boundary, including the Neutral items grammar, detailed agent-gate command rule, rendered-body description, and stated limits."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The plan is generally aligned with the accepted decision and named specs, but Increment C needs an explicit complete update of the harness specification's old pinned-command grammar.",
+  "verdict": "changes_needed"
+}

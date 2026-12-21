@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "Candidate line",
+      "problem": "The plan declares no roadmap candidate even though it is a four-increment, cross-cutting change to a security boundary, installer rendering, module grammar, migration behavior, specifications, and a live owner run. It does not qualify as work too small to need roadmap direction under the project policy.",
+      "severity": "major",
+      "suggestion": "Add an owner-approved candidate to the applicable roadmap, then name that candidate here before relying on the plan."
+    },
+    {
+      "id": "R1-F2",
+      "location": "Assumptions and constraints; Completion criterion 6; Increment C, step 2",
+      "problem": "The plan requires every affected project to be upgraded and then re-rendered, but accepted decision item 7 says a project needs one re-render or upgrade after the distribution changes. This changes the accepted migration contract without a superseding decision.",
+      "severity": "major",
+      "suggestion": "Either align the migration with decision item 7, or record and obtain acceptance for a decision that explicitly requires the upgrade-plus-rerender sequence before updating the plan and specs."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The plan lacks required roadmap direction and conflicts with the accepted decision's stated migration contract.",
+  "verdict": "changes_needed"
+}
