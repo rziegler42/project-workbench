@@ -1,6 +1,6 @@
 # The drafting skills allow searches through a knowledge-search module
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-21
 Candidate: none (a wording change in four skills that lets a module from another package be used; the direction is the knowledge-base project's own candidate)
 Specs: knowledge-tools.md (read, not changed)
@@ -119,7 +119,7 @@ The plan has one increment; its recorded verification is the plan's.
 
 ## Result
 
-### Increment A — in progress, stopped for the owner
+### Increment A — done, committed as `4cb5d04`
 
 - **Built in a scratch clone** of `c20c350`; nothing is copied into the tree yet. Eight paths changed: the four skills and the four
   test files of the affected areas.
@@ -144,3 +144,10 @@ The plan has one increment; its recorded verification is the plan's.
   `block` and the verdict is the owner's.
 - **The owner's verdict** on 2026-12-21: commit. The three stale approval records were deleted on the owner's word, and the commit
   holds the eight paths, this plan, the three new approval records and the three deletions.
+
+### The plan as a whole
+
+- The plan has one increment; its verification, run in the tree before the commit, is the plan's and its inputs have not changed since.
+- Deferred work added to the owner's todo list: the kb module's policy block (the knowledge-base project's own plan), and bringing the
+  specs in line with the kb module's name and capability (already listed).
+- Left for the owner: upgrade the projects that should have the new skill text; their installed copies are stale until then.
