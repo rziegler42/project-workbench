@@ -196,6 +196,23 @@ which this plan does not make.
   round.
 - Left for the owner: the verdict on C, since the engine did not converge.
 
+### Increment D
+
+- **Reviewer agent** (read-only, a new one for D), two exchanges of the cap of 6, no blocking finding. Round 1: F1, a security finding:
+  item text could reach a shell command line, since a `path:` reference and a hand-made file name could hold shell characters and the
+  skill has the agent paste references and IDs into commands. The run stopped and the owner chose the fix: the helper accepts a `path:`
+  reference only of `[A-Za-z0-9._/-]`, reads an item whose `about` holds another character as unreadable, and offers as an ID only names
+  of `[A-Za-z0-9._-]`; the skill and the policy block say to stop rather than run a command holding another character. Also applied: F4
+  tighter guidance tests, F5 a cited rule that did not exist and the drop of an item taken into a plan moved to the plan's approval (the
+  owner's choice), F6 the plan-close wording, F7 missing "As built" facts, F8 a plan with `Candidate: none`, F9 a test name; F2 and F3
+  are recorded in the Result. Round 2: the character checks cover every reference form and ID path, and a refused item's text reaches no
+  output; N1 a hand-made ID that starts with a dash cannot be dropped, N2 nothing later drops an item taken into a plan once it is
+  approved, both left for later; N3 recorded in the Result; N4 no exposure.
+- **Review engine**, Codex `gpt-5.6-terra`, two rounds of the bound of 3, converged. Round 1: R1-F1 the draft-plan clause with
+  `Candidate: none`; applied. Round 2: R2-F1 a stale provenance line in `todo-list.md`, minor; rejected for now, since fixing a reviewed
+  file after convergence needs another round, and left for later.
+- Left for the owner: nothing.
+
 ## Deferred work
 
 - The second form of the batch drop, if the owner wants it.
@@ -258,3 +275,34 @@ which this plan does not make.
   code was written.
 - Not run: Linux; the whole groundwork folder, which D runs.
 - Small review points left for later were added to the owner's todo list.
+
+### Increment D (done)
+
+- Built in the scratch clone and copied in: the `triage-todo` skill; the policy block's triage bullet; the plan-close clause of
+  `run-increment` (`review --touched-by`) and the drafting clause of `draft-plan` (`list --about`, the candidate only when there is one,
+  a taken-in item dropped once the plan is approved), each where a module provides `todo`; "As built" in `todo-triage.md`, now `Current`,
+  and the updates to `todo-list.md`, `groundwork.md`, `code-work.md` and `command-permissions.md`. From the security finding F1: the
+  character rules in the helper and in the skill and the policy block.
+- Deviations from the plan's affected areas: D also changes `packages/workbench/groundwork/helper/todo` (the character rules), adds
+  `packages/workbench/groundwork/tests/test_todo_shell_safe.py` and `packages/workbench/code-work/tests/test_codework_todo_clause.py`,
+  and changes `tests/test_groundwork_module.py`, `code-work/tests/test_codework_skills.py` and `code-work/tests/test_codework_module.py`:
+  the policy block's line cap from 34 to 39, the new skill exempt from the drafting skills' closing-sentence and memory-search checks
+  (the guidance tests check it instead), and the new `todo` commands in two lists of allowed commands. `module.json` is unchanged.
+- Verification as run in the project, after the owner released the shipped approvals: `python3 -B -W error -m unittest discover -s
+  packages/workbench/groundwork/tests -t packages/workbench/groundwork/tests`: `Ran 577 tests`, `OK`; `python3 -B -m unittest discover
+  -s packages/workbench/code-work/tests -t packages/workbench/code-work/tests`: `Ran 379 tests`, `OK (skipped=2)`; `wb verify
+  packages/workbench`: no mismatch; `wb run code-work check`: no problems (142 plans). In the scratch clone the todo tests also ran on
+  Python 3.9.6: `Ran 309 tests`, `OK`. The new guidance and character tests failed before the text and code were written, except the
+  checks that pin text that was already right.
+- Step 4, acceptance criterion 13: `wb run todo review` on this project's list, after the owner upgraded the project, groups 81 of 88
+  items by a target, recorded or inferred (92 percent); 7 have no target. The run used the helper before the F1 change, which does not
+  change grouping.
+- Not run: Linux.
+- The owner's upgrade and re-render ran on an earlier state of D, so the rendered files of this project (`AGENTS.md` and the copies
+  under `.workbench/`) are not part of D's commit; they follow a new upgrade, on the owner's word. Small review points left for later
+  were added to the owner's todo list.
+
+### The plan as a whole
+
+- Confirmed: D ran the whole groundwork folder (577 tests, OK) on the final helper and declaration, which covers A to C's tests; the
+  code-work folder ran on the final clauses. No other module changed. Nothing was rerun beyond that.

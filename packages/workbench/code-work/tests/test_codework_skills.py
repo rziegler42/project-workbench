@@ -27,7 +27,9 @@ RECORDS = ENGINE + "record-paths '<plan>#<label>'"
 DECIDE = ENGINE + "decide '<plan>#<label>' <finding> applied|rejected --reason '<why>'"
 DELEGABLE = "wb run code-work delegable <plan>"
 ALLOWED = {"wb plan-status <plan>", "wb settings", "wb run code-work check", "wb run code-work plans", COMMIT,
-           "wb run --provides todo todo add --title '<title>' --source '<plan stem>'", CHECK, ROUND, CONVERGENCE, RECORDS,
+           "wb run --provides todo todo add --title '<title>' --source '<plan stem>'",
+           "wb run --provides todo todo review --touched-by 'plan:<plan stem>'", "wb run --provides todo todo drop <id>",
+           CHECK, ROUND, CONVERGENCE, RECORDS,
            DECIDE, DELEGABLE}
 # The most lines a skill may have; `run-increment` carries the route at each level of `increment-verdict` (plan
 # `2026-12-08-continue-increments-without-the-owner`, increment F).

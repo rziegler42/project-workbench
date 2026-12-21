@@ -1,0 +1,210 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-21T18:59:20Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The draft-plan clause now looks up the candidate only when the Candidate line names one, and still looks up each spec, with a guidance test"
+    },
+    {
+      "at": "2026-12-21T19:13:53Z",
+      "choice": "rejected",
+      "earlier": [],
+      "finding": "R2-F1",
+      "reason": "Valid but minor; editing a reviewed spec after convergence would need another round, so the provenance line is left for later on the owner list"
+    }
+  ],
+  "format": 1,
+  "generation": 4,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-21-todo-triage.md#D",
+  "rounds": [
+    {
+      "at": "2026-12-21T18:56:50Z",
+      "bridge": "ask-codex",
+      "document_sha256": "fe19fd5b3bc46c5e972570d46f567fd246f8b481eeb5de2507968f90f0b7eb5e",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "b18c34fc4bee0b6607e20bed82ce22f69bd64f53",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "docs/specs/code-work.md",
+          "9236ef5695d2360a7d1e9848ce55487298d88d1b9e5fecdc1f094ee8ad17bbea"
+        ],
+        [
+          "docs/specs/command-permissions.md",
+          "f840a0eb55282a9fdcd4ce4c909f025222ca169d5d26d6bfbd9eb3a861986c12"
+        ],
+        [
+          "docs/specs/groundwork.md",
+          "112b0afb1f9f8dd3a19e7f03f4f924bc92540c3be7db16c9d185a2fdd3df3cee"
+        ],
+        [
+          "docs/specs/todo-list.md",
+          "c1a89d27a94547dc880c10770188f0c768a1696d3444d09f07ec19acb59e51d5"
+        ],
+        [
+          "docs/specs/todo-triage.md",
+          "fcac9e71c5a5a050d946a3f9ba816d20179359c188fec9d3bcd07bc3e8bd3921"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/draft-plan/SKILL.md",
+          "b1a252bf3c54520c9e2a2d8566ef0fe846b456d1b758257b855a0c6c30127ef2"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "08d9a53725d965060a3c625fae0b2fe0cc605c7d9115a160f2905d74be7490eb"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_module.py",
+          "da75619fced88309447adff362dc5e393b4aa6f47f709a31795d3fed3917bac0"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_skills.py",
+          "5f9a74f4acdb9872b2ed47e86f67f44ab128cc6f7f8371b1d570228ec7f12424"
+        ],
+        [
+          "packages/workbench/groundwork/files/blocks/policy.md",
+          "ba2e72cb857fd8c2583bfe5a68b1b5c9c82e993aa9a853c0a1f9126849770bdf"
+        ],
+        [
+          "packages/workbench/groundwork/harness/neutral/skills/triage-todo/SKILL.md",
+          "a02a09ab256785939d68bc9ba9b9005cad4464f85b2c2d43195dc8000c277f08"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_groundwork_module.py",
+          "a9fff27cd1b8a3dca132281c0fba75bd98fa783d35a664c887bade1c78c38a38"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_guidance.py",
+          "b20d38b5d95f54c2e4919a8e3151df9d01faf38579d19c921f682acc2506ac12"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "30ac962044f2fd56e4945965628ba0b814d5a5a21bafb85bb88bb743df5beb1c",
+      "usage": {
+        "input_tokens": 1038151,
+        "output_tokens": 6582,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-21T19:13:33Z",
+      "bridge": "ask-codex",
+      "document_sha256": "fe19fd5b3bc46c5e972570d46f567fd246f8b481eeb5de2507968f90f0b7eb5e",
+      "file": "round-2.json",
+      "findings": [
+        {
+          "id": "R2-F1",
+          "severity": "minor"
+        }
+      ],
+      "head": "b18c34fc4bee0b6607e20bed82ce22f69bd64f53",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "paths": [
+        [
+          "docs/specs/code-work.md",
+          "2ce41eb375df2b676653fbc10c646e3a78ab98066f057b0c991ff11882548bd7"
+        ],
+        [
+          "docs/specs/command-permissions.md",
+          "f840a0eb55282a9fdcd4ce4c909f025222ca169d5d26d6bfbd9eb3a861986c12"
+        ],
+        [
+          "docs/specs/groundwork.md",
+          "eb655078fd1f21bfa0b6113486683a622822522f9cd54231e4a8273a20aa8ba2"
+        ],
+        [
+          "docs/specs/todo-list.md",
+          "cf45ed969b92af6c97ea709cfe3d6b71c03c01b70965f4a30329d461f6b04597"
+        ],
+        [
+          "docs/specs/todo-triage.md",
+          "e921106b0e21a0172199b1262d45a46dd9cd57ef8c8d4c54211e90f194629b7c"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/draft-plan/SKILL.md",
+          "a774ef4b1846d467cbb6039cfa65de89c6b78ba50dc4e1fab55f507836d5ccb3"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "878208d70157b81f038d52f41a35e914b4db80ba6798b4ca6f15ac7d2dd80021"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_module.py",
+          "5de3221a01c4a9a2b54c4d8b0fb91cc1b67d872b44114a7508534c1dab44dbb8"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_skills.py",
+          "5f9a74f4acdb9872b2ed47e86f67f44ab128cc6f7f8371b1d570228ec7f12424"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_todo_clause.py",
+          "22f5c847aa56479094392c0a12b14a2e2013f274cea87e905e431f1bfb7a320d"
+        ],
+        [
+          "packages/workbench/groundwork/files/blocks/policy.md",
+          "7077db884a406fbbe9c906038a6a341e42c3c219510eb989f0574e814efd9d0b"
+        ],
+        [
+          "packages/workbench/groundwork/harness/neutral/skills/triage-todo/SKILL.md",
+          "87f424b0fee614522557d640c84812648986e71258ee31e6fe7a285d74eb3ae2"
+        ],
+        [
+          "packages/workbench/groundwork/helper/todo",
+          "bb7f2e8e89ea696b9ca5f67689c0edd6e5eb75e87fd9f2f17179be530fb9f213"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_groundwork_module.py",
+          "4f34b329d919ab712a85c94f01eca4d26c4f5055425d7d6029ef5c2c992c5487"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_guidance.py",
+          "3d13357d852211b7446a45acec166161364b8fdc9a17e2fd101e4d18f5a6d4a0"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_shell_safe.py",
+          "4faf07c4a7a8297f45f6f879561b95d8b75f20266052f036b64d33f199ef4584"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "515d0175144db072899ca86f09762c54d016f51a5b2d865e9122253d9dbad1dd",
+      "usage": {
+        "input_tokens": 869809,
+        "output_tokens": 4478,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "8a34e7fee67991ce64e4f1beb9a39095e71f6410a5b763ecc21917a5fe135aae",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

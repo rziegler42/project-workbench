@@ -25,7 +25,8 @@ PDF = b"%PDF-1.4 datasheet\n"
 PACKAGE = os.path.join(ROOT, "packages", "workbench")
 MODULE = os.path.join(PACKAGE, "groundwork")
 TEMPLATED = ("draft-decision", "draft-roadmap", "draft-spec")
-SKILLS = ("brainstorm",) + TEMPLATED
+DRAFTING = ("brainstorm",) + TEMPLATED
+SKILLS = DRAFTING + ("triage-todo",)   # triage-todo runs the todo commands: plan 2026-12-21-todo-triage, increment D (test_todo_guidance)
 MEMORY_SEARCH = "Where a module provides `memory-recall`, one search per task through it is also allowed."
 NEUTRAL = os.path.join(MODULE, "harness", "neutral")
 AREAS = ("specs", "roadmaps", "decisions", "references")
@@ -115,7 +116,7 @@ class Blocks(unittest.TestCase):
 
     def test_the_policy_block_is_short_and_names_no_tool(self):
         text = block("policy")
-        self.assertLessEqual(len(text.splitlines()), 34)   # 21 until the todo bullets of plan 2026-11-11-todo-list, increment D
+        self.assertLessEqual(len(text.splitlines()), 39)   # 21 until the todo bullets of plan 2026-11-11-todo-list, increment D; 34 until the triage bullet of plan 2026-12-21-todo-triage, increment D, and 38 until its rule on unsafe characters
         for word in ("Claude", "claude", "opencode", "Codex", "CLAUDE.md"):
             self.assertNotIn(word, text)
 
@@ -146,7 +147,7 @@ def skill_text(name):
 
 
 class Skills(unittest.TestCase):
-    def test_the_reader_accepts_exactly_the_four_skills_the_three_drafting_ones_with_their_template(self):
+    def test_the_reader_accepts_exactly_the_five_skills_the_three_drafting_ones_with_their_template(self):
         items = neutral.read_items(neutral_tree())
         self.assertEqual([("skill", name) for name in SKILLS], [(i.kind, i.name) for i in items])
         for item in items:
@@ -302,7 +303,7 @@ class Skills(unittest.TestCase):
             for word in ("Bash", "shell", "git ", "curl", "http://", "https://", "sudo", "WebFetch",
                          "fetch-reference", "<!--", "needs:", "tools:"):
                 self.assertNotIn(word, text, (rel, word))
-        for name in SKILLS:
+        for name in DRAFTING:
             if name == "draft-decision":
                 continue    # reads one level with one read-only command: see the test below
             self.assertIn("Use only reading, searching and editing. " + MEMORY_SEARCH + " Run no other command.",
@@ -312,7 +313,7 @@ class Skills(unittest.TestCase):
     def test_each_skill_that_starts_a_drafting_task_allows_one_memory_search_by_capability_and_no_other_command(self):
         """Plan `2026-11-05-mempalace-use-and-independence`, increment C: the memory policy tells the agent to search once before it
         drafts, so the skills that forbid other commands allow that one search, named by the capability and by no module."""
-        for name in SKILLS:
+        for name in DRAFTING:
             flat = " ".join(skill_text(name).split())
             self.assertEqual(1, flat.count(MEMORY_SEARCH), name)
             self.assertEqual(1, flat.count("`memory-recall`"), name)
@@ -525,7 +526,7 @@ class Install(support_install.InstallBase):
                     found[os.path.relpath(full, place)] = self.read(full)
         return found
 
-    def test_claude_receives_the_four_skills_and_git_tracks_none_of_them(self):
+    def test_claude_receives_the_five_skills_and_git_tracks_none_of_them(self):
         place = self.place()
         self.assertEqual(0, self.install(place)[0])
         for name in SKILLS:

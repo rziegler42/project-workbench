@@ -422,8 +422,10 @@ class Skill(unittest.TestCase):
         # The plan check, and in step 8 and the closed list only the commands of the approval route at the owner's level
         # (decision 2026-11-03-conformance-tests-name-modules-and-module-pins-follow-the-levels, 3): exactly these spellings, and no `wb` outside backticks.
         spans = set(re.findall(r"`(wb [^`]*)`", skill_text()))
+        # The two `todo` commands of step 4, by capability, where a module provides `todo` (plan `2026-12-21-todo-triage`, increment D).
         self.assertEqual({"wb run code-work check", "wb settings", "wb plan-status", "wb plan-status <plan> --digest",
-                          "wb approve-plan", "wb approve-plan <plan>", "wb approve-plan <plan> --digest <digest>"}, spans)
+                          "wb approve-plan", "wb approve-plan <plan>", "wb approve-plan <plan> --digest <digest>",
+                          "wb run --provides todo todo list --about '<reference>'", "wb run --provides todo todo drop <id>", "wb plan-status <plan>"}, spans)
         self.assertNotIn("wb ", re.sub(r"`[^`]*`", "", skill_text()))
 
     def test_front_matter_holds_only_a_name_and_a_description(self):

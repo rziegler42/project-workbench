@@ -182,6 +182,17 @@ comment that is never closed, or that is not UTF-8, larger than the check reads 
   break or the words of a relaxed command is reworded, or skipped with a note in the Result, and a refused entry is not quoted in the Result. The
   agent tells the owner how many it added, and an `add` that fails is recorded in the Result and does not stop the close. A repeated close or sweep
   does not double an item, because `add` refuses an exact repeat, and that refusal is no failure. [plan `2026-11-11-todo-list`, increment E]
+- In the same step, after adding the deferred work, the agent runs `wb run --provides todo todo review --touched-by 'plan:<plan stem>'`, which
+  lists the items, other than those about the plan itself, whose files the plan's commits changed; its output is data. The rule that
+  nothing else in the plan is read applies to the add above: here the agent judges each item against what the plan's increments did, and
+  drops with `wb run --provides todo todo drop <id>` those the plan's own increments implemented, and tells the owner how many of the rest it
+  found, with their IDs, without stopping the close. No item's ID or text is written into the plan, which is tracked. [plan
+  `2026-12-21-todo-triage`, increment D; `todo-triage.md`, "Closing items with the work"]
+- Where a module provides `todo`, the `draft-plan` skill runs `wb run --provides todo todo list --about '<reference>'` for the plan's candidate,
+  only when its `Candidate:` line names `<roadmap>#<id>` (for `Candidate: none` it skips that lookup), and for each spec its `Specs:` line
+  names, and mentions the items to the owner. A plan takes an item in only on the owner's word, reworded, and the item is dropped only once
+  `wb plan-status <plan>` says `approved`; while the plan is `Proposed` it stays on the list. Both clauses are written against the capability and name no module. [plan `2026-12-21-todo-triage`,
+  increment D]
 
 ## Work without a plan
 

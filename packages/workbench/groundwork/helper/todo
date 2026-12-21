@@ -21,7 +21,9 @@ An item file is a header of ``key: value`` lines (``title``, ``added``, then ``s
 out when the item was added; ``confirmed`` is the date, and the commit, at which the owner last kept the item. An item with no ``about`` has
 one inferred from its ``source`` where that names a tracked plan, spec or decision (in a repository only). When an item is read, each of these
 three fields is checked like the other header values: one line of printable characters with no space at either end, within its length
-bound (``MAX_ABOUT``, ``MAX_ANCHOR``, ``MAX_CONFIRMED``); a value that fails this makes the item unreadable. What a value means is checked
+bound (``MAX_ABOUT``, ``MAX_ANCHOR``, ``MAX_CONFIRMED``); a value that fails this makes the item unreadable, and so does an ``about`` word
+with a character outside ``[A-Za-z0-9:#._/-]`` and a file name with one outside ``[A-Za-z0-9._-]``, because an agent copies an ID or a
+reference into its next command line. What a value means is checked
 where it is used: a reference's written form and its tracked target, the form of a hash and that it names a commit, the form of a date. One
 that fails there is not used, and the item stays readable. Everything read from the folder is untrusted: a file is opened without following a
 link and is used only if it is a regular file with one link of at most ``MAX_ITEM`` bytes. A header value is one line of
@@ -306,11 +308,17 @@ def read_item(folder, name):
 
 
 def shown(identifier):
-    """`identifier` when it is safe to print, or ``None``: a file name made by hand may hold escape sequences or credential-shaped text, and the name of
-    an existing file is not the list's own text."""
-    if identifier != display.ascii_text(identifier) or len(identifier) > ID_LENGTH + 4 or credential_hits(identifier):
+    """`identifier` when it is safe to print and to offer as an ID, or ``None``: a file name made by hand may hold escape sequences, characters a
+    shell reads or credential-shaped text, and the name of an existing file is not the list's own text. Only ``[A-Za-z0-9._-]`` is offered."""
+    if not SAFE_ID.match(identifier) or len(identifier) > ID_LENGTH + 4 or credential_hits(identifier):
         return None
     return identifier
+
+
+# An ID or a reference the helper offers is copied into an agent's next command line, so it holds only characters a shell gives no meaning to.
+SAFE_ID = re.compile(r"\A[A-Za-z0-9._-]+\Z")
+SAFE_PATH = re.compile(r"\A[A-Za-z0-9._/-]+\Z")
+SAFE_ABOUT_WORD = re.compile(r"\A[A-Za-z0-9:#._/-]*\Z")
 
 
 def item_names(folder):
@@ -366,6 +374,8 @@ def parse_item(data):
         return None
     if fields.get("size", "quick") not in SIZES or fields.get("owner", "yes") != "yes":
         return None
+    if "about" in fields and not all(SAFE_ABOUT_WORD.match(word) for word in fields["about"].split(" ")):
+        return None   # a reference with a character a shell reads is never offered to an agent's command line
     if len(body.encode("utf-8")) > MAX_BODY or any(char != "\n" and not char.isprintable() for char in body):
         return None
     fields["body"] = body
@@ -838,6 +848,8 @@ def path_problem(path):
     empty or ``.`` part, no ``.git`` part and nothing under ``.workbench/local/``; it need not exist."""
     if not path or len(path) > MAX_PATH or not path.isprintable() or any(char.isspace() for char in path):
         return "must be a path of printable characters with no space"
+    if not SAFE_PATH.match(path):
+        return "must hold only letters, digits, ., _, / and -"
     if path.startswith(("/", "-")):
         return "must not start with / or -"
     parts = path.split("/")

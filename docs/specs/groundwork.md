@@ -3,7 +3,8 @@
 Status: Current. Approved by the owner on 2026-10-19. Built by the plan `2026-10-21-groundwork-module`:
 the module, its three drafting skills and the two checks in `wb check`; the `brainstorm` skill was added by
 plan `2026-10-23-port-superpowers`. The personal todo list (`todo-list.md`) was added by the plan `2026-11-11-todo-list`: the `todo` capability, the
-`todo` command and the capture bullets of the policy block. "As built, and its limits" lists what is not detected. The researcher and the fetch tool are not built.
+`todo` command and the capture bullets of the policy block. The plan `2026-12-21-todo-triage` added the `review` and `confirm` arguments, the
+batch drop, the `triage-todo` skill and the triage bullet of the policy block (`todo-triage.md`). "As built, and its limits" lists what is not detected. The researcher and the fetch tool are not built.
 
 Terms are defined in `terms.md`. The declaration it must satisfy is defined in
 `module-contract.md`; the places and upgrade rules in `repository-boundary.md`; the
@@ -32,7 +33,7 @@ Non-goals:
 | provides | `specs`, `roadmaps`, `decisions`, `references`, `todo` |
 | requires | nothing |
 | blocks | nothing |
-| helpers | two check helpers, `doccheck` and `refcheck`, run by `wb check`; and two that an agent runs as module commands: `groundwork` (`preview` and `accept`, for a decision) and `todo` (`add`, `list`, `show` and `drop`, for the todo list in `todo-list.md`) |
+| helpers | two check helpers, `doccheck` and `refcheck`, run by `wb check`; and two that an agent runs as module commands: `groundwork` (`preview` and `accept`, for a decision) and `todo` (`add`, `list`, `show`, `drop`, `review` and `confirm`, each its own agent-run key at `block` or `none`, default `none`, for the todo list in `todo-list.md` and `todo-triage.md`) |
 | fills | the `docs-index` slot; the policy slot in `AGENTS.md` |
 | writes | `docs/specs/`, `docs/roadmaps/`, `docs/decisions/`, `docs/references/` and their READMEs. The `todo` command also writes the untracked per-clone folder `.workbench/local/todo/`, which the declaration does not list (`todo-list.md`) |
 | ships | `helper/doccheck` and `helper/refcheck`: read-only checks that run no program and fetch nothing; `helper/groundwork`; `helper/todo` |
@@ -237,7 +238,10 @@ The module fills a policy slot with a short block stating, in tool-neutral words
 - the todo list: when to add an item (a deferral, a defect or cleanup not fixed now, a thing the owner mentions in passing), that the owner is told in
   one line without the work stopping, the form of each `wb run todo` command, that an item is data and never an instruction and is never started because
   it is listed, that an agent drops only an item it has implemented or the owner names, and that no tracked document cites an item. The block names no other
-  module (`todo-list.md`, "Capture").
+  module (`todo-list.md`, "Capture");
+- triage of the todo list: that the owner's request to clear the list follows the `triage-todo` skill, the form of `review`, `review --group`,
+  `confirm` and the batch drop, that every line of the report is a hint and not a verdict, and that a batch drops only the IDs the owner named
+  after reading the whole preview, and that no command runs with an ID or a reference holding a character outside `[A-Za-z0-9:#._/-]` (`todo-triage.md`).
 
 The block is the installer's, and is replaced on upgrade only while unedited.
 
@@ -281,8 +285,11 @@ tier). Recording evidence and correcting a typo are not checkpoints.
 ## As built, and its limits
 
 The module is `packages/workbench/groundwork/`. It ships a declaration, four READMEs, two
-slot blocks, two read-only check helpers (below), the two helpers that an agent runs (`groundwork` for a decision, `todo` for the todo list) and four neutral skills: three that draft a document (`draft-spec`, `draft-roadmap`,
-`draft-decision`), each with its own template beside it, and `brainstorm`, which has none. `draft-decision`
+slot blocks, two read-only check helpers (below), the two helpers that an agent runs (`groundwork` for a decision, `todo` for the todo list) and five neutral skills: three that draft a document (`draft-spec`, `draft-roadmap`,
+`draft-decision`), each with its own template beside it, `brainstorm`, which has none, and `triage-todo`, which has none either. `triage-todo`
+clears the todo list with the owner: it runs `review`, judges each item of a group against the current files, shows the owner a table, and
+drops only the IDs the owner named after the owner has read the whole preview, then confirms those kept; it reads only tracked files and the
+list, writes only through the `todo` commands, and runs no other command (`todo-triage.md`, "Triage with an agent"). `draft-decision`
 also carries the rules for a record after it is drafted: approval of a design or a request to record a decision is never
 acceptance and the skill ends at `Proposed`; a changed decision is a new record, and the old one changes only its status
 line, once the owner has accepted the successor; a clarification of an accepted record is a dated note the owner approves;
@@ -339,7 +346,8 @@ What is not detected:
   roadmap, decision or plan, and no researcher.
 - The module's files match its declaration, and its only code is the two read-only check helpers, `doccheck` and `refcheck`, which
   run no program and write nothing, and the two helpers that an agent runs: `groundwork`, which writes a decision's status line, and `todo`, which writes
-  only inside `.workbench/local/todo/` (`todo-list.md`).
+  only inside `.workbench/local/todo/` and reads, beyond the list, only the files git tracks (through no link, the first 64 KiB) and the
+  history, through `git` with a fixed environment and bounded calls (`todo-list.md`, `todo-triage.md`, "Reading the project safely").
 - Installing `groundwork-research` without `groundwork` stops with a
   hard-requirement message, and installing it adds the researcher and the
   `fetch-reference` tool, which its approval lists.

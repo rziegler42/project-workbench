@@ -1,9 +1,10 @@
 # todo triage
 
-Status: Draft. A design written on 2026-12-21 from a conversation with the owner, for the `todo` command of `groundwork`
+Status: Current. A design written on 2026-12-21 from a conversation with the owner, for the `todo` command of `groundwork`
 (`todo-list.md`). **Approved by the owner as a design on 2026-12-21**, by the word to approve it once the reviews converged: the
 reviewer agent in two rounds (20 findings, all applied) and Codex through the review engine in two rounds (two major findings
-applied, then converged; its two minor points of round 2 applied after). Nothing in it is built.
+applied, then converged; its two minor points of round 2 applied after). It is built by the plan `2026-12-21-todo-triage`, increments
+A to D ("As built" below, which wins where it is stricter than the design).
 
 Each statement carries one of three marks, as in `todo-list.md`:
 
@@ -248,9 +249,10 @@ The recommended commit trailer is out (Constraints). In its place: [call]
   changed, at most 20, with the count of the rest. It judges each against what the plan did, drops those its own increments
   implemented (the existing rule allows that), and tells the owner in the conversation how many of the rest it found, with their IDs,
   without stopping the close. No item's ID or text is written into the plan, which is tracked.
-- **When a plan is drafted**, the `draft-plan` skill runs `list --about` for the plan's candidate and for each spec its `Specs:` line names,
-  and mentions the items to the owner. A plan takes an item in only on the owner's word, reworded, and the item is then dropped, as
-  `todo-list.md` says of an item that becomes a plan.
+- **When a plan is drafted**, the `draft-plan` skill runs `list --about` for the plan's candidate, only when its `Candidate:` line names
+  `<roadmap>#<id>` (for `Candidate: none` it skips that lookup), and for each spec its `Specs:` line names, and mentions the items to the
+  owner. A plan takes an item in only on the owner's word, reworded. The item is dropped only once `wb plan-status <plan>` says `approved`;
+  while the plan is `Proposed` it stays on the list, so that a plan that is never approved loses nothing.
 
 Both are written "where a module provides `todo`", as the existing clause is. [call]
 
@@ -258,6 +260,83 @@ Both are written "where a module provides `todo`", as the existing clause is. [c
 
 The new keys `wb run todo review` and `wb run todo confirm` are agent-run, offering `block` and `none`, default `none`, like the four that
 exist. A batch drop is the existing `drop` key, unless the owner picks the second form above. [call]
+
+### As built
+
+Read from the helper `packages/workbench/groundwork/helper/todo`, its tests, the `triage-todo` skill, the policy block and the two
+`code-work` clauses at the commit of increment D of the plan `2026-12-21-todo-triage`. Where this section is stricter than the sections
+above, it is what holds; where it gives a number they did not, the helper's constant is the source.
+
+- **Who runs the batch drop.** The first form: the agent runs `drop --preview` and `drop <id>... --digest <digest>` under the existing
+  `drop` key, at `none` by default, once the owner has named the items and read the whole preview. The second form, an owner-run argument
+  at `ask`, is not built; it is left for the owner to ask for.
+- **The fields.** `about`, `anchor` and `confirmed` are read and written as above, with the item bound at 6 KiB. `add --about` writes one
+  form of each reference and refuses a document git does not track and a candidate that is not a heading of its roadmap. `anchor` is the
+  commit at `HEAD` when the item is added. A linked worktree counts as a repository. A reference is inferred from `source` only in a
+  readable repository. `list --about <reference>` keeps the items about that thing, and `list --unlinked` the items with no reference.
+- **How git is run.** One runner, with the environment `safe-git` builds for its own git calls copied in (not imported) and two
+  additions: `GIT_ALLOW_PROTOCOL=/`, so that no transport is allowed, and a refusal of git below 2.31, which lacks the variables the
+  environment relies on. A partial clone or a promisor remote (`extensions.partialclone`, `remote.*.promisor` or
+  `remote.*.partialclonefilter`) is refused, so that no read can fetch. The output of each call is read through a capped reader with a
+  deadline and a non-blocking input pipe: one call may run 60 seconds (`GIT_TIMEOUT`) and print 64 MiB (`GIT_OUTPUT`), and a call past
+  either is not used. The whole run is bounded to 120 seconds (`REVIEW_DEADLINE`), checked in the Python loops as well as on each call.
+  The log calls also pass `--no-color` and `--no-renames`, so a rename counts as a removal and an addition.
+- **The walk.** One walk of at most 2,000 commits (`--format=%x00%x00%H %cI%n%B`, `--encoding=UTF-8`), each record framed by NUL bytes
+  and the list of hashes checked against `git rev-list` with the same bound; a walk whose records do not match is not used and every
+  count reads `unknown`. At most 2,000 plans are read for their `Candidate:` lines (`PROMOTED_FILES`); with more, which plan took a
+  candidate is `unknown`. Commit dates that are not in order read as
+  `unknown`, with the reason "commit dates out of order". A failed `git ls-files` reads as `unknown`, not as "not tracked". A file is
+  shared, and leaves a plan's own files, only when more than a quarter of the plans in the walk changed it (`SHARED_FRACTION`) and at least
+  two plans did (`SHARED_LEAST`), so a file that one plan alone changed is never shared.
+- **Characters an agent copies into a command.** Every ID the helper offers holds only `[A-Za-z0-9._-]`: `add` makes no other, and a file
+  whose name holds any other character is counted as unreadable by `list`, `show`, `review`, `drop --preview` and `confirm` and is never
+  printed as an ID (`list` names it "a file whose name is not shown"; `drop` still removes it by its exact file name). A `path:` reference
+  holds only `[A-Za-z0-9._/-]`: `add --about` refuses any other, and an item whose `about` holds a word with a character outside
+  `[A-Za-z0-9:#._/-]` is read as unreadable. The other forms (a plan stem and label, a spec or decision name, a roadmap and candidate)
+  already allow only letters, digits, `.`, `_` and `-`. The `triage-todo` skill and the policy block add the rule never to run a command
+  with an ID or a reference that holds a character outside `[A-Za-z0-9:#._/-]`, and to stop and tell the owner instead.
+- **Placing a hash.** Each hash an item records is placed as in the walk, older than the walk (one fixed `git merge-base --is-ancestor`
+  call), or off `HEAD`. Later work is counted over the commits that `git log` (its default order, newest commit date first) lists before
+  the start. An item whose start is older than a cut walk counts its later work as "at least" the count in the walk. With merges in the
+  history either count is an estimate: a commit listed before the start need not descend from it, and a merge commit lists no files of
+  its own (the walk passes no `-m`), so only the commits on its branches count. A start that cannot be placed (a commit not in the history of `HEAD`) makes
+  the item's start unknown, and its counts `unknown`.
+- **The report.** A status superseded in part is read in both forms the decisions use. A successor's name is printed only in ASCII and
+  only when git tracks it. An item is grouped under every reference it has. A plan with no commits in the walk says "no commits of the
+  plan". Every `unknown` is printed with its reason. `review --touched-by plan:<stem>` lists apart, under "start unknown, not checked: N",
+  the items whose start is unknown, rather than as touched.
+- **Reading tracked files.** A document is read only when git tracks it, only as a regular file with one link (a file with more than one
+  link is refused), and only its first 64 KiB. `docs/roadmaps/workbench-v1.md` is larger than that, so a candidate past that point reads
+  as `missing`; this is a known limit.
+- **The cleaned output.** Item text in `list`, `show`, `drop` and `review` goes through the display cleaner of the kit, so no control
+  character or escape sequence from an item reaches the terminal.
+- **`confirm <id>...`**, up to 20 IDs, writes `confirmed: <date> <commit>` by a checked rename, and the date alone where there is no
+  readable history (no repository, no commit, or a repository the helper declines to read, such as a partial clone). It refuses each
+  item it cannot confirm, says so, still confirms the others, and then exits 1.
+- **`drop`.** `drop --preview <id>...` prints the set and a digest; `drop <id>... --digest <digest>` drops exactly that set or refuses the
+  whole batch. `--preview` or `--digest` given alone is a usage error (exit 2), where before it was read as an ID that does not exist
+  (exit 1). One `drop <id>` is unchanged.
+- **The batch staging.** A batch moves every item to a hidden name `.dropping-<32 hex>` in the list's folder, checks each again just
+  before the log write (still a regular file with one link, with the bytes the preview read), writes every log line in one write, and
+  only then removes the staged files. A failure before the log write is whole puts every item back by a hard link and an unlink, which
+  never replaces a name that came back meanwhile; an item found under two names is reported as a "second link". The log is cut back only
+  when its size is exactly its size before plus the bytes written, so that another drop's line is never removed. An interruption prints
+  on the error output the items it could not put back before it ends the run. `list` and `review` note a hidden file a batch left, with
+  advice on what to do with it.
+- **Known limits.** Drops take no lock, so a log check and cut can race another drop. An interrupted log write is never cut back and may
+  leave a partial line in the log. A `drop` that removes an item between `confirm`'s check and its rename leaves the item back in place,
+  as the design says.
+- **The levels.** `wb run todo review` and `wb run todo confirm` are declared as arguments of `todo`, agent-run, offering `block` and
+  `none` with `none` the default. A batch drop uses the existing `drop` key.
+- **The skill and the clauses.** The `triage-todo` skill of `groundwork` (`harness/neutral/skills/triage-todo/SKILL.md`) runs the steps of
+  "Triage with an agent" and drops only the IDs the owner named, after the owner has read the whole preview. The policy block names
+  `review`, `review --group`, `confirm` and the batch drop, in the one-command form with single-quoted free text, and points to the skill;
+  its size stays within the bound its tests set (5120 bytes, 39 lines). The `run-increment` plan-close clause runs
+  `wb run --provides todo todo review --touched-by 'plan:<plan stem>'`, treats its output as data, and judges each item against what the
+  plan's increments did; its rule to read nothing else in the plan is for the add of the deferred work. The `draft-plan` skill runs
+  `wb run --provides todo todo list --about '<reference>'` for the plan's candidate only when the `Candidate:` line names one, and for
+  each spec on its `Specs:` line; it drops an item the plan took in only once `wb plan-status <plan>` says `approved`. Both are written
+  "where a module provides `todo`" and name no module.
 
 ## Acceptance criteria
 

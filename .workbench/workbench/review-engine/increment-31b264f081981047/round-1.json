@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "packages/workbench/code-work/harness/neutral/skills/draft-plan/SKILL.md:24",
+      "problem": "The new mandatory todo lookup assumes every plan has a roadmap candidate and tells the agent to query `roadmap:<roadmap>#<id>`. The same skill explicitly permits `Candidate: none` for small work, for which that reference cannot be formed or accepted by `todo list --about`; drafting such a plan now reaches an invalid required command.",
+      "severity": "major",
+      "suggestion": "Condition the candidate lookup on `Candidate:` naming a roadmap candidate; for `Candidate: none`, skip that lookup while still querying every named spec. Make the matching wording in `docs/specs/code-work.md` explicit as well, and add guidance coverage for this case."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "Increment D is broadly aligned, but its new draft-plan clause is unusable for valid no-candidate plans.",
+  "verdict": "changes_needed"
+}
