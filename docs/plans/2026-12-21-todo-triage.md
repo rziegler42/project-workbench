@@ -1,0 +1,151 @@
+# Build the todo triage
+
+Status: Proposed
+Created: 2026-12-21
+Candidate: none (an extension of the built `todo` command that the owner asked for on 2026-12-21, designed in `todo-triage.md`)
+Specs: todo-triage, todo-list, groundwork, code-work, command-permissions
+
+## Goal
+
+Build the design `todo-triage.md`, which the owner approved on 2026-12-21: an item records what it is about and when it was added;
+`list --about` finds the items about one thing; `review` groups the items and puts first those the project's history suggests are
+stale; `confirm` keeps an item out of the way for a while; a batch drop removes the items the owner names; and a skill and two clauses
+put these to use in a triage and when a plan is drafted or closed. When the plan is done, the specs say what was built.
+
+## Scope
+
+- The `todo` helper of `groundwork` (`packages/workbench/groundwork/helper/todo`), its tests and its declaration.
+- A new `groundwork` skill, `triage-todo`, and the `groundwork` policy block.
+- The `run-increment` and `draft-plan` skills of `code-work`, for the two clauses.
+- The specs `todo-triage.md`, `todo-list.md`, `groundwork.md`, `code-work.md` and `command-permissions.md`.
+
+## Non-goals
+
+- Anything the design marks out of scope: a done state, dropping by score, judgment in the helper, a shared list, a change to the capture
+  rules or to how roadmaps mark a dropped candidate.
+- The second form of the batch drop (an owner-run argument at `ask`). The design leaves it open and recommends the first; this plan builds
+  the first. The owner may ask for the second later.
+- Rewriting the existing items. They are read as they are.
+- Upgrading the other projects. That is the owner's, after this plan.
+
+## Assumptions and constraints
+
+- The owner approved the design with the batch drop run by the agent once the owner names the items (the recommended form). If the
+  owner chooses otherwise before increment C, the plan stops for a new approval.
+- A write under `packages/` locks the edit and shell tools until the owner releases the shipped approvals (`wb preview release-approvals`
+  and `wb release-approvals --digest <digest>`). Each increment is prepared in a scratch clone and copied in in one pass, then waits for the
+  owner's release before its verification can run.
+- The helper's git calls use the environment of `safe-git`'s `git_environment`, copied into the helper, not imported (`todo-triage.md`,
+  "Reading the project safely").
+- The decision `2026-10-19-tracked-pointer-rule`: nothing tracked cites an item.
+
+## Completion criteria
+
+1. Every acceptance criterion of `todo-triage.md` (1 to 13) is met by a test, or, for 13, by a run of `review` on this project's list whose
+   share of grouped items is recorded in the Result.
+2. The existing todo tests pass unchanged, other than the bound of an item rising to 6 KiB.
+3. `todo-list.md`, `groundwork.md`, `code-work.md` and `command-permissions.md` say what was built, and `todo-triage.md` has an "As built"
+   section and the status `Current`.
+
+## Increments
+
+### Increment A — What an item records, and `list --about`
+
+**Outcome:** `add` takes `--about` (up to 8, each normalized and checked) and writes `anchor`; the reader accepts `about`, `anchor` and
+`confirmed` and the 6 KiB bound; an item with no `about` infers one from its `source`; `list --about <reference>` and `list --unlinked`
+filter. The helper has one hardened git runner, used here to read `HEAD` and to test whether a document is tracked.
+**Dependencies:** none.
+**Affected areas:** `packages/workbench/groundwork/helper/todo`; new test file `packages/workbench/groundwork/tests/test_todo_about.py`;
+`packages/workbench/groundwork/tests/test_todo_add.py` and `test_todo_read.py` where the bound appears.
+**Steps:**
+1. Write the tests first: each spelling of a plan, spec and decision reference; the refusals of acceptance criterion 1; an `anchor` from a
+   test repository and none outside one; the inference of criterion 2; the filters of criterion 3; the credential scan of an `about`; a
+   fake `git` that records its arguments and environment, for the runner.
+2. Add the git runner: the environment of `safe-git`'s `git_environment` (no inherited `GIT_*`, a trusted `PATH`, the variables and the
+   `GIT_CONFIG_*` settings the design lists), fixed arguments, no shell, `--` before paths.
+3. Add the fields, the bound, the normalization, the checks, the inference and the two filters.
+4. Run the tests and see them pass.
+**Verification:** `python3 -B -W error -m unittest discover -s packages/workbench/groundwork/tests -t packages/workbench/groundwork/tests -p 'test_todo_*.py'`; `wb run code-work check`.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-21-todo-triage#A`.
+
+### Increment B — The `review` report
+
+**Outcome:** `review`, `review --group <reference>` and `review --touched-by plan:<stem>` print the report the design describes: the
+states of each kind read as one word from a fixed set, one walk of at most 2,000 commits, later work per item from its start, shared files
+left out, the order of the four rules, the caps, and the no-repository case. The declaration gains the argument `review`.
+**Dependencies:** A.
+**Affected areas:** `packages/workbench/groundwork/helper/todo`; `packages/workbench/groundwork/module.json`; new test file
+`packages/workbench/groundwork/tests/test_todo_review.py`.
+**Steps:**
+1. Write the tests first, in throwaway repositories made by the test: acceptance criteria 4 to 8 and 11, with the walk bound set low through
+   a test-only constant where criterion 5 needs it.
+2. Build the document readers, the walk, the signals, the order and the output.
+3. Add `review` to the declaration's arguments.
+4. Run the tests and see them pass.
+**Verification:** `python3 -B -W error -m unittest discover -s packages/workbench/groundwork/tests -t packages/workbench/groundwork/tests -p 'test_todo_*.py'`; `python3 -B -m unittest discover -s packages/workbench/groundwork/tests -t packages/workbench/groundwork/tests -p 'test_groundwork_module.py'` because `module.json` changed; `wb verify packages/workbench`; `wb run code-work check`.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-21-todo-triage#B`.
+
+### Increment C — `confirm` and the batch drop
+
+**Outcome:** `confirm <id>...` writes the `confirmed` line by a checked rename; `drop --preview <id>...` prints the set and a digest, and
+`drop <id>... --digest <digest>` drops exactly that set or refuses the whole batch; one `drop <id>` is unchanged. The declaration gains
+the argument `confirm`.
+**Dependencies:** A.
+**Affected areas:** `packages/workbench/groundwork/helper/todo`; `packages/workbench/groundwork/module.json`;
+`packages/workbench/groundwork/tests/test_todo_drop.py`; new test file `packages/workbench/groundwork/tests/test_todo_confirm.py`.
+**Steps:**
+1. Write the tests first: acceptance criteria 9 and 10, the 20-ID cap, and the existing single-drop behaviour.
+2. Build `confirm` and the batch drop.
+3. Add `confirm` to the declaration's arguments.
+4. Run the tests and see them pass.
+**Verification:** `python3 -B -W error -m unittest discover -s packages/workbench/groundwork/tests -t packages/workbench/groundwork/tests -p 'test_todo_*.py'`; `python3 -B -m unittest discover -s packages/workbench/groundwork/tests -t packages/workbench/groundwork/tests -p 'test_groundwork_module.py'`; `wb verify packages/workbench`; `wb run code-work check`.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-21-todo-triage#C`.
+
+### Increment D — The skill, the clauses and the specs
+
+**Outcome:** the `triage-todo` skill exists; the `groundwork` policy block names `review`, `confirm` and the batch drop; the `run-increment`
+plan-close clause runs `review --touched-by` and the `draft-plan` skill runs `list --about`, each "where a module provides `todo`"; the
+five specs say what was built.
+**Dependencies:** B, C.
+**Affected areas:** new `packages/workbench/groundwork/harness/neutral/skills/triage-todo/SKILL.md`; `packages/workbench/groundwork/module.json`
+if a skill is declared there; `packages/workbench/groundwork/files/blocks/policy.md`;
+`packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md`; `packages/workbench/code-work/harness/neutral/skills/draft-plan/SKILL.md`;
+`packages/workbench/groundwork/tests/test_todo_guidance.py`; `docs/specs/todo-triage.md`, `docs/specs/todo-list.md`, `docs/specs/groundwork.md`,
+`docs/specs/code-work.md`, `docs/specs/command-permissions.md`.
+**Steps:**
+1. Extend the guidance tests first: the skill's rules, the policy block's size bound, and that neither clause names the other module.
+2. Write the skill, the policy text and the two clauses.
+3. Write "As built" in `todo-triage.md` and set it `Current`; update the other four specs as the design's "Changes to other
+   specifications" says.
+4. Run `review` on this project's list and record the share of grouped items (acceptance criterion 13).
+**Verification:** `python3 -B -W error -m unittest discover -s packages/workbench/groundwork/tests -t packages/workbench/groundwork/tests`; `python3 -B -m unittest discover -s packages/workbench/code-work/tests -t packages/workbench/code-work/tests`; `wb verify packages/workbench`; `wb run code-work check`.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-21-todo-triage#D`.
+
+## Verification for the plan as a whole
+
+Each increment's recorded verification stands unless a later increment changed its inputs. B, C and D change the helper and the
+declaration after A, so the whole groundwork test folder, which D runs, is the rerun for A to C. No repository-wide suite: the installer
+and the other modules are not changed. The risk that would call for one is a change to how the installer reads a declaration's arguments,
+which this plan does not make.
+
+## Risks and sensitive actions
+
+- The helper starts reading tracked files and running `git`, from values that an item file holds. This is the surface the policy names
+  for a security review; the owner decides whether one runs, and when. The rules of "Reading the project safely" are built and tested in
+  A and B.
+- Each increment writes under `packages/`, which locks the tools until the owner releases the shipped approvals.
+- `drop` gains a form that removes up to 20 items at once. The items are untracked; each is printed and logged, so a mistaken drop can be
+  added again from that text.
+
+## Review record
+
+Empty until a review is asked for.
+
+## Deferred work
+
+- The second form of the batch drop, if the owner wants it.
+- The upgrade of the other projects to the new helper.
+
+## Result
+
+Empty until work starts.
