@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "Candidate line; Scope and Increment A, step 4",
+      "problem": "The plan classifies itself as `Candidate: none` for a wording change, but it explicitly changes the direction of the Current `knowledge-tools.md` specification: it replaces the open knowledge-base name/capability and records an external package as built. That is not a correction following a finding, and the referenced `workbench-v1#knowledge-base-package` candidate is dropped rather than a candidate that authorizes this new direction.",
+      "severity": "major",
+      "suggestion": "Create or identify an active roadmap candidate for this repository-level direction change, obtain the required owner direction checkpoint for it, and name that candidate in the plan. If the intent is only a narrowly evidenced correction, remove the directional spec changes and keep the plan scoped to the skill wording."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The plan's implementation outline is concrete, but its candidate classification does not match its proposed direction change to the knowledge-tools specification.",
+  "verdict": "changes_needed"
+}
