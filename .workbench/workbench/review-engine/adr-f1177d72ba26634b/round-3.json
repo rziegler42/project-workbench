@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R3-F1",
+      "location": "Evidence, second and third bullets",
+      "problem": "The stated repository survey and code review do not meet the project requirement to record evidence provenance: they give a commit and conclusion, but not what was run or the tool versions. The survey's claim that these are the only cross-project collisions is material to the decision's scope.",
+      "severity": "major",
+      "suggestion": "Add provenance for each review: the exact read-only command(s) or review method, relevant tool/version information, commit, and conclusion."
+    }
+  ],
+  "format": 1,
+  "round": 3,
+  "summary": "The decision addresses the earlier run-name collision, but its material supporting evidence lacks required provenance.",
+  "verdict": "changes_needed"
+}

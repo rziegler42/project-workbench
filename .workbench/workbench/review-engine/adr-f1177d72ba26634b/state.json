@@ -1,0 +1,160 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-21T19:45:05Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The record now says which places work at once (main checkout, nested worktree, second clone) and that a linked worktree outside the checkout stays unsupported as a separate decision"
+    },
+    {
+      "at": "2026-12-21T19:46:42Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R2-F1",
+      "reason": "The run name now always ends in eight hex digits read from the system random source, also with no branch; the chance and the absence of a gate check are stated"
+    },
+    {
+      "at": "2026-12-21T19:48:29Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R3-F1",
+      "reason": "The survey and review evidence now give the tool, its version, the model, the method or tools used, the commit, the date, the conclusion and the survey limit"
+    },
+    {
+      "at": "2026-12-21T19:50:45Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R4-F1",
+      "reason": "The incident now rests on the owner report and on the code at the named commit that causes it; unbacked detail about which files were overwritten was removed"
+    }
+  ],
+  "format": 1,
+  "generation": 10,
+  "kind": "adr",
+  "path": "docs/decisions/2026-12-21-agent-scratch-keyed-by-project-and-run.md",
+  "rounds": [
+    {
+      "at": "2026-12-21T19:44:45Z",
+      "bridge": "ask-codex",
+      "document_sha256": "4ac5c81f9ca4812dfe2634db45814cd790321fdce6baaab1e7a2422dfbf0a3ad",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        }
+      ],
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "82430731bdcc470687694b6a1b7eba87dc9bad4f0f3a552fdaff2b3711bce814",
+      "usage": {
+        "input_tokens": 394283,
+        "output_tokens": 4036,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-21T19:46:15Z",
+      "bridge": "ask-codex",
+      "document_sha256": "82da6fe3196093b2b080f2306bbd35af76495f25f12fa555422e8dfdbdbc2082",
+      "file": "round-2.json",
+      "findings": [
+        {
+          "id": "R2-F1",
+          "severity": "major"
+        }
+      ],
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "f3ce761b5084b1280afab8606500463f2a0e1c6f8f9990ad6d2e836c5d635514",
+      "usage": {
+        "input_tokens": 117799,
+        "output_tokens": 2295,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-21T19:48:18Z",
+      "bridge": "ask-codex",
+      "document_sha256": "dcfc030e32266e00e38245b2d4c432f4702a622df08f2390944b76177df80b7d",
+      "file": "round-3.json",
+      "findings": [
+        {
+          "id": "R3-F1",
+          "severity": "major"
+        }
+      ],
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 3,
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "befc895136721f69ed5fdd634ab43edc2a7b0c8adad5b990a8553d021ae8af98",
+      "usage": {
+        "input_tokens": 191679,
+        "output_tokens": 3355,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-21T19:50:33Z",
+      "bridge": "ask-codex",
+      "document_sha256": "8d651f03d82f6a44f17972a61ab0e23cc68eb82215eb5f58bacf4f55a430ef70",
+      "file": "round-4.json",
+      "findings": [
+        {
+          "id": "R4-F1",
+          "severity": "major"
+        }
+      ],
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 4,
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "4e398b99d9b219526bc2d8b14f7e2be043f9e95952123851ca35afd558411f53",
+      "usage": {
+        "input_tokens": 68705,
+        "output_tokens": 2016,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    }
+  ],
+  "seal": "3631c804274b07e8e29e240d8d5c326c3b07a8e6969c8e4ab386024148259ac2",
+  "window": {
+    "bound": 4,
+    "first": 1
+  }
+}

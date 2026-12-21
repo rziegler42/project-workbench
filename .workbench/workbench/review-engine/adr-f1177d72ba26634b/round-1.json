@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "Context (second bullet) and Decision item 2",
+      "problem": "The record only explains nested worktrees. A normal linked Git worktree outside the main checkout has a `.git` file, not directory; the current `project.find_root` ignores it and cannot ascend to the main checkout, so the gate refuses it. This conflicts with the stated goal of concurrent reviews on different branches unless those worktrees happen to be nested inside the main checkout.",
+      "severity": "major",
+      "suggestion": "Explicitly decide and document whether external linked worktrees must work. If they must, specify how the gate resolves their common project/manifest safely; otherwise state that they remain unsupported and narrow the concurrent-branch goal accordingly."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The decision leaves ordinary external Git worktrees unresolved despite presenting concurrent branch reviews as a goal.",
+  "verdict": "changes_needed"
+}

@@ -1,6 +1,6 @@
 # The workbench names a confined agent's scratch directory, keyed by the user and the agent
 
-Status: Accepted by Robert Ziegler <25854477+rziegler42@users.noreply.github.com> on 2026-12-07
+Status: Superseded by 2026-12-21-agent-scratch-keyed-by-project-and-run
 Date: 2026-12-07
 
 ## Context

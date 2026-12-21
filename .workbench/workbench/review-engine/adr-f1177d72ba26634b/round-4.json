@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R4-F1",
+      "location": "Evidence — “The collision”",
+      "problem": "The central incident is supported only by unspecified “reports to the owner.” Unlike the other evidence bullets, it does not record what was run, tool versions, or the commit/revision context, so it does not meet the repository’s required evidence provenance.",
+      "severity": "major",
+      "suggestion": "Add a provenance line for the two reviews (commands or workflow, relevant tool versions, project revisions, date, and conclusion), or cite durable records containing that information."
+    }
+  ],
+  "format": 1,
+  "round": 4,
+  "summary": "The central collision evidence lacks required provenance.",
+  "verdict": "changes_needed"
+}

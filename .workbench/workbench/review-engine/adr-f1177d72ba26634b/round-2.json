@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "Decision, item 4, first bullet (the no-branch fallback)",
+      "problem": "The specified skill uses the fixed run name `run` when there is no branch. Two concurrent detached-HEAD/no-branch reviews in the same project will therefore use the same run folder and can again overwrite or execute each other’s probes. This contradicts the decision’s central claim that each run has its own folder.",
+      "severity": "major",
+      "suggestion": "Always add a per-session random suffix (including for the no-branch case), and state how uniqueness is enforced or how a pre-existing run folder is handled."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The proposed per-run scheme still deterministically collides for sessions without a branch.",
+  "verdict": "changes_needed"
+}
