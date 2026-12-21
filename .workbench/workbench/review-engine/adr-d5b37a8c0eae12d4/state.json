@@ -1,0 +1,14 @@
+{
+  "closed": null,
+  "decisions": [],
+  "format": 1,
+  "generation": 1,
+  "kind": "adr",
+  "path": "docs/decisions/2026-12-21-knowledge-modules-may-let-the-agent-write-their-records-and-ask-the-owners-servers.md",
+  "rounds": [],
+  "seal": "d23b45e538e32d65eaae3180d14441ed920f41a08d85bfa83098eb181a3bda73",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}
