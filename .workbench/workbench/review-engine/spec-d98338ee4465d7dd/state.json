@@ -1,0 +1,96 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-21T13:45:02Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The order was consistent but worded loosely; the spec now says only the rule 1 states move a group and every other state leaves it to rules 2 and 3"
+    },
+    {
+      "at": "2026-12-21T13:45:03Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F2",
+      "reason": "A date-only confirmation now counts as the first commit dated after that day, the same fallback as the added date"
+    }
+  ],
+  "format": 1,
+  "generation": 5,
+  "kind": "spec",
+  "path": "docs/specs/todo-triage.md",
+  "rounds": [
+    {
+      "at": "2026-12-21T13:44:47Z",
+      "bridge": "ask-codex",
+      "document_sha256": "21049c4ecd73d1ddeb13bc7a5ba17b5b1da2a7af72995f11cceb886858fdec73",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        },
+        {
+          "id": "R1-F2",
+          "severity": "major"
+        }
+      ],
+      "mismatch": false,
+      "model": "gpt-5.6-luna",
+      "n": 1,
+      "profile": "measured",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-luna",
+        "options": {}
+      },
+      "sha256": "fe30b5c1fa6a17c16605269e5b9191046f63af8addb2d0d55b8b5713a35d2023",
+      "usage": {
+        "input_tokens": 162776,
+        "output_tokens": 2920,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-21T13:45:59Z",
+      "bridge": "ask-codex",
+      "document_sha256": "b2a8c3215034a3ac66d51f0e5019655026646681ad62ca3402b9fc4c82790a07",
+      "file": "round-2.json",
+      "findings": [
+        {
+          "id": "R2-F1",
+          "severity": "minor"
+        },
+        {
+          "id": "R2-F2",
+          "severity": "minor"
+        }
+      ],
+      "mismatch": false,
+      "model": "gpt-5.6-luna",
+      "n": 2,
+      "profile": "measured",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-luna",
+        "options": {}
+      },
+      "sha256": "4c18c9db0feb589d68509c638d2182374e098d296a33ccb8aa5386aa859662b9",
+      "usage": {
+        "input_tokens": 91584,
+        "output_tokens": 2327,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "f3ef670ea7ad51347570c3b5acec578e41f7a84af11530d8d6e2e87de74535f4",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

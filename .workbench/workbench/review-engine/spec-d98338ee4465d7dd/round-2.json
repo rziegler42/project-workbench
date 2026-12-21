@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "docs/specs/todo-triage.md:165-166",
+      "problem": "The `confirmed` date fallback is undefined when no commit exists after the recorded date. That leaves later-work counts and ordering unspecified for valid date-only confirmations from a repository-less run.",
+      "severity": "minor",
+      "suggestion": "Specify the result explicitly, such as treating the start as having no later commits and reporting zero, or reporting the count as unknown."
+    },
+    {
+      "id": "R2-F2",
+      "location": "docs/specs/todo-triage.md:116, 164-166",
+      "problem": "The spec validates malformed anchor and commit hashes but does not define validation or fallback behavior for malformed `confirmed` dates, even though items may be hand-written or from older versions and the date drives age and ordering.",
+      "severity": "minor",
+      "suggestion": "Define the accepted date format and state that an invalid date makes confirmation unusable, with a deterministic report and ordering fallback."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The revised ordering and date-only confirmation rules resolve the prior findings, but edge cases for missing post-confirmation commits and malformed confirmation dates remain unspecified.",
+  "verdict": "no_meaningful_changes"
+}

@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "docs/specs/todo-triage.md:191 and acceptance criterion 4",
+      "problem": "The ordering rules contradict each other: the review order says completed plans rank by later work and age, and later says completed ranks nothing, while criterion 4 says a completed plan ranks like an approved plan.",
+      "severity": "major",
+      "suggestion": "Choose one ranking rule and state it consistently in the behavior section and acceptance criteria."
+    },
+    {
+      "id": "R1-F2",
+      "location": "docs/specs/todo-triage.md:116, 155, 164",
+      "problem": "`confirmed` may contain only a date when confirmation occurred without a repository, but later-work measurement defines the start only as the later of the anchor and confirmed commit. It does not define how a date-only confirmation affects the start once a repository is available.",
+      "severity": "major",
+      "suggestion": "Specify whether a date-only confirmation is converted to a commit boundary, treated like the added date, or causes later-work counts to be unknown."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "Two major specification gaps need resolution: contradictory ranking semantics and undefined handling of date-only confirmations.",
+  "verdict": "changes_needed"
+}
