@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R4-F1",
+      "location": "packages/workbench/groundwork/helper/todo:2053-2055",
+      "problem": "An interruption during the batch log write can still truncate a concurrently appended ordinary-drop log entry. With `written=None`, `cut_log` accepts any current size from `size` through `size + len(data)`; therefore an interrupted write that wrote no bytes (or a small prefix), followed by another drop whose line fits in that range, causes `ftruncate(log, size)` to remove the other drop's valid entry. This contradicts the documented guarantee that rollback is skipped when another writer appended.",
+      "severity": "major",
+      "suggestion": "Do not truncate when the batch's exact written-byte count is unknown, unless synchronization makes ownership of the appended bytes provable. Report that the log may contain lines for kept items; alternatively serialize all log writers with a shared lock."
+    }
+  ],
+  "format": 1,
+  "round": 4,
+  "summary": "The interrupted-write rollback can lose a concurrent drop-log entry.",
+  "verdict": "changes_needed"
+}

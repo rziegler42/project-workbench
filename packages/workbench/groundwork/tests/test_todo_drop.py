@@ -18,6 +18,7 @@ todo = support_helpers.load("todo")
 
 FOLDER = ".workbench/local/todo"
 TODAY = datetime.date(2026, 11, 11)
+ADVICE = "a hidden file whose title is in dropped.log was dropped; move any other back to <id>.md"
 GITHUB = "gh" + "p_" + "A" * 36
 
 
@@ -339,6 +340,410 @@ class Output(Base):
             self.assertEqual(1, code)
             self.assertTrue(err.startswith("refused: the output cannot be written in the encoding"), err)
         self.assertEqual(["a.md"], self.files())
+
+
+class Batch(Base):
+    """A batch drop: ``drop --preview <id>...`` prints the set and a digest; ``drop <id>... --digest <digest>`` drops exactly that set
+    (plan ``2026-12-21-todo-triage``, increment C)."""
+
+    def preview(self, *identifiers):
+        code, out, err = self.call("drop", "--preview", *identifiers)
+        self.assertEqual((0, ""), (code, err), out)
+        last = out.rstrip("\n").split("\n")[-1]
+        self.assertRegex(last, r"\Adigest: [0-9a-f]{32}\Z")
+        return out, last[len("digest: "):]
+
+    def test_the_preview_prints_each_item_as_show_does_and_a_digest_and_changes_nothing(self):
+        self.item("b", "Second", body="Body\n")
+        self.item("a", "First", source="s")
+        out, digest = self.preview("b", "a")
+        shown = self.call("show", "a")[1] + self.call("show", "b")[1]
+        self.assertEqual(shown + "digest: %s\n" % digest, out)
+        self.assertEqual(digest, self.preview("a", "b")[1])   # the order given does not matter
+        self.assertEqual(["a.md", "b.md"], self.files())
+
+    def test_the_digest_drops_exactly_the_previewed_set(self):
+        for name in ("a", "b", "c"):
+            self.item(name, "Item " + name)
+        _, digest = self.preview("a", "b")
+        code, out, err = self.call("drop", "a", "b", "--digest", digest)
+        self.assertEqual((0, ""), (code, err))
+        self.assertIn("dropped: a\ntitle: Item a\n", out)
+        self.assertIn("dropped: b\ntitle: Item b\n", out)
+        self.assertEqual(["c.md", "dropped.log"], self.files())
+        self.assertEqual("2026-11-11\ta\tItem a\n2026-11-11\tb\tItem b\n", self.log())
+
+    def test_a_changed_item_refuses_the_whole_batch(self):
+        self.item("a", "Item a")
+        self.item("b", "Item b")
+        _, digest = self.preview("a", "b")
+        self.item("b", "Item b", body="changed\n")
+        self.assertIn("nothing was dropped", self.refused("drop", "a", "b", "--digest", digest))
+        self.assertEqual(["a.md", "b.md"], self.files())
+
+    def test_a_different_set_refuses_the_whole_batch(self):
+        for name in ("a", "b", "c"):
+            self.item(name, "Item " + name)
+        _, digest = self.preview("a", "b")
+        for argv in (("a", "c"), ("a", "b", "c"), ("a",)):
+            with self.subTest(argv=argv):
+                self.assertIn("nothing was dropped", self.refused("drop", *argv, "--digest", digest))
+        self.assertEqual(["a.md", "b.md", "c.md"], self.files())
+
+    def test_a_log_that_cannot_take_every_line_refuses_the_whole_batch_before_anything_is_removed(self):
+        self.item("a", "Item a")
+        self.item("b", "Item b")
+        _, digest = self.preview("a", "b")
+        line = len("2026-11-11\ta\tItem a\n")
+        self.put(FOLDER + "/dropped.log", "x" * (todo.MAX_LOG - line - 1))
+        self.assertIn("trim it by hand", self.refused("drop", "a", "b", "--digest", digest))
+        self.assertEqual(["a.md", "b.md", "dropped.log"], self.files())
+
+    def test_a_missing_or_unreadable_item_refuses_the_preview(self):
+        self.item("a", "Item a")
+        self.put(FOLDER + "/bad.md", "not an item")
+        self.assertIn("nope", self.refused("drop", "--preview", "a", "nope"))
+        self.assertIn("bad", self.refused("drop", "--preview", "a", "bad"))
+        self.assertEqual(["a.md", "bad.md"], self.files())
+
+    def test_at_most_20_ids_in_a_preview_and_a_batch(self):
+        for number in range(21):
+            self.item("i%02d" % number, "Item %02d" % number)
+        names = ["i%02d" % number for number in range(21)]
+        self.assertIn("20", self.refused("drop", "--preview", *names))
+        _, digest = self.preview(*names[:20])
+        self.assertIn("20", self.refused("drop", *names, "--digest", digest))
+        self.assertEqual(0, self.call("drop", *names[:20], "--digest", digest)[0])
+        self.assertEqual(["dropped.log", "i20.md"], self.files())
+
+    def test_a_digest_that_is_not_one_and_wrong_forms_are_refused(self):
+        self.item("a", "Item a")
+        self.item("b", "Item b")
+        self.assertIn("digest", self.refused("drop", "a", "b", "--digest", "XYZ"))
+        for argv in (["drop", "--preview"], ["drop", "a", "b", "--digest"], ["drop", "a", "b"]):
+            with self.subTest(argv=argv):
+                code, out, err = self.call(*argv)
+                self.assertEqual((2, ""), (code, out))
+                self.assertIn("usage: todo", err)
+                self.assertIn("--digest", err)
+        self.assertEqual(["a.md", "b.md"], self.files())
+
+    def test_one_id_with_its_digest_drops_it(self):
+        self.item("a", "Item a")
+        _, digest = self.preview("a")
+        self.assertEqual(0, self.call("drop", "a", "--digest", digest)[0])
+        self.assertEqual(["dropped.log"], self.files())
+
+
+class AllOrNothing(Base):
+    """A batch drop removes every item or none: each item is first moved to a hidden name, checked against its previewed bytes, logged in one
+    write, and only then removed (plan ``2026-12-21-todo-triage``, increment C)."""
+
+    preview = Batch.preview
+
+    def three(self):
+        for name in ("a", "b", "c"):
+            self.item(name, "Item " + name)
+        return self.preview("a", "b", "c")[1]
+
+    def at_staging(self, change):
+        """Run `change(name)` just before an item file is moved, as another program might."""
+        real = os.rename
+
+        def rename(source, target, *args, **kwargs):
+            if isinstance(source, str) and source.endswith(".md"):
+                change(source)
+            return real(source, target, *args, **kwargs)
+        return unittest.mock.patch.object(todo.os, "rename", rename)
+
+    def check_nothing_dropped(self, code, out, err, files):
+        self.assertEqual(1, code, err)
+        self.assertEqual("", out)
+        self.assertIn("nothing was dropped", err)
+        self.assertEqual(files, self.files())
+        self.assertFalse(os.path.exists(self.path("dropped.log")) and self.log())
+
+    def test_an_item_replaced_between_preview_and_drop_keeps_every_item(self):
+        digest = self.three()
+
+        def replace(name):
+            if name == "c.md":
+                self.item("c", "Item c", body="replaced\n")
+        with self.at_staging(replace):
+            code, out, err = self.call("drop", "a", "b", "c", "--digest", digest)
+        self.check_nothing_dropped(code, out, err, ["a.md", "b.md", "c.md", "dropped.log"])
+        self.assertIn("replaced", slurp(self.path("c.md")).decode("utf-8"))
+
+    def test_an_item_removed_between_preview_and_drop_keeps_every_other_item(self):
+        digest = self.three()
+
+        def remove(name):
+            if name == "b.md":
+                os.unlink(self.path("b.md"))
+        with self.at_staging(remove):
+            code, out, err = self.call("drop", "a", "b", "c", "--digest", digest)
+        self.check_nothing_dropped(code, out, err, ["a.md", "c.md", "dropped.log"])
+
+    def test_a_log_write_that_fails_keeps_every_item(self):
+        digest = self.three()
+
+        def fail(*args):
+            raise OSError(5, "Input/output error")
+        with unittest.mock.patch.object(todo.os, "write", fail):
+            code, out, err = self.call("drop", "a", "b", "c", "--digest", digest)
+        self.check_nothing_dropped(code, out, err, ["a.md", "b.md", "c.md", "dropped.log"])
+
+    def short_write(self):
+        """A write that puts a real prefix of the bytes into the file, as a full disk might."""
+        real = os.write
+        return unittest.mock.patch.object(todo.os, "write", lambda descriptor, data: real(descriptor, data[:len(data) - 5]))
+
+    def test_a_short_log_write_keeps_every_item_and_the_log_as_it_was(self):
+        self.put("%s/dropped.log" % FOLDER, "2026-11-01\told\tAn old line\n")
+        digest = self.three()
+        with self.short_write():
+            code, out, err = self.call("drop", "a", "b", "c", "--digest", digest)
+        self.assertEqual(1, code, err)
+        self.assertIn("nothing was dropped", err)
+        self.assertNotIn("may hold lines", err)
+        self.assertEqual(["a.md", "b.md", "c.md", "dropped.log"], self.files())
+        self.assertEqual("2026-11-01\told\tAn old line\n", self.log())   # the part written is cut away
+
+    def test_a_short_log_write_that_cannot_be_cut_back_says_the_log_may_hold_lines_for_items_kept(self):
+        digest = self.three()
+
+        def fail(*args):
+            raise OSError(5, "Input/output error")
+        with self.short_write(), unittest.mock.patch.object(todo.os, "ftruncate", fail):
+            code, out, err = self.call("drop", "a", "b", "c", "--digest", digest)
+        self.assertEqual(1, code, err)
+        self.assertIn("may hold lines for items that were kept", err)
+        self.assertEqual(["a.md", "b.md", "c.md", "dropped.log"], self.files())
+
+    def test_a_name_that_comes_back_just_before_the_put_back_is_never_replaced(self):
+        digest = self.three()
+        armed, real_link = [], os.link
+
+        def link(source, target, *args, **kwargs):
+            if armed and target == "a.md":   # the name comes back just before the put-back
+                armed.clear()
+                self.item("a", "A new item a")
+            return real_link(source, target, *args, **kwargs)
+
+        def stage_change(name):
+            if name == "c.md":
+                self.item("c", "Item c", body="replaced\n")
+                armed.append(True)
+        with self.at_staging(stage_change), unittest.mock.patch.object(todo.os, "link", link):
+            code, out, err = self.call("drop", "a", "b", "c", "--digest", digest)
+        self.assertEqual(1, code, err)
+        self.assertIn("A new item a", slurp(self.path("a.md")).decode("utf-8"))   # the new file is kept
+        left = [name for name in self.files() if name.startswith(".")]
+        self.assertEqual(1, len(left), self.files())
+        self.assertIn(left[0], err)
+        self.assertIn("Item a", slurp(self.path(left[0])).decode("utf-8"))
+
+    def test_an_interruption_during_staging_puts_every_item_back(self):
+        digest = self.three()
+
+        def interrupt(name):
+            if name == "c.md":
+                raise KeyboardInterrupt()
+        with self.at_staging(interrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                self.call("drop", "a", "b", "c", "--digest", digest)
+        self.assertEqual(["a.md", "b.md", "c.md", "dropped.log"], self.files())
+        self.assertEqual("", self.log())
+
+    def interrupted_write(self, before=None):
+        """``(error output, log)`` of a batch drop interrupted after its write put 10 bytes in the log; `before` runs at the write."""
+        digest = self.three()
+        real = os.write
+
+        def write(descriptor, data):
+            if before:
+                before()
+            real(descriptor, data[:10])
+            raise KeyboardInterrupt()
+        out, err = io.StringIO(), io.StringIO()
+        with unittest.mock.patch.object(todo.os, "write", write):
+            with self.assertRaises(KeyboardInterrupt):
+                todo.main(["drop", "a", "b", "c", "--digest", digest], io.StringIO(""), out, err, self.root, False)
+        self.assertEqual(["a.md", "b.md", "c.md", "dropped.log"], self.files())   # every item is put back
+        return err.getvalue(), self.log()
+
+    def test_an_interruption_during_the_log_write_puts_every_item_back_and_leaves_the_log_uncut(self):
+        err, log = self.interrupted_write()
+        self.assertEqual("2026-11-11", log)   # what was written is not known, so nothing is cut: a partial line stays
+        self.assertIn("may hold lines for items that were kept", err)
+
+    def test_an_interruption_during_the_log_write_keeps_a_line_another_drop_appended(self):
+        def other():
+            with open(self.path("dropped.log"), "a", encoding="utf-8") as handle:
+                handle.write("2026-11-11\tother\tAnother drop\n")
+        err, log = self.interrupted_write(other)
+        self.assertTrue(log.startswith("2026-11-11\tother\tAnother drop\n"), log)
+        self.assertIn("may hold lines for items that were kept", err)
+
+    def hidden_holding(self, text):
+        found = [name for name in self.files() if name.startswith(".dropping-") and text in slurp(self.path(name)).decode("utf-8")]
+        self.assertEqual(1, len(found), self.files())
+        return self.path(found[0])
+
+    def test_a_staged_item_changed_while_a_later_one_is_staged_keeps_every_item(self):
+        digest = self.three()
+
+        def change(name):
+            if name == "c.md":
+                with open(self.hidden_holding("Item a"), "a", encoding="utf-8") as handle:
+                    handle.write("changed while staged\n")
+        with self.at_staging(change):
+            code, out, err = self.call("drop", "a", "b", "c", "--digest", digest)
+        self.check_nothing_dropped(code, out, err, ["a.md", "b.md", "c.md", "dropped.log"])
+        self.assertIn("changed while staged", slurp(self.path("a.md")).decode("utf-8"))
+
+    def test_a_staged_item_given_a_second_link_keeps_every_item(self):
+        digest = self.three()
+
+        def link(name):
+            if name == "c.md":
+                os.link(self.hidden_holding("Item b"), os.path.join(self.root, "elsewhere"))
+        with self.at_staging(link):
+            code, out, err = self.call("drop", "a", "b", "c", "--digest", digest)
+        self.assertEqual(1, code, err)
+        self.assertIn("nothing was dropped", err)
+        self.assertEqual("", self.log())
+
+    def test_a_short_write_after_another_line_was_appended_does_not_cut_that_line(self):
+        digest = self.three()
+
+        def append(name):
+            if name == "a.md":
+                with open(self.path("dropped.log"), "a", encoding="utf-8") as handle:
+                    handle.write("2026-11-11\tother\tAnother drop\n")
+        with self.at_staging(append), self.short_write():
+            code, out, err = self.call("drop", "a", "b", "c", "--digest", digest)
+        self.assertEqual(1, code, err)
+        self.assertIn("may hold lines for items that were kept", err)
+        self.assertTrue(self.log().startswith("2026-11-11\tother\tAnother drop\n"), self.log())
+        self.assertEqual(["a.md", "b.md", "c.md", "dropped.log"], self.files())
+
+    def test_an_item_put_back_whose_hidden_name_cannot_be_removed_is_reported_as_back_with_a_second_link(self):
+        digest = self.three()
+        real = os.unlink
+
+        def unlink(name, *args, **kwargs):
+            if name.startswith(".dropping-") and armed:
+                raise OSError(1, "Operation not permitted")
+            return real(name, *args, **kwargs)
+        armed = []
+
+        def change(name):
+            if name == "c.md":
+                self.item("c", "Item c", body="replaced\n")
+                armed.append(True)
+        with self.at_staging(change), unittest.mock.patch.object(todo.os, "unlink", unlink):
+            code, out, err = self.call("drop", "a", "b", "c", "--digest", digest)
+        self.assertEqual(1, code, err)
+        self.assertNotIn("could not be put back", err)
+        self.assertIn("back under its name", err)
+        self.assertIn("second link", err)
+        hidden = [name for name in self.files() if name.startswith(".")]
+        self.assertEqual(3, len(hidden), self.files())
+        for name in hidden:
+            self.assertIn(name, err)
+        self.assertEqual(["a.md", "b.md", "c.md", "dropped.log"], [name for name in self.files() if not name.startswith(".")])
+
+    def test_an_interruption_names_on_the_error_output_the_items_it_could_not_put_back(self):
+        digest = self.three()
+
+        def interfere(name):
+            if name == "b.md":
+                self.item("a", "A new item a")
+            if name == "c.md":
+                raise KeyboardInterrupt()
+        out, err = io.StringIO(), io.StringIO()
+        with self.at_staging(interfere):
+            with self.assertRaises(KeyboardInterrupt):
+                todo.main(["drop", "a", "b", "c", "--digest", digest], io.StringIO(""), out, err, self.root, False)
+        hidden = [name for name in self.files() if name.startswith(".")]
+        self.assertEqual(1, len(hidden), self.files())
+        self.assertIn("a", err.getvalue())
+        self.assertIn(hidden[0], err.getvalue())
+        self.assertIn("could not be put back", err.getvalue())
+
+    def test_list_and_review_name_the_files_an_interrupted_batch_left(self):
+        self.item("a", "Item a")
+        names = [".dropping-%032x" % number for number in range(7)]
+        for name in names:
+            self.put("%s/%s" % (FOLDER, name), header("Hidden", "2026-11-01"))
+        expected = "note: 7 items left hidden by an interrupted batch drop: %s and 2 more; %s" % (" ".join(names[:5]), ADVICE)
+        for argv in (["list"], ["review"]):
+            with self.subTest(argv=argv):
+                code, out, err = self.call(*argv)
+                self.assertEqual(0, code, err)
+                self.assertIn(expected, out.split("\n"))
+                self.assertIn("Item a", out)
+        self.put("%s/.dropping-junk" % FOLDER, "x")   # a name of another form is not counted
+        os.unlink(self.path(names[0]))
+        self.assertIn("note: 6 items left hidden by an interrupted batch drop: %s and 1 more; %s" % (" ".join(names[1:6]), ADVICE),
+                      self.call("list")[1].split("\n"))
+
+    def test_list_says_nothing_of_hidden_files_when_there_are_none(self):
+        self.item("a", "Item a")
+        self.assertNotIn("left hidden", self.call("list")[1])
+
+    def test_an_unlink_that_fails_reports_what_was_dropped_and_the_file_left(self):
+        digest = self.three()
+        real, calls = os.unlink, []
+
+        def unlink(name, *args, **kwargs):
+            calls.append(name)
+            if len(calls) == 2:
+                raise OSError(1, "Operation not permitted")
+            return real(name, *args, **kwargs)
+        with unittest.mock.patch.object(todo.os, "unlink", unlink):
+            code, out, err = self.call("drop", "a", "b", "c", "--digest", digest)
+        self.assertEqual(1, code, err)
+        left = [name for name in self.files() if name.startswith(".")]
+        self.assertEqual(1, len(left), self.files())
+        self.assertEqual(["dropped.log"], [name for name in self.files() if not name.startswith(".")])
+        self.assertIn(left[0], err)
+        self.assertIn("b", err)
+        self.assertEqual("2026-11-11\ta\tItem a\n2026-11-11\tb\tItem b\n2026-11-11\tc\tItem c\n", self.log())
+        self.assertIn("dropped: a\n", out)
+        self.assertIn("dropped: c\n", out)
+
+    def test_a_restore_that_fails_says_so_and_names_the_hidden_file(self):
+        digest = self.three()
+
+        def interfere(name):
+            if name == "b.md":
+                self.item("a", "A new item a")   # a new file where a staged item would go back
+            if name == "c.md":
+                self.item("c", "Item c", body="replaced\n")
+        with self.at_staging(interfere):
+            code, out, err = self.call("drop", "a", "b", "c", "--digest", digest)
+        self.assertEqual(1, code, err)
+        left = [name for name in self.files() if name.startswith(".")]
+        self.assertEqual(1, len(left), self.files())
+        self.assertIn(left[0], err)
+        self.assertIn("could not be put back", err)
+        self.assertIn("Item a", slurp(self.path(left[0])).decode("utf-8"))
+        self.assertEqual(["a.md", "b.md", "c.md", "dropped.log"], [name for name in self.files() if not name.startswith(".")])
+
+    def test_the_hidden_names_are_not_listed_while_a_batch_runs(self):
+        digest = self.three()
+        seen = []
+
+        def look(name):
+            if name == "c.md":
+                seen.append(self.call("list")[1])
+        with self.at_staging(look):
+            self.assertEqual(0, self.call("drop", "a", "b", "c", "--digest", digest)[0])
+        self.assertEqual(1, len(seen))
+        self.assertNotIn("Item a", seen[0])
+        self.assertIn("Item c", seen[0])
 
 
 if __name__ == "__main__":

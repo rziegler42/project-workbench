@@ -64,7 +64,8 @@
         "list",
         "show",
         "drop",
-        "review"
+        "review",
+        "confirm"
       ]
     }
   },

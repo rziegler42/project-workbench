@@ -1,0 +1,285 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-21T18:02:22Z",
+      "choice": "rejected",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The slug function strips leading dashes, so add cannot make an ID that starts with two dashes; such a word was never a droppable ID"
+    },
+    {
+      "at": "2026-12-21T18:02:22Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F2",
+      "reason": "The batch now stages every item under a hidden name, checks the bytes, writes the log once and only then removes them; any failure restores the set and exits 1"
+    },
+    {
+      "at": "2026-12-21T18:02:22Z",
+      "choice": "rejected",
+      "earlier": [],
+      "finding": "R1-F3",
+      "reason": "The design accepts the window between the check and the rename as a known limit, like the other races of the todo list; item writers share no lock, and the items are untracked and recoverable from the log"
+    },
+    {
+      "at": "2026-12-21T18:11:43Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R2-F1",
+      "reason": "A short log write now truncates the log back before every item is put back; after a whole log write the batch counts as done, and a hidden file a failed removal leaves is reported by list"
+    },
+    {
+      "at": "2026-12-21T18:20:30Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R3-F1",
+      "reason": "Every staged item is checked again for its bytes and single link just before the log write, and any change puts the whole set back"
+    },
+    {
+      "at": "2026-12-21T18:20:30Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R3-F2",
+      "reason": "The log is cut back only when its size shows no other writer appended; otherwise it is left and the refusal says it may hold lines for kept items; a shared lock is out of scope and recorded as a known limit"
+    },
+    {
+      "at": "2026-12-21T18:29:20Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R4-F1",
+      "reason": "When the bytes this batch wrote are unknown, the log is never cut; the note says it may hold lines for items that were kept"
+    }
+  ],
+  "format": 1,
+  "generation": 12,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-21-todo-triage.md#C",
+  "rounds": [
+    {
+      "at": "2026-12-21T18:01:35Z",
+      "bridge": "ask-codex",
+      "document_sha256": "9b6b15750c62f71efffd5c0a25852c64104af25464b95d8540fe201fa93d4bf7",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        },
+        {
+          "id": "R1-F2",
+          "severity": "major"
+        },
+        {
+          "id": "R1-F3",
+          "severity": "major"
+        }
+      ],
+      "head": "17576a2790fbd5b24f3da1f2d3bc9751b77c1e32",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "packages/workbench/groundwork/helper/todo",
+          "ba1edc050ff309d3c19e0b0d426f8423489f2ebdad610ecf35d8c38f88dca22f"
+        ],
+        [
+          "packages/workbench/groundwork/module.json",
+          "1ddf125c68bde992f00191249839503e890dda42c2640a817aba9c8d9028bbb0"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_add.py",
+          "9b3e7b55d5645027e9a36e1b47f221fa6d39cbbfdde3f85b9ebef92a7722046b"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_confirm.py",
+          "9767adbd314bfb9e269cb7135ad028c0c94064db591d4ad280e8360c0c4788f4"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_drop.py",
+          "877464a52ca15a47bad5ce592cc73e5674c6f6fdcfc9e66a8549675903749bc4"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "f35b3d879625c69afe5e3a965465d5b4488701501280dbc5c17e4474167f0546",
+      "usage": {
+        "input_tokens": 309187,
+        "output_tokens": 4126,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-21T18:11:19Z",
+      "bridge": "ask-codex",
+      "document_sha256": "9b6b15750c62f71efffd5c0a25852c64104af25464b95d8540fe201fa93d4bf7",
+      "file": "round-2.json",
+      "findings": [
+        {
+          "id": "R2-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "17576a2790fbd5b24f3da1f2d3bc9751b77c1e32",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "paths": [
+        [
+          "packages/workbench/groundwork/helper/todo",
+          "a062ec8941a5e8be02012e227de574eeaba8cdce874d6bcee62eb733d07fb814"
+        ],
+        [
+          "packages/workbench/groundwork/module.json",
+          "1ddf125c68bde992f00191249839503e890dda42c2640a817aba9c8d9028bbb0"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_add.py",
+          "9b3e7b55d5645027e9a36e1b47f221fa6d39cbbfdde3f85b9ebef92a7722046b"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_confirm.py",
+          "9767adbd314bfb9e269cb7135ad028c0c94064db591d4ad280e8360c0c4788f4"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_drop.py",
+          "98d23cb2134e6f88f0fe11cb678a464342f6ff457bfa42de7d000774228d85c3"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "ebd19e1d3a965ca972189e8a2426d284c44a17c0f0f326e2e7df7a87cc147cfa",
+      "usage": {
+        "input_tokens": 428399,
+        "output_tokens": 3506,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-21T18:19:55Z",
+      "bridge": "ask-codex",
+      "document_sha256": "9b6b15750c62f71efffd5c0a25852c64104af25464b95d8540fe201fa93d4bf7",
+      "file": "round-3.json",
+      "findings": [
+        {
+          "id": "R3-F1",
+          "severity": "major"
+        },
+        {
+          "id": "R3-F2",
+          "severity": "major"
+        }
+      ],
+      "head": "17576a2790fbd5b24f3da1f2d3bc9751b77c1e32",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 3,
+      "paths": [
+        [
+          "packages/workbench/groundwork/helper/todo",
+          "f6a25e65fad6269b73f5ebdc22def01c7bcbb9794bc626fa6871f77201cac84d"
+        ],
+        [
+          "packages/workbench/groundwork/module.json",
+          "1ddf125c68bde992f00191249839503e890dda42c2640a817aba9c8d9028bbb0"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_add.py",
+          "9b3e7b55d5645027e9a36e1b47f221fa6d39cbbfdde3f85b9ebef92a7722046b"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_confirm.py",
+          "9767adbd314bfb9e269cb7135ad028c0c94064db591d4ad280e8360c0c4788f4"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_drop.py",
+          "a5655181e50877b9dd5baef07fbd8dd75e75fd88593f331b2171d779ca5694f4"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "8786657f3ba476029a9d7003e8fcccc3d00a6579234985d2b28aff8d2dd52df8",
+      "usage": {
+        "input_tokens": 498101,
+        "output_tokens": 4542,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-21T18:28:46Z",
+      "bridge": "ask-codex",
+      "document_sha256": "9b6b15750c62f71efffd5c0a25852c64104af25464b95d8540fe201fa93d4bf7",
+      "file": "round-4.json",
+      "findings": [
+        {
+          "id": "R4-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "17576a2790fbd5b24f3da1f2d3bc9751b77c1e32",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 4,
+      "paths": [
+        [
+          "packages/workbench/groundwork/helper/todo",
+          "b5cd339733718c140620a91b4faf25a834b4c89dff5fd3cfd47182e6897eaf27"
+        ],
+        [
+          "packages/workbench/groundwork/module.json",
+          "1ddf125c68bde992f00191249839503e890dda42c2640a817aba9c8d9028bbb0"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_add.py",
+          "9b3e7b55d5645027e9a36e1b47f221fa6d39cbbfdde3f85b9ebef92a7722046b"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_confirm.py",
+          "9767adbd314bfb9e269cb7135ad028c0c94064db591d4ad280e8360c0c4788f4"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_drop.py",
+          "a5840128e684b9b7edab68c4e790b392773975b5a9844e87521f2a79fb469c4b"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "d510c3dbd88ee3745504f164e3d6d289034bcbc100a392a3d418a33a9f067ab4",
+      "usage": {
+        "input_tokens": 447802,
+        "output_tokens": 4071,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    }
+  ],
+  "seal": "fd1fab5c13bfb686f25c5d862b056cc1a3c6040246e2d2d896ec30e3be02b3c9",
+  "window": {
+    "bound": 4,
+    "first": 1
+  }
+}

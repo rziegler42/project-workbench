@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "packages/workbench/groundwork/helper/todo:1985-2008",
+      "problem": "The batch is still not all-or-nothing once logging starts. A short `os.write` restores staged items but leaves whatever bytes were appended to `dropped.log`, so the log can claim a drop that was refused. After a successful log write, an `os.unlink` failure leaves that item under its hidden staging name while earlier items may already have been removed; the code reports every item as dropped and cannot restore the batch. This violates Increment C's requirement to drop exactly the previewed set or refuse the whole batch.",
+      "severity": "major",
+      "suggestion": "Make the irreversible log/item commit recoverable or atomic so every failure leaves both the original items and no batch log record. Do not treat a post-log unlink failure as a completed batch while a staged item remains."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The new post-log failure paths can leave a partially applied batch and inconsistent drop log.",
+  "verdict": "changes_needed"
+}

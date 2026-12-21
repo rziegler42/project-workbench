@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R3-F1",
+      "location": "packages/workbench/groundwork/helper/todo:2011-2028",
+      "problem": "A staged item is checked only immediately after its rename. It can be modified under its hidden name while later items are staged or just before the log write; the command then logs the previewed bytes and removes the modified item instead of refusing the batch. This violates the required guarantee to refuse the whole batch if any previewed item changed.",
+      "severity": "major",
+      "suggestion": "Revalidate every staged item's identity and bytes at the final commit point before logging/removal, and add a test that mutates an already staged hidden item during the batch."
+    },
+    {
+      "id": "R3-F2",
+      "location": "packages/workbench/groundwork/helper/todo:2021-2028",
+      "problem": "On a failed or short batch log write, `cut_log(log, size)` truncates to the size observed before the batch. A concurrent ordinary `drop` that appends after that measurement has its valid log entry silently removed by this rollback.",
+      "severity": "major",
+      "suggestion": "Serialize log capacity checks, writes, and rollback with all drop paths (for example, a shared lock), and add a concurrent-append rollback test."
+    }
+  ],
+  "format": 1,
+  "round": 3,
+  "summary": "The batch implementation still has two concurrency holes that can drop changed data or erase an unrelated drop-log entry.",
+  "verdict": "changes_needed"
+}

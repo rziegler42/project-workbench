@@ -5,7 +5,10 @@
     todo list [--size quick|sitting|session|large] [--mechanical] [--older-than DAYS] [--about R | --unlinked]
     todo show <id>
     todo drop <id>   removes an item, prints it in full, and appends one line to the drop log ``dropped.log`` in the list's folder
+    todo drop --preview <id>...   prints each item as ``show`` does and a digest of the set and its bytes (at most 20 IDs)
+    todo drop <id>... --digest D  drops exactly the previewed set, or refuses the whole batch and drops nothing
     todo review [--group R | --touched-by plan:<stem>]   groups the items and puts first those the history suggests are stale (read-only)
+    todo confirm <id>...   writes ``confirmed: <date> <commit>`` into each item, by a new file renamed over it while it is unchanged
 
 It is a kit helper (kit API 1) started from the project. The list is the untracked folder ``.workbench/local/todo/``, one file
 ``<id>.md`` for each item, and the helper writes only there. It also reads files that git tracks (only through no link, and only their
@@ -39,10 +42,14 @@ written escaped, and an output that cannot be written at all (a closed pipe) is 
 Known limits: a run killed between the removal and the write leaves no log line; the size check is not atomic across drops at the same moment, so the log
 may pass its bound by a few lines; the steps read, open the log and remove are separate, so an item replaced meanwhile may be printed from its old text
 while the new file is removed (every step uses the held folder, follows no link, and cannot leave it); a log at its bound refuses every drop until the
-owner trims it by hand.
+owner trims it by hand. A batch drop (``drop <id>... --digest D``) is all or nothing up to the one write of its log lines; its known limits: its
+check of the log's room and its cut of a short write are not serialized with other drops (there is no lock), and a cut is skipped when another
+writer appended meanwhile; a write that is interrupted is never cut back, since what it wrote is not known. In either case the refusal or the
+note says the log may hold lines for items that were kept.
 """
 
 import datetime
+import hashlib
 import io
 import os
 import re
@@ -58,7 +65,10 @@ USAGE = ("usage: todo add --title <title> [--source <text>] [--step <text>] [--s
          "       todo list [--size quick|sitting|session|large] [--mechanical] [--older-than <days>] [--about <reference> | --unlinked]\n"
          "       todo show <id>\n"
          "       todo drop <id>\n"
-         "       todo review [--group <reference> | --touched-by plan:<stem>]")
+         "       todo drop --preview <id>...   then   todo drop <id>... --digest <digest>   (more than one ID needs the digest of a preview)\n"
+         "       todo review [--group <reference> | --touched-by plan:<stem>]\n"
+         "       todo confirm <id>...")
+MAX_BATCH = 20   # IDs in one confirm, one preview and one batch drop
 MAX_TITLE, MAX_SOURCE, MAX_STEP, MAX_BODY, MAX_ITEM, MAX_ITEMS = 120, 200, 200, 4096, 6144, 1000
 MAX_ABOUT, MAX_REFERENCES = 400, 8   # characters of the ``about`` line, and references in it
 MAX_ANCHOR, MAX_CONFIRMED = 64, 75   # a full hash; a date, a space and a full hash
@@ -305,6 +315,23 @@ def shown(identifier):
 
 def item_names(folder):
     return sorted(name for name in os.listdir(folder) if name.endswith(".md") and not name.startswith("."))
+
+
+def hidden_leftovers(folder):
+    """The names of the files a batch drop left hidden, when it was stopped or a removal failed; only names of the form it makes."""
+    try:
+        return sorted(name for name in os.listdir(folder) if re.fullmatch(r"\.dropping-[0-9a-f]{32}", name))
+    except OSError:
+        return []
+
+
+def leftovers_note(names):
+    """One line that names the hidden files (at most five), counts the rest and says what to do, or ``""``."""
+    if not names:
+        return ""
+    more = " and %d more" % (len(names) - 5) if len(names) > 5 else ""
+    return "note: %s left hidden by an interrupted batch drop: %s%s; a hidden file whose title is in %s was dropped; move any other back to" \
+        " <id>.md\n" % ("1 item" if len(names) == 1 else "%d items" % len(names), " ".join(names[:5]), more, LOG)
 
 
 # -- reading an item -------------------------------------------------------------------------------------------------------------------------
@@ -1472,13 +1499,15 @@ def review_run(args, out, cwd):
     group_reference, touched = review_arguments(args)
     root = root_of(cwd)
     folder = find_list(root)
-    items, unreadable, beyond = ([], [], 0)
+    items, unreadable, beyond, hidden = ([], [], 0, [])
     if folder is not None:
         try:
             items, unreadable, beyond = read_all(folder)
+            hidden = hidden_leftovers(folder)
         finally:
             os.close(folder)
     out.write(HINT + "\n")
+    out.write(leftovers_note(hidden))
     if not items:
         out.write("the list is empty\n" if not unreadable else "no item is readable; list shows the files that are not\n")
         return 0
@@ -1662,10 +1691,11 @@ def list_items(args, out, cwd):
     size, mechanical, older, about, unlinked = list_arguments(args)
     root = root_of(cwd)
     folder = find_list(root)
-    items, unreadable, beyond = ([], [], 0)
+    items, unreadable, beyond, hidden = ([], [], 0, [])
     if folder is not None:
         try:
             items, unreadable, beyond = read_all(folder)
+            hidden = hidden_leftovers(folder)
         finally:
             os.close(folder)
     filtered = size is not None or mechanical or older is not None or about is not None or unlinked
@@ -1694,6 +1724,7 @@ def list_items(args, out, cwd):
         out.write("... %d more files are unreadable\n" % (len(unreadable) - LIST_SHOWN))
     if beyond:
         out.write("... %d more files in the folder were not read\n" % beyond)
+    out.write(leftovers_note(hidden))
     return 0
 
 
@@ -1785,7 +1816,11 @@ def argument_name(argument):
 
 
 def drop(args, out, err, cwd):
-    if len(args) != 1:
+    if args[:1] == ["--preview"]:
+        return drop_preview(args[1:], out, cwd)
+    if len(args) >= 3 and args[-2] == "--digest" and "--digest" not in args[:-2] and "--preview" not in args:
+        return drop_batch(args[:-2], args[-1], out, err, cwd)
+    if len(args) != 1 or args[0] in ("--digest", "--preview"):
         raise Usage(USAGE)
     name, named = drop_name(args[0])
     folder = find_list(root_of(cwd))
@@ -1831,9 +1866,333 @@ def drop(args, out, err, cwd):
     return 0
 
 
+# -- dropping a batch --------------------------------------------------------------------------------------------------------------------------
+def item_name(argument):
+    """``(file name, printable form)`` of an item's ID, as ``show`` takes it; ``Refused`` for one that cannot name an item."""
+    named = argument_name(argument)
+    if not argument or "/" in argument or "\0" in argument or argument.startswith(".") or not shown(argument):
+        raise Refused("there is no item %s" % named)
+    return argument + ".md", named
+
+
+def batch_ids(arguments):
+    """The distinct IDs of a batch, in order; at most ``MAX_BATCH``."""
+    if not arguments or any(argument in ("--preview", "--digest") for argument in arguments):
+        raise Usage(USAGE)
+    identifiers = list(dict.fromkeys(arguments))
+    if len(identifiers) > MAX_BATCH:
+        raise Refused("at most %d IDs at once" % MAX_BATCH)
+    for identifier in identifiers:
+        item_name(identifier)
+    return identifiers
+
+
+def read_batch(folder, identifiers):
+    """``[(id, bytes, fields)]`` sorted by ID; ``Refused`` naming the first ID that is not a readable item."""
+    found = []
+    for identifier in sorted(identifiers):
+        name, named = item_name(identifier)
+        data = read_item(folder, name)
+        fields = parse_item(data) if data is not None else None
+        if fields is None:
+            try:
+                os.lstat(name, dir_fd=folder)
+            except FileNotFoundError:
+                raise Refused("there is no item %s; nothing was dropped" % named)
+            raise Refused("the file %s cannot be read as an item; a batch takes items only, so drop it alone; nothing was dropped" % named)
+        found.append((identifier, data, fields))
+    return found
+
+
+def batch_digest(batch):
+    """32 lowercase hex characters over the sorted IDs of a batch and the bytes of each item."""
+    digest = hashlib.sha256(b"todo-drop-batch-1\0")
+    for identifier, data, _ in batch:
+        encoded = identifier.encode("utf-8")
+        digest.update(b"%d\0%s\0%d\0%s" % (len(encoded), encoded, len(data), data))
+    return digest.hexdigest()[:32]
+
+
+def drop_preview(arguments, out, cwd):
+    identifiers = batch_ids(arguments)
+    folder = find_list(root_of(cwd))
+    if folder is None:
+        raise Refused("there is no item %s" % argument_name(identifiers[0]))
+    try:
+        batch = read_batch(folder, identifiers)
+    finally:
+        os.close(folder)
+    for identifier, _, fields in batch:
+        out.write("id: %s\n" % identifier)
+        write_item(out, fields)
+    out.write("digest: %s\n" % batch_digest(batch))
+    return 0
+
+
+STAGED = ".dropping-"   # the start of the hidden name an item of a batch has while the batch runs; readers pass over a name with a dot
+
+
+def stage_item(folder, name):
+    """Move the item file `name` to a fresh hidden name in `folder` and return that name. A name that exists is never used."""
+    for _ in range(5):
+        hidden = STAGED + secrets.token_hex(16)
+        try:
+            os.lstat(hidden, dir_fd=folder)
+        except FileNotFoundError:
+            os.rename(name, hidden, src_dir_fd=folder, dst_dir_fd=folder)
+            return hidden
+    raise OSError("no fresh hidden name")
+
+
+def restore_items(folder, staged):
+    """Put every staged item back under its name, by a new link and then the removal of the hidden name, so that a file that came back
+    under that name is never replaced. ``(left, doubled)``: ``[(id, hidden name)]`` of the items that could not be put back (the name exists
+    again, or the link failed), and of those that are back but whose hidden name could not be removed (a second link to the item)."""
+    left, doubled = [], []
+    for identifier, hidden in staged:
+        try:
+            os.link(hidden, identifier + ".md", src_dir_fd=folder, dst_dir_fd=folder)
+        except OSError:   # FileExistsError among them: the name came back, and the new file is kept
+            left.append((identifier, hidden))
+            continue
+        try:
+            os.unlink(hidden, dir_fd=folder)
+        except OSError:
+            doubled.append((identifier, hidden))
+    return left, doubled
+
+
+def restore_text(left, doubled):
+    """What the put-back left undone, as a clause, or ``""``."""
+    parts = []
+    if left:
+        parts.append("%s could not be put back and %s still in the list's folder as %s; move %s back by hand"
+                     % (", ".join(identifier for identifier, _ in left), "is" if len(left) == 1 else "are",
+                        ", ".join(hidden for _, hidden in left), "it" if len(left) == 1 else "them"))
+    if doubled:
+        parts.append("%s %s back under its name, but the hidden name %s %s a second link to it, which makes the item unreadable; remove %s"
+                     " by hand" % (", ".join(identifier for identifier, _ in doubled), "is" if len(doubled) == 1 else "are",
+                                   ", ".join(hidden for _, hidden in doubled), "is" if len(doubled) == 1 else "are",
+                                   ", ".join(hidden for _, hidden in doubled)))
+    return "; ".join(parts)
+
+
+def cut_log(log, size, written):
+    """Cut the drop log back to `size` bytes, its length before this batch's write, but only when nothing else was appended since: its
+    length must be `size` plus `written`, the bytes this batch wrote. When that is not known (``None``, an interruption during the write)
+    the log is never cut. False when the log is not cut."""
+    if written is None:
+        return False
+    try:
+        if os.fstat(log).st_size != size + written:
+            return False
+        os.ftruncate(log, size)
+        return True
+    except OSError:
+        return False
+
+
+UNCUT = "; the drop log could not be cut back and may hold lines for items that were kept"
+
+
+def batch_refusal(folder, staged, reason):
+    """Put the staged items back and refuse the batch. When an item cannot be put back, the refusal says so and names its hidden file."""
+    undone = restore_text(*restore_items(folder, staged))
+    return Refused("%s; nothing was dropped%s" % (reason, ", but " + undone if undone else ""))
+
+
+def drop_batch(arguments, digest, out, err, cwd):
+    """Drop exactly the previewed set, or nothing. The items, their bytes and the set must give `digest`, and the drop log must have room for
+    every line. Then each item is moved to a hidden name, which readers pass over, and read again: any change since the preview, or a move
+    that fails, puts every item back. The lines are logged in one write, and an item is removed only after that write is whole; a failed or
+    short write cuts the log back to its length before it (only when nothing else was appended) and puts every item back. An interruption
+    before the write is whole puts every item back, leaves the log as it is (what the write put there is not known), says so, and is raised
+    again. A put-back never replaces a file that came back under the item's name. After the write the batch is done: a removal
+    that then fails is reported with the file left, and the exit code is 1; list and review name such files until they are removed."""
+    identifiers = batch_ids(arguments)
+    if not re.fullmatch(r"[0-9a-f]{32}", digest):
+        raise Refused("the digest is not one that drop --preview prints (32 lowercase hex characters); nothing was dropped")
+    folder = find_list(root_of(cwd))
+    if folder is None:
+        raise Refused("there is no item %s" % argument_name(identifiers[0]))
+    log, staged, left = None, [], []
+    try:
+        batch = read_batch(folder, identifiers)
+        if batch_digest(batch) != digest:
+            raise Refused("the items or the set are not the ones previewed (an item changed, or the IDs differ); nothing was dropped")
+        lines = [("%s\t%s\t%s\n" % (today().isoformat(), identifier, safe_text("title", fields["title"]))).encode("utf-8")
+                 for identifier, _, fields in batch]
+        log, size = open_log(folder)
+        data = b"".join(lines)
+        if size + len(data) > MAX_LOG:
+            raise Refused("the drop log cannot take a line for every item (its bound is %d KiB); trim it by hand before dropping more; nothing was"
+                          " dropped" % (MAX_LOG // 1024))
+        writing = False
+        try:
+            for identifier, previewed, _ in batch:
+                try:
+                    hidden = stage_item(folder, identifier + ".md")
+                except OSError:
+                    raise batch_refusal(folder, staged, "the item %s could not be moved aside (it may have been removed)" % identifier)
+                staged.append((identifier, hidden))
+                if read_item(folder, hidden) != previewed:
+                    raise batch_refusal(folder, staged, "the item %s changed since the preview" % identifier)
+            # the commit point: every staged file is read again, through the held folder, as a regular file with one link and the bytes of
+            # the preview, so that one changed while a later item was staged is caught
+            for (identifier, previewed, _), (_, hidden) in zip(batch, staged):
+                if read_item(folder, hidden) != previewed:
+                    raise batch_refusal(folder, staged, "the item %s changed since the preview" % identifier)
+            writing = True
+            try:
+                written = os.write(log, data)
+            except OSError as exc:
+                problem = "the drop log could not be written (%s)" % display.ascii_text(exc.strerror or "error")[:80]
+                raise batch_refusal(folder, staged, problem + ("" if cut_log(log, size, 0) else UNCUT))
+            if written != len(data):
+                problem = "the drop log took only part of the lines (a short write)"
+                raise batch_refusal(folder, staged, problem + ("" if cut_log(log, size, written) else UNCUT))
+        except Refused:
+            raise
+        except BaseException:   # stopped (an interrupt among them) before the batch was logged whole: everything goes back as it was
+            cut = not writing   # what an interrupted write put in the log is not known, so the log is never cut then
+            undone = restore_text(*restore_items(folder, staged))
+            try:
+                if undone or not cut:
+                    err.write("note: the batch drop was stopped; nothing was dropped%s%s\n" % (", but " + undone if undone else "",
+                                                                                             UNCUT if not cut else ""))
+            except (OSError, ValueError, UnicodeError):
+                pass
+            raise
+        # the log holds every line: the batch is done, and what follows only removes the hidden files
+        for identifier, hidden in staged:
+            try:
+                os.unlink(hidden, dir_fd=folder)
+            except OSError:
+                left.append((identifier, hidden))
+    finally:
+        if log is not None:
+            os.close(log)
+        os.close(folder)
+    text = io.StringIO()
+    for identifier, _, fields in batch:
+        text.write("dropped: %s\n" % identifier)
+        write_item(text, fields)
+    emit(out, err, text.getvalue())
+    if left:
+        err.write("refused: the items are dropped and logged, but the file of %s could not be removed and is left in the list's folder as %s;"
+                  " remove it by hand\n" % (", ".join(identifier for identifier, _ in left), ", ".join(hidden for _, hidden in left)))
+        return 1
+    return 0
+
+
+# -- confirm -----------------------------------------------------------------------------------------------------------------------------------
+def with_confirmed(data, stamp):
+    """The bytes of an item with its ``confirmed`` line set to `stamp`: the line replaced where it is, or added at the end of the header."""
+    head, _, body = data.decode("utf-8").partition("\n\n")
+    lines = head.split("\n")
+    line = "confirmed: " + stamp
+    for index, old in enumerate(lines):
+        if old.startswith("confirmed: "):
+            lines[index] = line
+            break
+    else:
+        lines.append(line)
+    return ("\n".join(lines) + "\n\n" + body).encode("utf-8")
+
+
+def write_temporary(folder, data):
+    """A new file in the folder holding `data` (mode 0600), written and flushed; its name."""
+    temporary = ".tmp-" + secrets.token_hex(6)
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=folder)
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except BaseException:
+        os.unlink(temporary, dir_fd=folder)
+        raise
+    return temporary
+
+
+def held_item(folder, name):
+    """``((device, inode), bytes)`` of the item file `name`, read as the readers read it, or ``None``."""
+    try:
+        descriptor = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder)
+    except OSError:
+        return None
+    try:
+        info = os.fstat(descriptor)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > MAX_ITEM:
+            return None
+        return (info.st_dev, info.st_ino), os.read(descriptor, MAX_ITEM + 1)
+    except OSError:
+        return None
+    finally:
+        os.close(descriptor)
+
+
+def confirm_one(folder, identifier, stamp):
+    name, named = item_name(identifier)
+    held = held_item(folder, name)
+    fields = parse_item(held[1]) if held is not None else None
+    if fields is None:
+        try:
+            os.lstat(name, dir_fd=folder)
+        except FileNotFoundError:
+            raise Refused("there is no item %s" % named)
+        raise Refused("the file %s cannot be read as an item" % named)
+    data = with_confirmed(held[1], stamp)
+    if len(data) > MAX_ITEM:
+        raise Refused("the item %s would be longer than %d KiB with the confirmed line; shorten its body first" % (named, MAX_ITEM // 1024))
+    temporary = write_temporary(folder, data)
+    try:
+        if held_item(folder, name) != held:
+            raise Refused("the item %s changed while it was read; it is kept as it is" % named)
+        os.rename(temporary, name, src_dir_fd=folder, dst_dir_fd=folder)
+        temporary = None
+    finally:
+        if temporary is not None:
+            try:
+                os.unlink(temporary, dir_fd=folder)
+            except OSError:
+                pass
+    try:
+        os.fsync(folder)
+    except OSError:
+        pass
+
+
+def confirm(args, out, err, cwd):
+    """Write ``confirmed: <date> <commit>`` (the date alone with no commit to name) into each named item, and change nothing else in it."""
+    identifiers = batch_ids(args)
+    root = root_of(cwd)
+    folder = find_list(root)
+    if folder is None:
+        raise Refused("there is no item %s" % argument_name(identifiers[0]))
+    head = Repository(root).head
+    stamp = today().isoformat() + (" " + head if head else "")
+    refused = 0
+    try:
+        for identifier in identifiers:
+            try:
+                confirm_one(folder, identifier, stamp)
+            except Refused as exc:
+                refused += 1
+                err.write("refused: %s\n" % exc)
+                continue
+            out.write("confirmed: %s\n" % identifier)
+    finally:
+        os.close(folder)
+    return 1 if refused else 0
+
+
 def main(argv, stdin, out, err, cwd, terminal=False):
-    """Run one command from `cwd`. Returns the exit code: 0 done, 1 refused with nothing written, 2 usage. The notes the command gathered (an
-    old git, a history that could not be read) are written to the error output at the end, each once."""
+    """Run one command from `cwd`. Returns the exit code: 0 done; 2 usage; 1 refused, which for most commands means nothing was written, and
+    for two means part of the work was done: ``confirm`` refuses each item it cannot confirm and still writes the others, so 1 says at least
+    one item was not confirmed (each is named on the error output); a batch ``drop`` gives 1 when it put every item back and dropped nothing,
+    or when the items were dropped and logged but a file could not be removed (that file is named). The notes the command gathered (an old
+    git, a history that could not be read) are written to the error output at the end, each once."""
     del NOTES[:]
     try:
         return run_command(argv, out, err, cwd)
@@ -1860,6 +2219,8 @@ def run_command(argv, out, err, cwd):
             return drop(argv[1:], out, err, cwd)
         if argv[0] == "review":
             return review(argv[1:], out, cwd)
+        if argv[0] == "confirm":
+            return confirm(argv[1:], out, err, cwd)
         raise Usage(USAGE)
     except Usage as exc:
         err.write("%s\n" % exc)

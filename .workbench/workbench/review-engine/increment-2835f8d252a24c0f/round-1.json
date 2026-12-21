@@ -1,0 +1,29 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "packages/workbench/groundwork/helper/todo:1795-1800",
+      "problem": "The new option parsing makes existing single-item IDs `--preview` and `--digest` impossible to drop: `drop --preview` is parsed as an empty preview and `drop --digest` is rejected. This violates Increment C's requirement that `drop <id>` remain unchanged; these are valid IDs that `add` can create from titles.",
+      "severity": "major",
+      "suggestion": "Disambiguate the new forms without reserving valid single-item IDs, or add an explicit end-of-options form and preserve the existing single-ID interpretation."
+    },
+    {
+      "id": "R1-F2",
+      "location": "packages/workbench/groundwork/helper/todo:1919-1951",
+      "problem": "A batch is not all-or-nothing as required. After validating the digest and log capacity, the code unlinks and logs items sequentially; an unlink failure after an earlier unlink leaves a partial batch dropped, reports only a note, and returns success. A replacement between digest validation and an unlink can also remove bytes other than those previewed.",
+      "severity": "major",
+      "suggestion": "Stage or otherwise protect every validated item before committing removals, and ensure a failure restores/refuses the entire batch rather than returning success with a partial result."
+    },
+    {
+      "id": "R1-F3",
+      "location": "packages/workbench/groundwork/helper/todo:2015-2019",
+      "problem": "`confirm_one` checks the item's inode and bytes, then performs an unconditional `os.rename`. A replacement after `held_item(...) != held` succeeds but before `rename` is overwritten, so `confirm` can overwrite a changed item despite the required same-file/same-bytes condition. The tests cover only a change before the check.",
+      "severity": "major",
+      "suggestion": "Use a mutation protocol that serializes item writers or otherwise makes the identity check and replacement safe against replacement in that interval; add a race test for a change immediately before the rename."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The increment implements the requested commands, but three major race/compatibility defects violate the single-drop, exact batch, and checked-confirm outcomes.",
+  "verdict": "changes_needed"
+}

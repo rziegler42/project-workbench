@@ -175,6 +175,27 @@ which this plan does not make.
   no planted git used, forged records failing closed, the deadlines and caps on git, no write outside the todo folder.
 - Left for the owner: nothing.
 
+### Increment C
+
+- **Reviewer agent** (read-only, a new one for C), four exchanges of the cap of 6, no blocking finding in any round. Round 1: F1 a batch
+  dropped in part with exit 0, F2 later items removed after a failed log write, F3 the exit-code docstring; all applied. F4 the extra test
+  file, F5 `drop --preview` alone now a usage error, F6 a date-only `confirmed` where the helper declines to read history; recorded here
+  and for "As built". Round 2: G1 a put-back over a name that came back, G2 a short log write leaving lines, G3 an interrupted batch
+  leaving hidden items; all applied; G4 a checked-then-used random hidden name, negligible, not changed. Round 3: H1 a cut-back removing
+  another drop's line, H2 a half put-back's message, H3 the leftover note's advice, H4 items an interruption could not put back left
+  unnamed, H5 a dead test patch; all applied. Round 4: J1 an interrupted write cutting another drop's line, closed by the last fix; J2 the
+  leftover advice misleading after a reused title or for a second link, J3 a second interruption's message; left for later.
+- **Review engine**, Codex `gpt-5.6-terra`, four rounds of the bound of 3 extended by one on the owner's confirmation, not converged.
+  Round 1: R1-F1 IDs `--preview` and `--digest` no longer droppable, rejected (`add` cannot make an ID that starts with a dash); R1-F2 a
+  batch not all-or-nothing, applied (items staged under hidden names, checked, logged in one write, then removed); R1-F3 the window between
+  `confirm`'s check and its rename, rejected (a known limit the design accepts). Round 2: R2-F1 a short log write and a failed removal
+  after the log, applied (the log cut back; after a whole log write the batch is done and a leftover is reported). Round 3: R3-F1 a staged
+  item changed after staging, applied (every staged item checked again before the log write); R3-F2 a cut-back removing another drop's
+  line, applied (cut only when the size shows no other writer). Round 4: R4-F1 the same on an interrupted write, applied after the round
+  (an interrupted write is never cut back). At the extended bound the owner chose to fix R4-F1 and give the verdict on C without a fifth
+  round.
+- Left for the owner: the verdict on C, since the engine did not converge.
+
 ## Deferred work
 
 - The second form of the batch drop, if the owner wants it.
@@ -215,3 +236,25 @@ which this plan does not make.
   the whole groundwork folder, which D runs.
 - Known limit: a document is read up to 64 KiB, and `docs/roadmaps/workbench-v1.md` is larger, so a candidate past that point reads as
   `missing`. Small review points left for later were added to the owner's todo list.
+
+### Increment C (done)
+
+- Committed on the owner's verdict, since the engine did not converge within its extended bound.
+- Built in the scratch clone and copied in: `confirm <id>...` (up to 20) writes `confirmed: <date> <commit>` by a checked rename, the
+  date alone where there is no readable history; `drop --preview <id>...` prints the set and a digest, and `drop <id>... --digest <digest>`
+  drops exactly that set or refuses the whole batch. A batch stages every item under a hidden `.dropping-<hex>` name, checks each again
+  just before one log write, and only then removes them; any failure before the log is whole puts every item back without replacing a
+  name that came back, and cuts the log back only when the bytes written are known and no other writer appended. `list` and `review`
+  report hidden files an interrupted batch left. `confirm` added to the declaration; one `drop <id>` unchanged.
+- Deviations from the plan's affected areas: C also changes `tests/test_todo_add.py` (the expected argument list). `drop --preview` or
+  `drop --digest` given alone is now a usage error (exit 2) where it was read as an ID that does not exist (exit 1).
+- Known limits: drops are not serialized by a lock, so a log check and cut can race another drop; an interrupted log write is never cut
+  back and may leave a partial line; the window between `confirm`'s check and its rename stays, as the design says.
+- Verification as run in the project, after the owner released the shipped approvals: `python3 -B -W error -m unittest discover -s
+  packages/workbench/groundwork/tests -t packages/workbench/groundwork/tests -p 'test_todo_*.py'`: `Ran 285 tests`, `OK`;
+  `python3 -B -m unittest discover -s packages/workbench/groundwork/tests -t packages/workbench/groundwork/tests -p
+  'test_groundwork_module.py'`: `Ran 52 tests`, `OK`; `wb verify packages/workbench`: no mismatch; `wb run code-work check`: no problems
+  (142 plans). In the scratch clone the todo tests also ran on Python 3.9.6: `Ran 285 tests`, `OK`. The new tests failed before the
+  code was written.
+- Not run: Linux; the whole groundwork folder, which D runs.
+- Small review points left for later were added to the owner's todo list.
