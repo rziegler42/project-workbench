@@ -151,9 +151,15 @@ class Skills(unittest.TestCase):
                         "the commands of `delegate-approval`"):
             self.assertIn(command, flat_text, command)
         self.assertEqual(1, flat_text.count("Where a module provides `memory-recall`, one search per task through it is also allowed."))
-        self.assertTrue(flat_text.rstrip().endswith("Where a module provides `memory-recall`, one search per task through it is also allowed. Run no other command."))
+        knowledge = ("Where a module provides a capability named `knowledge-search`, with or without a package's prefix, its searches "
+                     "and reads that change no stored content and send nothing off the machine are also allowed, as its policy gives "
+                     "them.")
+        # Plan 2026-12-21-drafting-skills-allow-knowledge-search, increment A.
+        self.assertEqual(1, flat_text.count(knowledge))
+        self.assertTrue(flat_text.rstrip().endswith("Where a module provides `memory-recall`, one search per task through it is also "
+                                                    "allowed. " + knowledge + " Run no other command."))
         self.assertEqual(1, flat_text.count("`memory-recall`"))
-        for word in ("mempalace", "graphify", "palace"):
+        for word in ("mempalace", "graphify", "palace", "`kb", "wb run kb"):
             self.assertNotIn(word, flat_text, word)
 
     def test_a_text_is_short_enough_to_read_in_one_go(self):

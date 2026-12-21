@@ -233,7 +233,10 @@ class Clauses(unittest.TestCase):
         self.assertIn("`wb run --provides todo todo list --about '<reference>'`", text)
         for phrase in ("each spec its `Specs:` line names", "only on the owner's word, reworded"):
             self.assertIn(phrase, text)
-        self.assertTrue(whole.rstrip().endswith("Where a module provides `memory-recall`, one search per task through it is also allowed. Run no other command."))
+        self.assertTrue(" ".join(whole.split()).endswith(
+            "Where a module provides `memory-recall`, one search per task through it is also allowed. Where a module provides a capability "
+            "named `knowledge-search`, with or without a package's prefix, its searches and reads that change no stored content and send "
+            "nothing off the machine are also allowed, as its policy gives them. Run no other command."))
 
     def test_the_draft_plan_clause_looks_up_a_candidate_only_when_the_plan_names_one(self):
         _, text = clause("draft-plan")

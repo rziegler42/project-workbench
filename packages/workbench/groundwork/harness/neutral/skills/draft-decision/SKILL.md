@@ -90,4 +90,6 @@ Rules:
 - Nothing tracked points to anything untracked. Never cite an untracked file by its path.
 - Use only reading, searching and editing, and the commands `wb settings`, `wb run groundwork preview` and
   `wb run groundwork accept`. Where a module provides `memory-recall`, one search per task through it is also allowed.
-  Run no other command.
+  Where a module provides a capability named `knowledge-search`, with or without a package's prefix, its searches
+  and reads that change no stored content and send nothing off the machine are also allowed, as its policy gives
+  them. Run no other command.

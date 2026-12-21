@@ -119,4 +119,28 @@ The plan has one increment; its recorded verification is the plan's.
 
 ## Result
 
-Empty until work starts.
+### Increment A — in progress, stopped for the owner
+
+- **Built in a scratch clone** of `c20c350`; nothing is copied into the tree yet. Eight paths changed: the four skills and the four
+  test files of the affected areas.
+- **Tests first:** before the skill change, 5 failed (4 groundwork, 1 code-work). A sixth pin of `draft-decision`'s closing rule, in
+  `test_groundwork_module.py`, was found and updated.
+- **Verification in the clone,** after the reviewer's wrapping fix: groundwork `Ran 578 tests ... OK`; code-work `Ran 379 tests ... OK
+  (skipped=2)`; `tests/test_permissions_drift.py` OK. `wb run code-work check` waits for the in-tree run.
+- **A flake:** `test_todo_drop` (two drops at once) failed once in one full groundwork run. It then passed three runs of its file
+  alone and every later full run. Unrelated to this change; recorded for later.
+- **Reviewer agent** (Claude Code 2.1.354, Opus 5.5), 1 exchange, no blocking findings.
+  - F1, not applied: the increment's heading still says "and the spec". The heading is inside the approved region, so it is left as
+    is; the spec edit is out of scope.
+  - F2, applied: the uneven line wrapping of the sentence in three skills.
+  - F3, a security point: the sentence's limit (no stored content changed, nothing sent out) is judged by the agent from the
+    providing module's own policy text, with no count. The plan's Risks section names this. Because it is a security finding, the run
+    stops for the owner. **The owner accepted the risk as the plan states it on 2026-12-21, with no security review.**
+- **Copied into the tree** in one step; the owner released the approvals (15 written, 3 records of the earlier release left stale).
+- **Verification in the tree,** as the plan names it: groundwork `Ran 578 tests ... OK`; code-work `Ran 379 tests ... OK
+  (skipped=2)`; `tests/test_permissions_drift.py` `Ran 23 tests ... OK`; `wb run code-work check`: no problems (143 plans).
+- **Reviewer agent, second exchange** on the final in-tree files: no blocking findings; F2 resolved.
+- **No engine round:** `wb run code-work delegable` reports the plan not delegable (markup in its Risks section), so the level reads
+  `block` and the verdict is the owner's.
+- **The owner's verdict** on 2026-12-21: commit. The three stale approval records were deleted on the owner's word, and the commit
+  holds the eight paths, this plan, the three new approval records and the three deletions.

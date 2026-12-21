@@ -28,6 +28,11 @@ TEMPLATED = ("draft-decision", "draft-roadmap", "draft-spec")
 DRAFTING = ("brainstorm",) + TEMPLATED
 SKILLS = DRAFTING + ("triage-todo",)   # triage-todo runs the todo commands: plan 2026-12-21-todo-triage, increment D (test_todo_guidance)
 MEMORY_SEARCH = "Where a module provides `memory-recall`, one search per task through it is also allowed."
+# Plan 2026-12-21-drafting-skills-allow-knowledge-search, increment A: every drafting skill but draft-spec allows these reads.
+KNOWLEDGE_SEARCH = ("Where a module provides a capability named `knowledge-search`, with or without a package's prefix, its "
+                    "searches and reads that change no stored content and send nothing off the machine are also allowed, as "
+                    "its policy gives them.")
+KNOWLEDGE_SKILLS = ("brainstorm", "draft-decision", "draft-roadmap")
 NEUTRAL = os.path.join(MODULE, "harness", "neutral")
 AREAS = ("specs", "roadmaps", "decisions", "references")
 READMES = ["docs/%s/README.md" % area for area in AREAS]
@@ -306,7 +311,8 @@ class Skills(unittest.TestCase):
         for name in DRAFTING:
             if name == "draft-decision":
                 continue    # reads one level with one read-only command: see the test below
-            self.assertIn("Use only reading, searching and editing. " + MEMORY_SEARCH + " Run no other command.",
+            middle = " " + KNOWLEDGE_SEARCH if name in KNOWLEDGE_SKILLS else ""
+            self.assertIn("Use only reading, searching and editing. " + MEMORY_SEARCH + middle + " Run no other command.",
                           " ".join(skill_text(name).split()))
             self.assertNotIn("Do not run commands", skill_text(name))
 
@@ -317,14 +323,25 @@ class Skills(unittest.TestCase):
             flat = " ".join(skill_text(name).split())
             self.assertEqual(1, flat.count(MEMORY_SEARCH), name)
             self.assertEqual(1, flat.count("`memory-recall`"), name)
-            for word in ("mempalace", "wb run mempalace", "graphify", "palace"):
+            for word in ("mempalace", "wb run mempalace", "graphify", "palace", "`kb", "wb run kb"):
                 self.assertNotIn(word, flat, (name, word))
             self.assertIn("Run no other command.", flat, name)
+
+    def test_each_drafting_skill_but_draft_spec_allows_knowledge_searches_by_capability_after_the_memory_search(self):
+        """Plan `2026-12-21-drafting-skills-allow-knowledge-search`, increment A: named by the capability, never by a package, a
+        module or a command, and limited to reads that change nothing and send nothing out. A spec states what is true of the
+        project, so draft-spec gets no such step."""
+        for name in KNOWLEDGE_SKILLS:
+            flat = " ".join(skill_text(name).split())
+            self.assertEqual(1, flat.count(KNOWLEDGE_SEARCH), name)
+            self.assertIn(MEMORY_SEARCH + " " + KNOWLEDGE_SEARCH + " Run no other command.", flat, name)
+        self.assertNotIn("knowledge-search", skill_text("draft-spec"))
 
     def test_the_decision_skill_accepts_only_at_the_levels_ask_and_none_and_only_through_the_command(self):
         text = self.decision_skill()
         self.assertIn("Use only reading, searching and editing, and the commands `wb settings`, "
-                      "`wb run groundwork preview` and `wb run groundwork accept`. " + MEMORY_SEARCH + " Run no other command.",
+                      "`wb run groundwork preview` and `wb run groundwork accept`. " + MEMORY_SEARCH + " " + KNOWLEDGE_SEARCH
+                      + " Run no other command.",
                       " ".join(text.split()))
         for clause in ("level accept-decision: ask", "level accept-decision: none", "stop at `Proposed`", "any other line"):
             self.assertIn(clause, text)
