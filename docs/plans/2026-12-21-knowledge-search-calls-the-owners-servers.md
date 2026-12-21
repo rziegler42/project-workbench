@@ -1,6 +1,6 @@
 # The drafting skills allow a knowledge module's owner-run commands at the level the owner set
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-21
 Candidate: none (extends the sentence of plan `2026-12-21-drafting-skills-allow-knowledge-search` through an existing mechanism; no spec direction changes)
 Specs: knowledge-tools.md (read, not changed), command-permissions.md (read, not changed), module-contract.md (read, not changed)
@@ -128,7 +128,7 @@ The plan has one increment; its recorded verification is the plan's.
 
 ## Result
 
-### Increment A — built, copied into the tree, waiting for the owner's release
+### Increment A — done, committed as `7d10379`
 
 - **Built in a scratch clone** of `83f77d1`; eight paths changed: the four skills and the four test files.
 - **Tests first:** 7 failed before the skill change (6 groundwork, 1 code-work).
@@ -144,3 +144,10 @@ The plan has one increment; its recorded verification is the plan's.
   owner's.
 - **The owner's verdict** on 2026-12-21: commit. The three stale approval records were deleted on the owner's word, and the commit
   holds the eight paths, this plan, the three new approval records and the three deletions.
+
+### The plan as a whole
+
+- The plan has one increment; its verification, run in the tree before the commit, is the plan's and its inputs have not changed since.
+- Deferred work added to the owner's todo list: the note to the knowledge-base project on declaring `levels`.
+- Left for the owner: upgrade the projects that should have the new skill text, and set a level for each kb command once the kb
+  module declares them.
