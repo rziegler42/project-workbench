@@ -225,7 +225,7 @@ def problems(layout):
         written += _settings(settings, out)
     hooks = layout.get("hooks", "none")
     if hooks != "none":
-        if out.keys(hooks, "layout.hooks", ("settings_key", "targets", "command_gate") + HOOK_RENDER,
+        if out.keys(hooks, "layout.hooks", ("settings_key", "targets", "command_gate") + HOOK_RENDER + MODULE_HOOK_KEYS,
                     ("settings_key",)):
             if not (isinstance(hooks["settings_key"], str) and _WORD.match(hooks["settings_key"])):
                 out.add("layout.hooks", "settings_key must be a plain word")
@@ -234,6 +234,7 @@ def problems(layout):
             _hook_render(hooks, out)
             if "command_gate" in hooks:
                 _command_gate(hooks, out)
+            _module_hook_fields(hooks, settings, out)
     hook_key = hooks["settings_key"] if isinstance(hooks, dict) \
         and isinstance(hooks.get("settings_key"), str) else None
     actions = settings.get("actions") if isinstance(settings, dict) else None
@@ -296,6 +297,52 @@ def _hook_render(hooks, out):
         value = hooks[key]
         if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= high:
             out.add(where, "%s must be a whole number from 1 to %d" % (key, high))
+
+
+# The events a module may declare a hook for, and the one list of event names the installer holds: an event whose output
+# the harness acts on as no decision about a tool call, a prompt or a permission, and which changes nothing that later
+# commands read (decision ``2026-12-22-modules-declare-advisory-hooks-and-a-status-line``, point 3). A harness layout lists,
+# in ``hooks.module_events``, those of them it accepts; ``hooks.status_line`` names the settings key of a status line.
+ADVISORY_EVENTS = ("SessionStart",)
+MODULE_HOOK_KEYS = ("module_events", "status_line")
+_LETTERS = re.compile(r"^[A-Za-z]{1,32}\Z")
+
+
+def _module_hook_fields(hooks, settings, out):
+    where = "layout.hooks"
+    if "module_events" in hooks:
+        events = hooks["module_events"]
+        if not isinstance(events, list) or not events:
+            out.add(where, "module_events must be a non-empty list")
+        else:
+            for event in events:
+                if not isinstance(event, str) or event not in ADVISORY_EVENTS:
+                    out.add(where, "module_events may hold only the advisory events %s" % ", ".join(ADVISORY_EVENTS))
+                    break
+            else:
+                if len(set(events)) != len(events):
+                    out.add(where, "module_events lists an event twice")
+    if "status_line" in hooks:
+        key = hooks["status_line"]
+        if not (isinstance(key, str) and _LETTERS.match(key)):
+            out.add(where, "status_line must be 1 to 32 ASCII letters, the top-level settings key of a status line")
+            return
+        taken = [hooks.get("settings_key")]
+        actions = settings.get("actions") if isinstance(settings, dict) else None
+        if isinstance(actions, dict):
+            taken += [value.split(".")[0] for value in actions.values() if isinstance(value, str)]
+        if any(isinstance(other, str) and other.casefold() == key.casefold() for other in taken):
+            out.add(where, "status_line is the same top-level key as the hooks or the permission lists")
+
+
+def module_hook_facts(layout):
+    """``module_events``, the advisory events the harness accepts from a module, and ``status_line``, the settings key of a
+    status line or an empty string, of a layout that ``problems`` accepted. Kept out of ``facts``, whose shape the harness
+    packages' tests pin."""
+    hooks = layout.get("hooks", "none") if isinstance(layout, dict) else "none"
+    if not isinstance(hooks, dict):
+        return {"module_events": (), "status_line": ""}
+    return {"module_events": tuple(hooks.get("module_events", ())), "status_line": hooks.get("status_line", "")}
 
 
 GATE_DEADLINE = 10  # seconds: the deadline of ``gate_hook`` and ``command_gate``; a harness timeout must exceed it

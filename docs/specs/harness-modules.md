@@ -42,7 +42,7 @@ module needs no extra file for it. Field names are proposals.
 | `root` | The root instruction file: its name and how it is built, or `none`. The file and the file it imports are each a plain Markdown name (letters, digits, `-` and `_`, ending `.md`), so the file the installer writes is an instruction file and not a script or configuration file of some other tool. |
 | `kinds` | For each of `skill`, `agent`, `command`: the directory, the file layout, and the field mapping from the neutral front matter. A kind the harness lacks is absent. |
 | `local_settings` | The per-clone file that receives rendered permission rules and hooks, or `none`. Its `path` is a safe path of exactly two segments (not git metadata, not under `.workbench`, not the guarded store): a dot-directory, then a non-blank name ending `.json`; the layout's `exclude` must cover it. The installer cannot know that the harness reads the file, so the owner's approval of the layout is what stops a settings file the tool ignores. |
-| `hooks` | Where hooks are declared, or `none`. With `event`, `timeout` and `block_code` and a `targets` table it describes the edit gate's hook; it may also carry `command_gate`, `{tool, field, timeout}`, the Bash hook that the installer renders when a command is set to `ask` or `none` (`command-permissions.md`, "The command gate"); the timeout must exceed the gate's own 10-second deadline. `local_settings` may carry `shared`, the harness's shared project settings file, which the layout does not write; the installer hashes it and denies edits to it while the command gate is rendered. |
+| `hooks` | Where hooks are declared, or `none`. With `event`, `timeout` and `block_code` and a `targets` table it describes the edit gate's hook; it may also carry `command_gate`, `{tool, field, timeout}`, the Bash hook that the installer renders when a command is set to `ask` or `none` (`command-permissions.md`, "The command gate"); the timeout must exceed the gate's own 10-second deadline. It may also carry `module_events`, a non-empty list of the advisory events (`layout.ADVISORY_EVENTS`, today `SessionStart` alone) for which the harness accepts a module's declared hook, and `status_line`, the top-level settings key of a status line, 1 to 32 ASCII letters and neither `settings_key` nor the permission lists' key (both read by plan `2026-12-22-module-hook-rendering`, increment B; `layout.module_hook_facts`). `local_settings` may carry `shared`, the harness's shared project settings file, which the layout does not write; the installer hashes it and denies edits to it while the command gate is rendered. |
 | `exclude` | The paths to add to `.git/info/exclude` at attach. |
 | `tolerated` | Literal paths, each inside a directory the layout writes into, that the harness or the owner may keep there; `wb check` does not warn about them. Optional, at most 16. |
 | `notes` | Post-install notes for steps the installer cannot perform. |
@@ -142,9 +142,12 @@ maps to its own rule syntax; the exact grammar is written with the schema.
 
 ## Hooks
 
-Hooks have no neutral form. They are code that runs, so they ship only as files under
+Hooks have no neutral form. They are code that runs, so they ship as files under
 `harness/<name>/`, are listed under `ships` in the declaration, and are shown in
-plain terms when the module is approved. A harness that declares `hooks: none` simply
+plain terms when the module is approved. Since decision `2026-12-22-modules-declare-advisory-hooks-and-a-status-line`, a first-party
+module may also declare an advisory hook, or a status line, as one of its own plain commands (`module-boundary.md`, "Declaration
+schema"); the installer renders it from plan `2026-12-22-module-hook-rendering`, increment C, and until then a declaration is read
+and verified but writes nothing. A harness that declares `hooks: none` simply
 does not receive them.
 
 The hooks the installer itself renders are the edit gate, for a harness whose layout carries a `hooks` key

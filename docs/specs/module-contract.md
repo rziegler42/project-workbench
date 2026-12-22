@@ -81,6 +81,8 @@ Each module has one declaration file, `module.json`, at the root of its director
 | `caps` | Process modules only: the loop caps it enforces, each with a default and a ceiling. *(built by plan `2026-10-22-checkpoint-settings-and-caps`)* |
 | `layout` | Harness modules only: the layout description (see `harness-modules.md`). It is part of the declaration and its hash. |
 | `ask_reads` | A non-empty list of at most 16 distinct patterns under the home directory, each starting `~/` (at most 200 characters from the characters of a neutral rule, a path of non-empty segments with no `.` or `..` segment and no trailing slash, a first segment that holds a character other than `*` and `.`, and no edge space), for which a harness that provides `permissions` asks before its read tool reads a path that matches. A rule is restrictive: a prompt, never an `allow`. A command's `asks` is the same for an argument of its own (`module-boundary.md`, "Declaration schema"). *(built 2026-10-29 by plan `2026-10-29-policy-and-module-asks`, increment B)* |
+| `hooks` | First-party, non-harness modules only: a non-empty list of at most 8 advisory hooks, each `{"harness", "event", "matcher", "timeout", "command", "argument"}` (`matcher` optional), that the installer renders into the harness's per-clone settings file and that run `env -u CLAUDE_ENV_FILE wb run <command> <argument>` (`module-boundary.md`, "Declaration schema"). *(read and verified by plan `2026-12-22-module-hook-rendering`, increment B; rendered from increment C)* |
+| `status_line` | First-party, non-harness modules only: a non-empty list of at most 8 entries `{"harness", "command", "argument"}`, at most one per harness, a status line the installer renders only where the owner's settings opt in to the module (`module-boundary.md`, "Declaration schema"). *(read and verified by plan `2026-12-22-module-hook-rendering`, increment B; rendered from increment C)* |
 
 `provides`, `requires` and `blocks` are lists of capability names. A module that
 provides nothing, requires nothing and blocks nothing is valid.
@@ -273,7 +275,8 @@ is listed twice, and no directory holding a `module.json` is left unlisted.
 
 **Module fields.** `name`, `version` and `description` are required. Optional:
 `type` (default `module`), `provides`, `requires`, `blocks`, `helpers`, `slots`,
-`fills`, `writes`, `ships` (default empty), `commands`, `checks`, `approval`, `checkpoints`, `caps` and `layout`. The list entry in `package.json`,
+`fills`, `writes`, `ships` (default empty), `commands`, `checks`, `approval`, `checkpoints`, `caps`, `layout`, `hooks` and
+`status_line`. The list entry in `package.json`,
 the directory name and `name` in `module.json` must be equal. No list holds a duplicate.
 
 - `requires` entries are a capability, or `{"capability": "<capability>", "soft": true}`.

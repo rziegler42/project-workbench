@@ -395,6 +395,23 @@ verifier also accounts for the two maintainer directories (`tests/`, `tools/`) a
 exactly as it does `harness/`, `templates/` and `files/`, and counts them in the tree hash. No other
 accounting rule changes.
 
+**`hooks` and `status_line`** *(read and verified by plan `2026-12-22-module-hook-rendering`, increment B, as decision
+`2026-12-22-modules-declare-advisory-hooks-and-a-status-line` says)*. Each is a non-empty list of at most 8 entries, declared only by
+a module of the first-party package and never by a harness module; a declaration of either in another package is refused.
+
+- A `hooks` entry has exactly the fields `harness`, `event`, `timeout`, `command` and `argument`, and optionally `matcher`.
+  - `harness` is a module name (lowercase kebab-case, at most 64 characters); whether that harness is installed is checked at attach.
+  - `event` is one of the advisory events the workbench holds (`layout.ADVISORY_EVENTS`, today `SessionStart` alone).
+  - `matcher` is 1 to 64 ASCII letters, digits, `_`, `-` and `|`.
+  - `timeout` is a whole number of seconds from 1 to 60.
+  - `command` is one of the module's `commands`, and `argument` one of that command's `arguments`. It is a plain argument, in none
+    of the command's `owner`, `asks`, `levels` and `describes` lists.
+  - Two entries with the same `harness`, `event` and `matcher` (an absent matcher counting as one value) are a duplicate.
+- A `status_line` entry has exactly the fields `harness`, `command` and `argument`, checked as for a hook; two entries for one
+  harness are a duplicate.
+- An unknown field, a missing field, a wrong type and an empty list are refused. The declaration hashes as written, so a module
+  without the fields hashes as before, and a workbench that predates them refuses a package that has them as an unknown field.
+
 **Changes to `module-contract.md` on approval.** Add `commands` and `checks` to the module-field table and
 to "Concrete schema"; add `tests/` and `tools/` to the reserved directories and to "Module files"; state
 that the installer does not copy a maintainer directory; add the pin-name uniqueness rule to "Set

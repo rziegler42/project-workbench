@@ -868,5 +868,134 @@ class LoadPackageTest(unittest.TestCase):
         self.assertEqual(self.load(first_party=True).problems, [])
 
 
+
+
+def with_command(**changes):
+    """The sample module with one command, ``notes``, whose arguments cover each kind of argument."""
+    commands = {"notes": {"helper": "scripts/check.sh", "arguments": ["show", "resume", "wipe", "ask", "describe", "commit",
+                                                                       "preview", "tune", "inspect"],
+                          "owner": ["wipe", "tune"], "asks": ["ask"], "describes": ["commit", "inspect"],
+                          "levels": {"commit": ["delegated"], "tune": ["ask"]}, "preview": "preview"}}
+    return module(commands=commands, **changes)
+
+
+HOOK = {"harness": "claude", "event": "SessionStart", "matcher": "compact", "timeout": 30, "command": "notes",
+        "argument": "resume"}
+STATUS = {"harness": "claude", "command": "notes", "argument": "show"}
+
+
+class ModuleHooksTest(unittest.TestCase):
+    """The ``hooks`` and ``status_line`` fields (decision ``2026-12-22-modules-declare-advisory-hooks-and-a-status-line``)."""
+
+    def parse(self, decl, first_party=True):
+        return d.parse_module(dump(decl), "sample", "sample-notes", first_party=first_party)
+
+    def refused(self, decl, field, first_party=True):
+        with self.assertRaises(d.DeclarationError) as caught:
+            self.parse(decl, first_party)
+        self.assertEqual(caught.exception.rule, field)
+        self.assertEqual(caught.exception.subject, "sample-notes")
+        # The field's own check fired, not the refusal of a field the reader does not know.
+        self.assertNotIn("unknown field", str(caught.exception))
+        return str(caught.exception)
+
+    def test_a_hook_and_a_status_line_are_read(self):
+        parsed = self.parse(with_command(hooks=[HOOK], status_line=[STATUS]))
+        self.assertEqual(parsed.hooks, (d.ModuleHook("claude", "SessionStart", "compact", 30, "notes", "resume"),))
+        self.assertEqual(parsed.status_line, (d.StatusLine("claude", "notes", "show"),))
+
+    def test_a_hook_without_a_matcher_reads_none(self):
+        hook = dict(HOOK)
+        del hook["matcher"]
+        self.assertIsNone(self.parse(with_command(hooks=[hook])).hooks[0].matcher)
+
+    def test_a_module_without_them_reads_empty(self):
+        parsed = self.parse(with_command())
+        self.assertEqual((parsed.hooks, parsed.status_line), ((), ()))
+
+    def test_only_the_first_party_package_may_declare_them(self):
+        self.refused(with_command(hooks=[HOOK]), "hooks", first_party=False)
+        self.refused(with_command(status_line=[STATUS]), "status_line", first_party=False)
+
+    def test_an_event_outside_the_advisory_set_is_refused(self):
+        for event in ("PreToolUse", "PermissionRequest", "Stop", "sessionstart", "", 1, None):
+            with self.subTest(event=event):
+                self.refused(with_command(hooks=[dict(HOOK, event=event)]), "hooks")
+
+    def test_a_matcher_outside_its_grammar_is_refused(self):
+        for matcher in ("", "a b", "a*", "x" * 65, "compact;rm", 7, None):
+            with self.subTest(matcher=matcher):
+                self.refused(with_command(hooks=[dict(HOOK, matcher=matcher)]), "hooks")
+        self.parse(with_command(hooks=[dict(HOOK, matcher="startup|resume_2-x")]))
+
+    def test_a_timeout_outside_its_bound_is_refused(self):
+        for timeout in (0, 61, -1, True, "30", None):
+            with self.subTest(timeout=timeout):
+                self.refused(with_command(hooks=[dict(HOOK, timeout=timeout)]), "hooks")
+        with self.assertRaises(d.DeclarationError):  # the strict reader refuses a fraction before the field is read
+            self.parse(with_command(hooks=[dict(HOOK, timeout=1.5)]))
+        for timeout in (1, 60):
+            self.parse(with_command(hooks=[dict(HOOK, timeout=timeout)]))
+
+    def test_a_command_the_module_does_not_declare_is_refused(self):
+        self.refused(with_command(hooks=[dict(HOOK, command="other")]), "hooks")
+        self.refused(with_command(status_line=[dict(STATUS, command="other")]), "status_line")
+        self.refused(with_command(hooks=[dict(HOOK, argument="gone")]), "hooks")
+
+    def test_only_a_plain_argument_may_be_declared(self):
+        """Owner-run, asked, levelled and described arguments are refused; ``show`` and ``preview`` are plain."""
+        for argument in ("wipe", "tune", "ask", "commit", "inspect"):
+            with self.subTest(argument=argument):
+                self.refused(with_command(hooks=[dict(HOOK, argument=argument)]), "hooks")
+                self.refused(with_command(status_line=[dict(STATUS, argument=argument)]), "status_line")
+        self.parse(with_command(hooks=[dict(HOOK, argument="preview")], status_line=[dict(STATUS, argument="resume")]))
+
+    def test_a_duplicate_entry_is_refused(self):
+        self.refused(with_command(hooks=[HOOK, dict(HOOK, argument="show")]), "hooks")
+        self.refused(with_command(status_line=[STATUS, dict(STATUS, argument="resume")]), "status_line")
+        bare = dict(HOOK)
+        del bare["matcher"]
+        self.refused(with_command(hooks=[bare, dict(bare, argument="show")]), "hooks")
+        self.parse(with_command(hooks=[HOOK, dict(HOOK, matcher="startup", argument="show"), bare],
+                                status_line=[STATUS, dict(STATUS, harness="other")]))
+
+    def test_an_unknown_field_a_wrong_type_and_an_empty_list_are_refused(self):
+        self.assertIn("unknown key", self.refused(with_command(hooks=[dict(HOOK, extra=1)]), "hooks"))
+        self.assertIn("unknown key", self.refused(with_command(status_line=[dict(STATUS, timeout=3)]), "status_line"))
+        for value in ([], {}, "x", [1], [[]]):
+            with self.subTest(value=value):
+                self.refused(with_command(hooks=value), "hooks")
+                self.refused(with_command(status_line=value), "status_line")
+        for missing in ("harness", "event", "timeout", "command", "argument"):
+            hook = dict(HOOK)
+            del hook[missing]
+            self.refused(with_command(hooks=[hook]), "hooks")
+
+    def test_a_harness_name_outside_the_name_form_is_refused(self):
+        for harness in ("Claude", "", "a b", "x" * 65, 3):
+            with self.subTest(harness=harness):
+                self.refused(with_command(hooks=[dict(HOOK, harness=harness)]), "hooks")
+                self.refused(with_command(status_line=[dict(STATUS, harness=harness)]), "status_line")
+
+    def test_too_many_entries_are_refused(self):
+        hooks = [dict(HOOK, matcher="m%d" % i) for i in range(d.MAX_MODULE_HOOKS + 1)]
+        self.refused(with_command(hooks=hooks), "hooks")
+
+    def test_a_harness_module_declares_neither(self):
+        harness = copy.deepcopy(HARNESS)
+        harness["hooks"] = [HOOK]
+        with self.assertRaises(d.DeclarationError) as caught:
+            d.parse_module(dump(harness), "sample", "sample-harness", first_party=True)
+        self.assertEqual(caught.exception.rule, "hooks")
+        self.assertIn("harness module", str(caught.exception))
+
+    def test_the_declaration_hashes_as_written(self):
+        plain = with_command()
+        hooked = with_command(hooks=[HOOK])
+        self.assertEqual(self.parse(plain).declaration, plain)
+        self.assertEqual(self.parse(hooked).declaration, hooked)
+        self.assertNotEqual(hashing.declaration_hash(plain), hashing.declaration_hash(hooked))
+
+
 if __name__ == "__main__":
     unittest.main()

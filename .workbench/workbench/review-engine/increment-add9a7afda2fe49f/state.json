@@ -1,0 +1,205 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-22T20:51:51Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The decision says letters only; the key now matches letters alone and the test rejects embedded and trailing digits"
+    }
+  ],
+  "format": 1,
+  "generation": 4,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-22-module-hook-rendering.md#B",
+  "rounds": [
+    {
+      "at": "2026-12-22T20:51:17Z",
+      "bridge": "ask-codex",
+      "document_sha256": "62d3b2e4fac2af902674656e19746013b4dfb3244e0e7d1acb7a0f1591ea3421",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "198c6dc162dbc41141d75f2eef656c9051b5a302",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "docs/specs/harness-modules.md",
+          "e61f2022fb7d3fdef0c8ebbdb8f30e494e89656e894f09cfd75c6b52b7bc89d2"
+        ],
+        [
+          "docs/specs/module-boundary.md",
+          "f779e25307363c58731c3d94845bb698ba8b137822cf11463073915b0c8de13b"
+        ],
+        [
+          "docs/specs/module-contract.md",
+          "6a3972526269bcc122c4b8c70334d2bec694b50f4f1060a4c83fbc8919d966c5"
+        ],
+        [
+          "tests/test_declarations.py",
+          "dcb6094fc9f0c43babafafe4e096b229d22a45031ecd1263f61d5e01a74dd33f"
+        ],
+        [
+          "tests/test_layout.py",
+          "cb85353b016d1d957d02a4fe5774bab216179ffbb45ef44a080b81032272a80b"
+        ],
+        [
+          "tests/test_verify.py",
+          "c6e93590fefd60432ec2f54bf7266a1f76ba204d12a87c0ffe9c7cd53fcc6ea3"
+        ],
+        [
+          "workbench/declarations.py",
+          "24e975b2de4a64cd548954d3041eec92ec35a19aa59d3596262901e9e877e34d"
+        ],
+        [
+          "workbench/layout.py",
+          "6a36e6e773d305805060f955e457efc62d119354d48facea44b0785b4b53b1e7"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "a49862f23fdc693dcd5d428d8f1d989608f52751ecde65fa20cb09cf65cff127",
+      "usage": {
+        "input_tokens": 497151,
+        "output_tokens": 2738,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-22T20:57:10Z",
+      "bridge": "ask-codex",
+      "document_sha256": "62d3b2e4fac2af902674656e19746013b4dfb3244e0e7d1acb7a0f1591ea3421",
+      "file": "round-2.json",
+      "findings": [],
+      "head": "198c6dc162dbc41141d75f2eef656c9051b5a302",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "paths": [
+        [
+          "docs/specs/harness-modules.md",
+          "e9df2000115a7c0fe9d3f40c83c7eae66ee4199357e012c16af2c6b38c22c791"
+        ],
+        [
+          "docs/specs/module-boundary.md",
+          "f779e25307363c58731c3d94845bb698ba8b137822cf11463073915b0c8de13b"
+        ],
+        [
+          "docs/specs/module-contract.md",
+          "6a3972526269bcc122c4b8c70334d2bec694b50f4f1060a4c83fbc8919d966c5"
+        ],
+        [
+          "tests/test_declarations.py",
+          "de1700aeba7d5ca4bc9e1fbb4ccf88eb4628c2bde40c9fb019462abc7623b2f0"
+        ],
+        [
+          "tests/test_layout.py",
+          "4a13ec56fccb81e205712b8165c50b4dde3cee5297de42c844ec47fe756c688a"
+        ],
+        [
+          "tests/test_verify.py",
+          "6889a7adef09c3ac597f430ef9e116af56ad02238aa09012f65d48de977b606d"
+        ],
+        [
+          "workbench/declarations.py",
+          "24e975b2de4a64cd548954d3041eec92ec35a19aa59d3596262901e9e877e34d"
+        ],
+        [
+          "workbench/layout.py",
+          "0f04ea6ecbb0a8b42ef237767b79df7eba9c278e34514b8afaac80d8d7630b30"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "ac5d3f0e75ff9e6494644f8ec94f62274dcd4517842eb12245cf97fda6f38ace",
+      "usage": {
+        "input_tokens": 341717,
+        "output_tokens": 2487,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    },
+    {
+      "at": "2026-12-22T20:58:53Z",
+      "bridge": "ask-codex",
+      "document_sha256": "62d3b2e4fac2af902674656e19746013b4dfb3244e0e7d1acb7a0f1591ea3421",
+      "file": "round-3.json",
+      "findings": [],
+      "head": "198c6dc162dbc41141d75f2eef656c9051b5a302",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 3,
+      "paths": [
+        [
+          "docs/specs/harness-modules.md",
+          "e9df2000115a7c0fe9d3f40c83c7eae66ee4199357e012c16af2c6b38c22c791"
+        ],
+        [
+          "docs/specs/module-boundary.md",
+          "f779e25307363c58731c3d94845bb698ba8b137822cf11463073915b0c8de13b"
+        ],
+        [
+          "docs/specs/module-contract.md",
+          "6a3972526269bcc122c4b8c70334d2bec694b50f4f1060a4c83fbc8919d966c5"
+        ],
+        [
+          "tests/test_declarations.py",
+          "e92e5fbea4730551f8132548e78751291c00837fa08410781b8e4df73e324b05"
+        ],
+        [
+          "tests/test_layout.py",
+          "4a13ec56fccb81e205712b8165c50b4dde3cee5297de42c844ec47fe756c688a"
+        ],
+        [
+          "tests/test_verify.py",
+          "6889a7adef09c3ac597f430ef9e116af56ad02238aa09012f65d48de977b606d"
+        ],
+        [
+          "workbench/declarations.py",
+          "24e975b2de4a64cd548954d3041eec92ec35a19aa59d3596262901e9e877e34d"
+        ],
+        [
+          "workbench/layout.py",
+          "0f04ea6ecbb0a8b42ef237767b79df7eba9c278e34514b8afaac80d8d7630b30"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "d76dc60188a6e8986f503d77bcd6bde3432040777fd61f337dac82749145457a",
+      "usage": {
+        "input_tokens": 345289,
+        "output_tokens": 2456,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "56a63ec87c158ec0736e55b0da2dc17422f9b71985e65196554c05e8fd1884aa",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

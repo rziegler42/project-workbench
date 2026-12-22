@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "workbench/layout.py:326",
+      "problem": "`status_line` accepts `_WORD`, which permits digits after the first character. The accepted decision requires the status-line settings key to contain letters only, so values such as `statusLine2` are incorrectly accepted. The tests only reject a leading digit and miss this case.",
+      "severity": "major",
+      "suggestion": "Validate `status_line` with an alphabetic-only key pattern and add tests rejecting embedded or trailing digits."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The status-line layout validation does not implement the accepted key grammar.",
+  "verdict": "changes_needed"
+}

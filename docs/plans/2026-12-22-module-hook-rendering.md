@@ -10,7 +10,7 @@ Specs: module-contract, module-boundary, harness-modules, harness-rerender, inst
 A first-party module that ships an advisory hook, or a status line, declares it, and the installer writes the entry into the harness's
 per-clone settings file. The owner then no longer pastes hook entries by hand on each machine.
 
-The entry runs one of the module's declared commands through the launcher, as `wb run <command> <argument>`, so the bytes that run
+The entry runs one of the module's declared commands through the launcher, as `env -u CLAUDE_ENV_FILE wb run <command> <argument>`, so the bytes that run
 are the ones the owner pinned. It is shown in plain terms when the module is approved, and previewed before it is written. A rerender
 writes, replaces or removes it.
 
@@ -165,7 +165,7 @@ When the plan is done, two entries are declared and rendered for Claude:
    - **The `hooks` entries.** Each entry gives the harness, the event, an optional matcher, a bounded timeout, and a command and
      argument from the module's own `commands`. The argument may not be owner-run.
    - **The `status_line` entry.** It gives the harness, and a command and argument.
-   - **The rendered command** is `wb run <command> <argument>`.
+   - **The rendered command** is `env -u CLAUDE_ENV_FILE wb run <command> <argument>`.
    - **The events.** The harness layout lists the events a module may declare, and Claude lists `SessionStart` alone.
    - **The output.** A hook's output reaches the agent as data, and the module's approval display says so.
    - **First-party only.** Only first-party modules may declare an entry.
@@ -226,7 +226,9 @@ refused.
    - the gates' entries and the permission rules, byte for byte as before when no module declares an entry.
 
    Also write tests in `test_launch.py`: a launched helper reads the caller's standard input, and a `wb run` stopped by `SIGTERM`,
-   `SIGINT` or `SIGHUP` stops its helper's process group and removes its private copy. Then make `launch.py` do so.
+   `SIGINT` or `SIGHUP` stops its helper's process group and removes its private copy. The handling never signals a process group
+   that `wb run` did not create, and a helper run at a terminal stays in the terminal's foreground group and can still read the
+   terminal; a test pins each. Then make `launch.py` do so.
 2. Build the rendering, the settings entry and the record entries. No level changes.
 3. **The security review.** Ask the owner once whether to run it on a copy before this commit. Its surfaces are the installer's new
    write into the harness file, the reading of a module's declaration, the opt-in entry, and the signal handling of `wb run`. If the owner says so, run it with the
@@ -261,6 +263,8 @@ refused.
 - a declared entry that the rendering lacks;
 - an opt-in that names a module with no status line;
 - a rendered entry whose module is no longer installed;
+- a rendered status line that the opt-in no longer names, or an opt-in whose status line is not rendered, so a changed opt-in shows
+  as the rendering being behind;
 - the existing check that `wb` is on `PATH` and is the guarded store's launcher, extended to the `env -u CLAUDE_ENV_FILE wb ...` form
   and to the status line.
 
@@ -449,4 +453,48 @@ At the end, the confirmations are:
     sha256 before acceptance was `39853d12…`.
   - **The increment check refused at first**, because the acceptance had changed the record after the engine's last round. The
     owner extended the engine's bound from 3 to 4 at `ask`, and round 4, on the accepted record, converged with no findings.
+  - **Committed** under `delegated`, after `wb increment-check`, with the plan file and the review files.
+- **The amendment after A:** wording in the Goal and A.3, the process-group limits in C, and E's opt-in note. The owner approved
+  it at `ask` on 2026-12-22, region `05c0f0d0f4101a09a04e9eb202d5b15f2dc70e192f6a094fd6264c76b6713b17`. It is committed with B.
+- **Increment B:**
+  - **Built in a scratch clone at `198c6dc`, tests first.**
+    - `declarations.py` reads `hooks` (`ModuleHook`) and `status_line` (`StatusLine`), with every check of decision point 1, the
+      first-party rule of point 2, and a plain argument only.
+    - `layout.py` holds `ADVISORY_EVENTS` (`SessionStart`), reads `module_events` and a letters-only `status_line` key, and gives
+      them through `module_hook_facts`. `layout.facts` is unchanged, because the harness packages' tests pin its shape.
+    - `verify.py` needed no change: it already passes the real first-party flag.
+  - **Beyond the decision:** three restrictions the decision does not name, all only narrowing, and stated in `module-contract.md` and
+    `module-boundary.md`:
+    - a harness module may declare neither field;
+    - at most 8 entries in each list;
+    - an event listed twice in `module_events` is refused.
+  - **Specs written as built:**
+    - `module-contract.md`, the field table and the optional-field sentence;
+    - `module-boundary.md`, "Declaration schema";
+    - `harness-modules.md`, the layout `hooks` row and "Hooks".
+  - **Applied to the tree.** `layout.py` and `declarations.py` were put in place by atomic renames, `layout.py` first.
+  - **Verification as run, in the tree:**
+    - `test_declarations.py`, `test_layout.py`, `test_verify.py`: OK;
+    - `wb check`: no problems;
+    - `verify.verify_package` on `packages/workbench`, run by import: no problems.
+
+    Because `Module` gained fields, `test_module_asks`, `test_request`, `test_package`, `test_firstparty` and `test_harnesses` were
+    run in the scratch clone: OK.
+  - **Against the code before B** (both modules stashed in the scratch clone), the final tests fail: declarations 34 failures and
+    8 errors, layout 21 failures and 3 errors, verify 6 failures. The harness-module test fails on its own as well.
+  - **Engine round 1 of 3:** the status-line key took digits, though the decision says letters only. Applied, test first.
+  - **Reviewer agent, exchange 1 of 6:** one blocking finding, the same key, and six more.
+    - **Applied:**
+      - the refusal tests now prove that their own check fired, not the old unknown-field refusal;
+      - a described argument with no level is tested alone;
+      - the `unittest.main()` guard is moved to the end of all three files;
+      - a `wb verify` test of `status_line`;
+      - the "ship only" contradiction in the spec.
+    - **Kept and recorded above:** the three narrowing restrictions.
+    - **Noted for C:** `commands.py` and `enrollplan.py` parse every installed module as first-party, so C takes first-party status
+      from the installed package and not from those parses.
+  - **Engine round 2 of 3:** converged, no findings.
+  - **Reviewer agent, exchange 2 of 6:** no blocking findings. Its F8, that the harness-module test could pass under the old refusal,
+    is applied, and the test fails against the old code. Its F9, the note for the narrowing restrictions, is this record.
+  - **Engine round 3 of 3,** on the final files: converged, no findings.
   - **Committed** under `delegated`, after `wb increment-check`, with the plan file and the review files.

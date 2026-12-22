@@ -615,5 +615,47 @@ class AllOrNothingTest(Base):
         self.assertEqual(listing(), before)
 
 
+
+
+class ModuleHooksTest(Base):
+    """``wb verify`` refuses a package whose module declares a hook it may not (decision
+    ``2026-12-22-modules-declare-advisory-hooks-and-a-status-line``)."""
+
+    COMMANDS = {"tool": {"helper": "run.sh", "arguments": ["resume", "wipe"], "owner": ["wipe"]}}
+
+    def hooked(self, hook, first_party=True, field="hooks"):
+        self.count = getattr(self, "count", 0) + 1
+        path = self.package("pkg", {"mod": {"ships": ["run.sh"], "commands": self.COMMANDS, field: [hook]}},
+                            dirname="pkg%d" % self.count)
+        with open(os.path.join(path, "mod", "run.sh"), "w") as handle:
+            handle.write("#!/bin/sh\n")
+        return verify.verify_package(path, first_party=first_party, harness_required=False)
+
+    HOOK = {"harness": "claude", "event": "SessionStart", "timeout": 30, "command": "tool", "argument": "resume"}
+
+    def test_a_valid_hook_is_accepted(self):
+        result = self.hooked(self.HOOK)
+        self.assertEqual(result.problems, [])
+
+    def test_each_refusal_names_the_module_and_the_field(self):
+        for hook, first_party in ((dict(self.HOOK, event="PreToolUse"), True), (dict(self.HOOK, argument="wipe"), True),
+                                  (dict(self.HOOK, command="gone"), True), (self.HOOK, False)):
+            with self.subTest(hook=hook, first_party=first_party):
+                result = self.hooked(hook, first_party)
+                self.assertEqual(self.rules(result), ["hooks"])
+                self.assertEqual(result.problems[0].subject, "mod")
+                self.assertNotIn("unknown field", str(result.problems[0]))
+
+    STATUS = {"harness": "claude", "command": "tool", "argument": "resume"}
+
+    def test_a_valid_status_line_is_accepted_and_a_bad_one_refused(self):
+        self.assertEqual(self.hooked(self.STATUS, field="status_line").problems, [])
+        for status, first_party in ((dict(self.STATUS, argument="wipe"), True), (self.STATUS, False)):
+            with self.subTest(status=status, first_party=first_party):
+                result = self.hooked(status, first_party, field="status_line")
+                self.assertEqual(self.rules(result), ["status_line"])
+                self.assertNotIn("unknown field", str(result.problems[0]))
+
+
 if __name__ == "__main__":
     unittest.main()

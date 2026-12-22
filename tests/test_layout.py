@@ -471,8 +471,6 @@ class Verification(Base):
             self.assertEqual(layout.problems(json.load(handle)["layout"]), [])
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class SettingsKeysAndNames(unittest.TestCase):
@@ -693,3 +691,62 @@ class ConfinementEntries(unittest.TestCase):
         self.assertEqual((("Edit", "Write"), ("Bash",), SCRATCH), found["agent_gate"])
         self.assertEqual(dict(layout.facts(SYNTHETIC), agent_gate=found["agent_gate"]), found)
         self.assertEqual((), layout.facts(SYNTHETIC)["agent_gate"])
+
+
+MODULE_HOOKS = {"settings_key": "hooks", "module_events": ["SessionStart"], "status_line": "statusLine"}
+
+
+class ModuleHookFields(unittest.TestCase):
+    """The layout's ``module_events`` and ``status_line`` (decision
+    ``2026-12-22-modules-declare-advisory-hooks-and-a-status-line``, point 3)."""
+
+    def problems(self, hooks):
+        found = layout.problems(edit(("hooks",), hooks))
+        # The fields' own checks fired, not the refusal of a key the reader does not know.
+        self.assertFalse([message for message in found if "unknown key" in message], found)
+        return found
+
+    def test_the_fields_are_accepted_and_read(self):
+        self.assertEqual(self.problems(MODULE_HOOKS), [])
+        self.assertEqual(layout.module_hook_facts(edit(("hooks",), MODULE_HOOKS)),
+                         {"module_events": ("SessionStart",), "status_line": "statusLine"})
+
+    def test_a_layout_without_them_has_none(self):
+        for hooks in ("none", {"settings_key": "hooks"}):
+            self.assertEqual(layout.module_hook_facts(edit(("hooks",), hooks)),
+                             {"module_events": (), "status_line": ""})
+        self.assertEqual(layout.module_hook_facts({}), {"module_events": (), "status_line": ""})
+
+    def test_the_advisory_set_is_session_start_alone(self):
+        self.assertEqual(layout.ADVISORY_EVENTS, ("SessionStart",))
+
+    def test_an_event_outside_the_advisory_set_is_refused(self):
+        for events in (["PreToolUse"], ["SessionStart", "Stop"], ["sessionstart"], [1]):
+            with self.subTest(events=events):
+                self.assertTrue(self.problems(dict(MODULE_HOOKS, module_events=events)))
+
+    def test_an_empty_list_a_duplicate_and_a_wrong_type_are_refused(self):
+        for events in ([], ["SessionStart", "SessionStart"], "SessionStart", None, {}):
+            with self.subTest(events=events):
+                self.assertTrue(self.problems(dict(MODULE_HOOKS, module_events=events)))
+
+    def test_a_status_line_key_that_is_not_a_single_safe_key_is_refused(self):
+        for key in ("", "status.line", "status line", "statusLine!", "x" * 33, 1, None, "1abc", "statusLine2", "st4tus"):
+            with self.subTest(key=key):
+                self.assertTrue(self.problems(dict(MODULE_HOOKS, status_line=key)))
+
+    def test_a_status_line_key_that_collides_is_refused(self):
+        self.assertTrue(self.problems(dict(MODULE_HOOKS, status_line="hooks")))
+        self.assertTrue(self.problems(dict(MODULE_HOOKS, status_line="Permissions")))
+        self.assertTrue(self.problems(dict(MODULE_HOOKS, status_line="permissions")))
+
+    def test_the_facts_of_the_existing_layouts_are_unchanged(self):
+        """``facts`` holds no new key, so the harness packages' tests of it hold as they are, while ``module_hook_facts``
+        reads the same layout."""
+        given = edit(("hooks",), MODULE_HOOKS)
+        self.assertNotIn("module_events", layout.facts(given))
+        self.assertEqual(layout.module_hook_facts(given)["module_events"], ("SessionStart",))
+
+
+if __name__ == "__main__":
+    unittest.main()

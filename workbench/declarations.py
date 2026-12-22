@@ -71,13 +71,19 @@ ask_reads   a non-empty list of at most ``MAX_ASK_READS`` patterns, each ``~/`` 
             is at most ``MAX_ASK_READ_CHARS`` characters of a neutral rule, with no empty, ``.`` or ``..``
             segment, no trailing slash, no edge space, and a first segment that holds a character other than
             ``*`` and ``.``.
+hooks       first-party, non-harness modules only: a non-empty list of at most ``MAX_MODULE_HOOKS`` advisory hooks
+            ``{"harness", "event", "matcher"?, "timeout", "command", "argument"}``: an event of
+            ``layout.ADVISORY_EVENTS``, a matcher of ``_MATCHER``, a timeout of 1 to ``MAX_MODULE_HOOK_TIMEOUT`` seconds, and a
+            plain argument of one of the module's commands (in none of its ``owner``, ``asks``, ``levels`` and ``describes``);
+            no two with the same harness, event and matcher.
+status_line the same rule: ``{"harness", "command", "argument"}``, at most one per harness.
 layout      present exactly for a harness module: an object whose keys come from
             ``LAYOUT_KEYS``. Its values are not checked beyond being JSON data;
             that belongs to the harness specification.
 
 Optional fields (``type``, ``provides``, ``requires``, ``blocks``, ``helpers``,
 ``slots``, ``fills``, ``writes``, ``ships``, ``commands``, ``checks``, ``approval``, ``convergence``, ``checkpoints``,
-``caps``, ``ask_reads``) default to ``module`` and empty. The
+``caps``, ``ask_reads``, ``hooks``, ``status_line``) default to ``module`` and empty. The
 declaration hash covers the declaration as written, never the defaults.
 
 A ``writes`` path may not name the guarded store and may not enter ``.workbench/``
@@ -90,6 +96,7 @@ import collections
 import re
 import unicodedata
 
+from . import layout as _layout
 from .wbkit import jsonstrict, profiles, safefs
 
 SUPPORTED_CONTRACT = 1
@@ -105,7 +112,7 @@ LAYOUT_KEYS = ("root", "kinds", "local_settings", "hooks", "exclude", "tolerated
 PACKAGE_FIELDS = ("name", "version", "contract", "modules")
 MODULE_FIELDS = ("name", "version", "type", "description", "provides", "requires", "blocks",
                  "helpers", "slots", "fills", "writes", "ships", "commands", "checks", "approval", "checkpoints",
-                 "caps", "layout", "convergence", "ask_reads")
+                 "caps", "layout", "convergence", "ask_reads", "hooks", "status_line")
 
 _NAME = re.compile(r"^[a-z][a-z0-9-]*\Z")
 _VERSION = re.compile(r"^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){0,3}\Z")
@@ -133,14 +140,22 @@ RUNTIMES = ("python", "exec")
 Package = collections.namedtuple("Package", "name version contract modules declaration")
 Module = collections.namedtuple(
     "Module", "name version type description provides requires blocks helpers slots fills "
-              "writes ships commands checks layout declaration approval checkpoints caps convergence ask_reads",
-    defaults=(None, (), (), None, ()))
+              "writes ships commands checks layout declaration approval checkpoints caps convergence ask_reads "
+              "hooks status_line",
+    defaults=(None, (), (), None, (), (), ()))
 Command = collections.namedtuple("Command", "name helper runtime kit arguments owner describes levels preview asks "
                                              "checkpoint_of review_options",
                                  defaults=((), (), (), None, (), (), ()))
 # The levels, beyond ``block``, that a declaration may give an owner-run argument (``module-contract.md``).
 ARGUMENT_LEVELS = ("ask", "none")
 Cap = collections.namedtuple("Cap", "name default ceiling")
+# A hook and a status line that a first-party module declares and the installer renders (decision
+# ``2026-12-22-modules-declare-advisory-hooks-and-a-status-line``): ``matcher`` is None when the entry has none.
+ModuleHook = collections.namedtuple("ModuleHook", "harness event matcher timeout command argument")
+StatusLine = collections.namedtuple("StatusLine", "harness command argument")
+MAX_MODULE_HOOKS = 8
+MAX_MODULE_HOOK_TIMEOUT = 60
+_MATCHER = re.compile(r"^[A-Za-z0-9_|-]{1,64}\Z")
 
 
 class Check(collections.namedtuple("Check", "helper kit")):
@@ -670,6 +685,79 @@ def _caps(check, value, mtype):
     return tuple(caps)
 
 
+def _plain_argument(check, field, commands, entry):
+    """The command and argument an entry names, checked: a command the module declares, one of its arguments, and a plain
+    one, in none of the command's ``owner``, ``asks``, ``levels`` and ``describes`` lists."""
+    name, argument = entry["command"], entry["argument"]
+    found = [command for command in commands if command.name == name] if isinstance(name, str) else []
+    if not found:
+        check.fail(field, "names the command %s, which the module does not declare" % _shown(name))
+    command = found[0]
+    if not isinstance(argument, str) or argument not in command.arguments:
+        check.fail(field, "names %s, which is not one of the arguments of command %s" % (_shown(argument), name))
+    if (argument in command.owner or argument in command.asks or argument in dict(command.levels)
+            or argument in command.describes):
+        check.fail(field, "names %s of command %s, which is owner-run, asks, carries a level or is described; only a plain "
+                          "argument may be declared" % (_shown(argument), name))
+    return name, argument
+
+
+def _harness_name(check, field, value):
+    if not isinstance(value, str) or len(value) > MAX_NAME_CHARS or not _NAME.match(value):
+        check.fail(field, "harness %s must be a module name: lowercase kebab-case, starting with a letter, at most %d "
+                          "characters" % (_shown(value), MAX_NAME_CHARS))
+    return value
+
+
+def _entries(check, field, value, mtype, first_party):
+    if not first_party:
+        check.fail(field, "only a module of the first-party package may declare %s" % field)
+    if mtype == "harness":
+        check.fail(field, "a harness module declares no %s; the installer renders a harness's own hooks" % field)
+    if not isinstance(value, list) or not value or len(value) > MAX_MODULE_HOOKS:
+        check.fail(field, "must be a non-empty list of at most %d entries" % MAX_MODULE_HOOKS)
+    return value
+
+
+def _module_hooks(check, value, mtype, first_party, commands):
+    """The ``hooks`` field as a tuple of ``ModuleHook``: advisory hooks only (``layout.ADVISORY_EVENTS``)."""
+    hooks, seen = [], set()
+    for entry in _entries(check, "hooks", value, mtype, first_party):
+        check.exact_keys(entry, "hooks", ("harness", "event", "timeout", "command", "argument"), ("matcher",))
+        harness = _harness_name(check, "hooks", entry["harness"])
+        event = entry["event"]
+        if not isinstance(event, str) or event not in _layout.ADVISORY_EVENTS:
+            check.fail("hooks", "event %s is not one of the advisory events %s"
+                       % (_shown(event), ", ".join(_layout.ADVISORY_EVENTS)))
+        matcher = entry.get("matcher")
+        if "matcher" in entry and (not isinstance(matcher, str) or not _MATCHER.match(matcher)):
+            check.fail("hooks", "matcher %s must be 1 to 64 ASCII letters, digits and _ - |" % _shown(matcher))
+        timeout = entry["timeout"]
+        if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= MAX_MODULE_HOOK_TIMEOUT:
+            check.fail("hooks", "timeout must be a whole number of seconds from 1 to %d" % MAX_MODULE_HOOK_TIMEOUT)
+        command, argument = _plain_argument(check, "hooks", commands, entry)
+        key = (harness, event, matcher)
+        if key in seen:
+            check.fail("hooks", "two entries for harness %s, event %s and the same matcher" % (harness, event))
+        seen.add(key)
+        hooks.append(ModuleHook(harness, event, matcher, timeout, command, argument))
+    return tuple(hooks)
+
+
+def _status_lines(check, value, mtype, first_party, commands):
+    """The ``status_line`` field as a tuple of ``StatusLine``, at most one per harness."""
+    lines, seen = [], set()
+    for entry in _entries(check, "status_line", value, mtype, first_party):
+        check.exact_keys(entry, "status_line", ("harness", "command", "argument"))
+        harness = _harness_name(check, "status_line", entry["harness"])
+        command, argument = _plain_argument(check, "status_line", commands, entry)
+        if harness in seen:
+            check.fail("status_line", "two entries for harness %s" % harness)
+        seen.add(harness)
+        lines.append(StatusLine(harness, command, argument))
+    return tuple(lines)
+
+
 def parse_module(data, package_name, expected_name, first_party=False):
     """Validate the bytes of one ``module.json``; return a ``Module``."""
     check = _Checker("module", expected_name, package_name)
@@ -788,6 +876,10 @@ def parse_module(data, package_name, expected_name, first_party=False):
     checkpoints = _checkpoints(check, declaration["checkpoints"], mtype) if "checkpoints" in declaration else ()
     caps = _caps(check, declaration["caps"], mtype) if "caps" in declaration else ()
     ask_reads = _ask_reads(check, declaration["ask_reads"]) if "ask_reads" in declaration else ()
+    hooks = (_module_hooks(check, declaration["hooks"], mtype, first_party, commands)
+             if "hooks" in declaration else ())
+    status_line = (_status_lines(check, declaration["status_line"], mtype, first_party, commands)
+                   if "status_line" in declaration else ())
 
     layout = declaration.get("layout")
     if mtype == "harness":
@@ -805,7 +897,7 @@ def parse_module(data, package_name, expected_name, first_party=False):
     return Module(name, version, mtype, description, tuple(provides), tuple(requires),
                   tuple(blocks), tuple(helpers), tuple(slots), tuple(fills), tuple(writes),
                   tuple(ships), commands, checks, layout, declaration, approval, checkpoints, caps,
-                  convergence, ask_reads)
+                  convergence, ask_reads, hooks, status_line)
 
 
 # --- from a directory ------------------------------------------------------------------------
