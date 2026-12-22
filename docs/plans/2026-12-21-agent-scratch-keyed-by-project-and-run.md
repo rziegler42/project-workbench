@@ -366,3 +366,18 @@ No wider run is named.
   plan and the engine's record. The release's three new approval records are left out, because the check admits only
   paths the round read. They are committed on their own once the owner decides on the stale ones.
 - **From this commit on, the security reviewer is refused** in every project not yet upgraded and re-rendered.
+
+### Increment B — done
+
+- **Copied in** at the clone's `ccc890f`, which holds B and its review fixes. Its 11 paths include the gate's usage line
+  and the commands-table row. The owner released the approvals: 15 written, 5 stale. The stale records include two of
+  A's that were never committed.
+- **Verification in the tree,** as B names it:
+  - `test_neutral` 52, `test_agent_gate` 79, `test_agent_render` 20 and `test_harnessplan` 78, all OK;
+  - security-review package 29 and claude package 34, OK, none skipped;
+  - `test_skill_names` 8, OK;
+  - `wb verify packages/workbench --select claude security-review`: accepted.
+  - Also rerun, because B changed it: `test_install_attach` 21, OK.
+- **Engine review,** `review-increment` at head `94b4a94` (`gpt-5.6-terra`): converged in round 1 with no findings.
+- **Committed** under `delegated`, after `wb increment-check`. The commit holds the reviewed list, this plan and the
+  engine's record. The release's approval records are left for a commit of their own.

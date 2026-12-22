@@ -67,7 +67,7 @@ USAGE = ("usage: python3 -m workbench verify [<package> | --dir <path>] "
          "       python3 -m workbench increment-check <plan>#<label> --head <hash> -- <path>...   (read-only)\n"
          "       python3 -m workbench settings   (read-only)\n"
          "       python3 -m workbench gate <harness>   (read-only; the harness's hook runs it)\n"
-         "       python3 -m workbench agent-gate <harness> <agent>   (a confined agent's hook runs it; it makes only the levels of the agent's scratch directory)\n"
+         "       python3 -m workbench agent-gate <harness> <agent>   (a confined agent's hook runs it; it makes only the levels of the agent's scratch directory and a run folder)\n"
          "       python3 -m workbench gate-command <harness>   (read-only; the harness's Bash hook runs it)\n"
          "The package goes before --select, or use --dir. Options are not abbreviated.\n")
 

@@ -25,15 +25,21 @@ write or run and the template of the scratch directory. In order, for every call
    the user that grants no group or other permission. A link at any of them is a refusal.
 5. The tool is one the layout gives ``edit`` and the agent holds by ``writes``, or one it gives ``shell`` and the agent
    holds by ``run``; any other tool is a refusal.
-6. An edit's ``file_path`` is a plain absolute path, spelled as the scratch directory is spelled, strictly below it,
-   with no link in any part that exists. A part that does not exist yet is placed against the scratch directory and is
-   not counted as outside it.
+6. An edit's ``file_path`` is a plain absolute path, spelled as the scratch directory is spelled, strictly below a run
+   folder ``<scratch directory>/<run>/``, where ``<run>`` is a run name (``neutral.RUN_FOLDER``, checked before any
+   filesystem call), with no link in any part that exists. A part that does not exist yet is placed against the scratch
+   directory and is not counted as outside it.
 7. A command is a string of at most ``MAX_COMMAND`` characters from a closed safe set, split on single spaces, and
-   equal token for token to one pinned pattern. A ``{scratch}/<name>`` token must be the scratch directory's own path
-   to ``<name>`` by the rules of step 6. Nothing is run, expanded or parsed by a shell here.
+   equal token for token to one pinned pattern. A ``{scratch}/{run}/<name>`` token must be the path to ``<name>`` in
+   one run folder by the rules of step 6, and every such token of the pattern must name the same run. Nothing is run,
+   expanded or parsed by a shell here.
+8. Last, once every other check has passed, the run folder of step 6 or 7 is made owner-only where it is missing, and
+   checked as the levels of step 4 are. A refused call makes no run folder.
 
-A refusal of a path or a command names the scratch directory. Nothing is written in the project or the store; the only
-writes are the levels of step 4, at most three for the Claude layout's template.
+The gate cannot tell which run name the session gave the agent; keeping runs apart in one project rests on the agent
+using the name its prompt gives (decision ``2026-12-21-agent-scratch-keyed-by-project-and-run``). A refusal of a path or
+a command names the scratch directory. Nothing is written in the project or the store; the only writes are the levels
+of step 4, at most three for the Claude layout's template, and the run folder of step 8.
 """
 
 import errno
@@ -122,18 +128,38 @@ def keep_out(template, path):
             raise Refusal("the project lies inside the directory the confined agent can write in")
 
 
-def _level(path):
+LEVEL = "a level of the scratch directory"
+RUN_LEVEL = "the run folder"
+
+
+def _level(path, what=LEVEL):
     """``os.lstat`` of `path`, or ``Refusal``; a link is a refusal."""
     try:
         found = os.lstat(path)
     except OSError as exc:
-        raise Refusal("a level of the scratch directory cannot be examined: %s (%s)"
-                      % (display.ascii_text(path)[:200], exc.strerror or "unknown error"))
+        raise Refusal("%s cannot be examined: %s (%s)"
+                      % (what, display.ascii_text(path)[:200], exc.strerror or "unknown error"))
     if stat.S_ISLNK(found.st_mode):
-        raise Refusal("a level of the scratch directory is a symbolic link: %s" % display.ascii_text(path)[:200])
+        raise Refusal("%s is a symbolic link: %s" % (what, display.ascii_text(path)[:200]))
     if not stat.S_ISDIR(found.st_mode):
-        raise Refusal("a level of the scratch directory is not a directory: %s" % display.ascii_text(path)[:200])
+        raise Refusal("%s is not a directory: %s" % (what, display.ascii_text(path)[:200]))
     return found
+
+
+def _own_level(here, what=LEVEL):
+    """Make the folder `here` owner-only where it is missing, then refuse it unless it is a real directory owned by
+    the user that grants no group or other permission."""
+    try:
+        os.mkdir(here, OWNER_ONLY)
+    except FileExistsError:
+        pass
+    except OSError as exc:
+        raise Refusal("%s cannot be made: %s (%s)" % (what, display.ascii_text(here)[:200], exc.strerror or "unknown error"))
+    found = _level(here, what)
+    if found.st_uid != os.getuid():
+        raise Refusal("%s is owned by another user: %s" % (what, display.ascii_text(here)[:200]))
+    if stat.S_IMODE(found.st_mode) & (stat.S_IRWXG | stat.S_IRWXO):
+        raise Refusal("%s grants a group or other permission: %s" % (what, display.ascii_text(here)[:200]))
 
 
 def prepare(template, scratch):
@@ -148,19 +174,16 @@ def prepare(template, scratch):
         raise Refusal("the folder that holds the scratch directory is not sticky: %s" % display.ascii_text(here)[:200])
     for part in scratch[literal:]:
         here += "/" + part
-        try:
-            os.mkdir(here, OWNER_ONLY)
-        except FileExistsError:
-            pass
-        except OSError as exc:
-            raise Refusal("a level of the scratch directory cannot be made: %s (%s)"
-                          % (display.ascii_text(here)[:200], exc.strerror or "unknown error"))
-        found = _level(here)
-        if found.st_uid != os.getuid():
-            raise Refusal("a level of the scratch directory is owned by another user: %s" % display.ascii_text(here)[:200])
-        if stat.S_IMODE(found.st_mode) & (stat.S_IRWXG | stat.S_IRWXO):
-            raise Refusal("a level of the scratch directory grants a group or other permission: %s"
-                          % display.ascii_text(here)[:200])
+        _own_level(here)
+
+
+def make_run(scratch, run):
+    """Make the run folder `run` of the scratch directory `scratch` (its components) owner-only where it is missing,
+    and check it as ``prepare`` checks a level; return when it holds, else ``Refusal``. The caller has checked the
+    call, and the run name's form, before this: it is the gate's last step."""
+    if not isinstance(run, str) or not neutral.RUN_FOLDER.match(run):
+        raise Refusal("the run name is not 1 to 48 of a-z, 0-9 and -, starting with a letter or digit")
+    _own_level("/" + "/".join(list(scratch) + [run]), RUN_LEVEL)
 
 
 def _examined(parts):
@@ -179,8 +202,9 @@ def _examined(parts):
 
 
 def place(path, scratch):
-    """Return when the text `path` is a plain absolute path strictly below the scratch directory `scratch` (its
-    components), spelled as `scratch` is spelled, with no link in any part that exists; else ``Refusal``."""
+    """Return the run name when the text `path` is a plain absolute path strictly below a run folder of the scratch
+    directory `scratch` (its components), spelled as `scratch` is spelled, with no link in any part that exists; else
+    ``Refusal``. The run name's form is checked before any filesystem call. It writes nothing."""
     if not isinstance(path, str) or not path:
         raise Refusal("the call has no path to place")
     if len(path) > MAX_TARGET or any(ord(c) < 32 or ord(c) == 127 for c in path):
@@ -194,38 +218,52 @@ def place(path, scratch):
     if parts[:n] == scratch:
         if len(parts) == n:
             raise Refusal("the path is the scratch directory itself, not a file below it")
+        if not neutral.RUN_FOLDER.match(parts[n]):
+            raise Refusal("the path is not in a run folder of the scratch directory %s (a run name is 1 to 48 of a-z, "
+                          "0-9 and -, starting with a letter or digit)" % _shown(scratch))
+        if len(parts) == n + 1:
+            raise Refusal("the path is a run folder of the scratch directory %s itself, not a file in it"
+                          % _shown(scratch))
     elif len(parts) >= n and [gate_hook.fold(part) for part in parts[:n]] == [gate_hook.fold(part) for part in scratch]:
         raise Refusal("the path spells the scratch directory in another way")
     else:
         raise Refusal("the path is not below the scratch directory %s" % _shown(scratch))
     _examined(parts)
+    return parts[n]
 
 
 # --- a command --------------------------------------------------------------------------------
 
 
 def _matches(tokens, pattern, scratch):
-    """Whether the split command `tokens` equals `pattern` token for token; a ``{scratch}/<name>`` token equals
-    the scratch directory's path to ``<name>``, whose parts are then examined."""
+    """``(True, run)`` when the split command `tokens` equals `pattern` token for token, else ``(False, None)``. A
+    ``{scratch}/{run}/<name>`` token equals the path to ``<name>`` in one run folder of the scratch directory, whose
+    parts are then examined; every such token names the same run, which is returned (``None`` for a pattern with no
+    such token). It writes nothing."""
     pieces = pattern.split(" ")
     if len(pieces) != len(tokens):
-        return False
+        return False, None
     inside = "/" + "/".join(scratch) + "/"
-    named = []
+    named, runs = [], set()
     for piece, token in zip(pieces, tokens):
-        if piece.startswith(neutral.SCRATCH_PREFIX):
-            if token != inside + piece[len(neutral.SCRATCH_PREFIX):]:
-                return False
+        if piece.startswith(neutral.RUN_PREFIX):
+            rest = token[len(inside):].split("/") if token.startswith(inside) else []
+            if len(rest) != 2 or rest[1] != piece[len(neutral.RUN_PREFIX):] or not neutral.RUN_FOLDER.match(rest[0]):
+                return False, None
+            runs.add(rest[0])
             named.append(token)
-        elif piece != token:
-            return False
+        elif piece.startswith(neutral.SCRATCH_PREFIX) or piece != token:
+            return False, None
+    if len(runs) > 1:
+        return False, None
     for token in named:
         place(token, scratch)
-    return True
+    return True, (runs.pop() if runs else None)
 
 
 def command_allowed(command, patterns, scratch):
-    """Return when `command` matches one of `patterns`; else ``Refusal``."""
+    """Return the run name a matching pattern names (``None`` for one that names none) when `command` matches one of
+    `patterns`; else ``Refusal``. It writes nothing."""
     if not isinstance(command, str) or not command:
         raise Refusal("the call has no command to match")
     if len(command) > MAX_COMMAND:
@@ -235,9 +273,12 @@ def command_allowed(command, patterns, scratch):
     tokens = command.split(" ")
     if "" in tokens:
         raise Refusal("the command has an empty token")
-    if not any(_matches(tokens, pattern, scratch) for pattern in patterns):
-        raise Refusal("the command matches none of the agent's pinned commands (its scratch directory is %s)"
-                      % _shown(scratch))
+    for pattern in patterns:
+        matched, run = _matches(tokens, pattern, scratch)
+        if matched:
+            return run
+    raise Refusal("the command matches none of the agent's pinned commands (its scratch directory is %s)"
+                  % _shown(scratch))
 
 
 # --- the decision ------------------------------------------------------------------------------
@@ -260,15 +301,17 @@ def decide(facts, agent, document):
     scratch = scratch_parts(template, os.getuid(), ident, agent)
     prepare(template, scratch)
     if tool in edits and item.writes:
-        place(given.get(EDIT_FIELD), scratch)
+        run = place(given.get(EDIT_FIELD), scratch)
     elif tool in shells and item.run:
         if not set(given) <= set(BASH_FIELDS):
             raise Refusal("the shell call has a field the guard does not know: %s"
                           % display.ascii_text(sorted(set(given) - set(BASH_FIELDS))[0])[:40])
-        command_allowed(given.get("command"), item.run, scratch)
+        run = command_allowed(given.get("command"), item.run, scratch)
     else:
         raise Refusal("the tool %s is not one the agent %s holds" % (display.ascii_text(tool)[:40],
                                                                      display.ascii_text(agent)[:64]))
+    if run is not None:
+        make_run(scratch, run)
 
 
 def run(stdin, err, prepare_facts, agent, *, deadline=gate_hook.DEADLINE):

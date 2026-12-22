@@ -234,7 +234,7 @@ class ConfinedAgents(unittest.TestCase):
     """The ``writes`` and ``run`` fields of an agent, and every way they are refused."""
 
     base = b"name: reviewer\ndescription: d\ntools: read, search, edit, shell\n"
-    example = b"writes: scratch\nrun: python3 {scratch}/check.py, python3 {scratch}/check.py --fast\n"
+    example = b"writes: scratch\nrun: python3 {scratch}/{run}/check.py, python3 {scratch}/{run}/check.py --fast\n"
 
     def agent(self, head):
         return {"agents/reviewer.md": b"---\n" + head + b"---\nbody\n"}
@@ -245,7 +245,7 @@ class ConfinedAgents(unittest.TestCase):
     def test_the_example_is_read_back_field_by_field(self):
         item = self.item(self.example)
         self.assertEqual(item.writes, ("scratch",))
-        self.assertEqual(item.run, ("python3 {scratch}/check.py", "python3 {scratch}/check.py --fast"))
+        self.assertEqual(item.run, ("python3 {scratch}/{run}/check.py", "python3 {scratch}/{run}/check.py --fast"))
         self.assertEqual(item.tools, ("edit", "read", "search", "shell"))
 
     def test_an_agent_without_the_fields_is_not_confined(self):
@@ -312,16 +312,24 @@ class ConfinedAgents(unittest.TestCase):
                     b"ls\tx", b"{scratch}", b"{scratch}/", b"{scratch}/a/b.py", b"{scratch}/..",
                     b"{scratch}/.hidden", b"{scratch}/-x", b"{scratch}x.py", b"x{scratch}/a.py",
                     b"{scratch}/a{scratch}/b", b"{Scratch}/a.py", b"{tmp}/a.py", b"$scratch/a.py",
-                    b"python3 {scratch}/a b.py ;"):
+                    b"python3 {scratch}/a b.py ;", b"{scratch}/{run}", b"{scratch}/{run}/", b"{scratch}/{run}/a/b.py",
+                    b"{scratch}/{run}/..", b"{scratch}/{run}/.hidden", b"{scratch}/{run}/-x", b"{scratch}/{Run}/a.py",
+                    b"{scratch}/{run}x/a.py", b"{scratch}/{run}/{run}/a.py", b"{run}/a.py", b"x/{run}/a.py",
+                    b"{scratch}/main-1/a.py"):
             refused(self, self.agent(self.base + b"run: " + bad + b"\n"), "run")
+
+    def test_the_old_scratch_token_is_refused_and_named(self):
+        for old in (b"python3 {scratch}/check.py", b"{scratch}/run_1-b.sh --fast", b"python3 -I -B {scratch}/probe1.py"):
+            with self.subTest(old):
+                refused(self, self.agent(self.base + b"run: " + old + b"\n"), "{scratch}/{run}/<name>")
 
     def test_a_comma_splits_patterns_so_it_cannot_sit_in_one(self):
         self.assertEqual(self.item(b"run: ls a,ls b\n").run, ("ls a", "ls b"))
 
     def test_accepted_tokens(self):
-        for good in (b"python3 {scratch}/check.py", b"python3 -m unittest", b"git status --short",
-                     b"make -C . test=1", b"tool a@b:c%d+e", b"{scratch}/run_1-b.sh --fast",
-                     b"python3 {scratch}/a.b.c"):
+        for good in (b"python3 {scratch}/{run}/check.py", b"python3 -m unittest", b"git status --short",
+                     b"make -C . test=1", b"tool a@b:c%d+e", b"{scratch}/{run}/run_1-b.sh --fast",
+                     b"python3 {scratch}/{run}/a.b.c", b"cp {scratch}/{run}/a {scratch}/{run}/b"):
             self.assertEqual(self.item(b"run: " + good + b"\n").run, (good.decode(),))
 
     def test_a_line_that_is_not_one_line_of_text_is_refused_as_before(self):

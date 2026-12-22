@@ -17,7 +17,8 @@ from tests.support_project import tool
 from workbench import agent_gate, cli, gate_hook, harnesses, rules
 
 CHECKER = (b"---\nname: checker\ndescription: Runs a check\ntools: read, edit, shell\nwrites: scratch\n"
-           b"run: python3 {scratch}/check.py, python3 {scratch}/check.py --fast, make test\n---\nCheck in {scratch}.\n")
+           b"run: python3 {scratch}/{run}/check.py, python3 {scratch}/{run}/check.py --fast, make test\n---\n"
+           b"Check in {scratch}.\n")
 WRITER = b"---\nname: writer\ndescription: Writes notes\ntools: read, edit\nwrites: scratch\n---\nWrite.\n"
 RUNNER = b"---\nname: runner\ndescription: Runs one thing\ntools: read, shell\nrun: make test\n---\nRun.\n"
 PLAIN = b"---\nname: plain\ndescription: Reads\ntools: read, search\n---\nRead.\n"
@@ -26,6 +27,8 @@ AGENT_PATH = ".workbench/p/tool/harness/neutral/agents/%s.md"
 SESSION = "sess-1"
 NAME = "fixture"
 TEMPLATE = "/s-{uid}/{project}/{agent}"
+# The run name a test's calls use unless it names another: the gate admits writes and pinned files only in a run folder.
+RUN = "main-0a1b2c3d"
 
 
 def module():
@@ -52,14 +55,15 @@ class Guarded(support_project.Project):
         self.key = self.project_id[:16]
         self.mine = os.path.join(self.user, self.key)
         self.pad = self.pad_of("checker")
+        self.run_dir = os.path.join(self.pad, RUN)
 
     # --- the scratch directory
     def pad_of(self, agent):
         return os.path.join(self.mine, agent)
 
     def mkpad(self, agent="checker"):
-        """Make the three levels the template adds, owner-only, as the gate would."""
-        for level in (self.user, self.mine, self.pad_of(agent)):
+        """Make the three levels the template adds and the default run folder, owner-only, as the gate would."""
+        for level in (self.user, self.mine, self.pad_of(agent), os.path.join(self.pad_of(agent), RUN)):
             os.makedirs(level, exist_ok=True)
             os.chmod(level, stat.S_IRWXU)
 
@@ -101,7 +105,7 @@ class Guarded(support_project.Project):
 
     def make(self, *rel):
         self.mkpad()
-        full = os.path.join(self.pad, *rel)
+        full = os.path.join(self.run_dir, *rel)
         os.makedirs(os.path.dirname(full), exist_ok=True)
         return full
 
@@ -111,8 +115,8 @@ class Guarded(support_project.Project):
             handle.write(data)
         return full
 
-    def inside(self, name, agent="checker"):
-        return os.path.join(self.pad_of(agent), name)
+    def inside(self, name, agent="checker", run=RUN):
+        return os.path.join(self.pad_of(agent), run, name)
 
     def mode(self, path):
         return stat.S_IMODE(os.lstat(path).st_mode)
@@ -142,7 +146,8 @@ class Writes(Guarded):
         self.assertEqual(["s-%d" % os.getuid()], os.listdir(self.top))
         self.assertEqual([self.key], os.listdir(self.user))
         self.assertEqual(["checker"], os.listdir(self.mine))
-        self.assertEqual([], os.listdir(self.pad))
+        self.assertEqual([RUN], os.listdir(self.pad))
+        self.assertEqual([], os.listdir(self.run_dir))
 
     def test_outside_the_scratch_directory(self):
         self.mkpad()
@@ -286,6 +291,8 @@ class Scratch(Guarded):
                 self.assertEqual(stat.S_IRWXU, self.mode(self.user))
                 self.assertEqual(stat.S_IRWXU, self.mode(self.mine))
                 self.assertEqual(stat.S_IRWXU, self.mode(self.pad))
+                self.assertEqual(stat.S_IRWXU, self.mode(self.run_dir))
+                os.rmdir(self.run_dir)
                 os.rmdir(self.pad)
                 os.rmdir(self.mine)
                 os.rmdir(self.user)
@@ -301,7 +308,7 @@ class Scratch(Guarded):
         self.assertEqual([], os.listdir(self.top))
 
     def test_a_level_with_any_group_or_other_bit(self):
-        for level in ("user", "mine", "pad"):
+        for level in ("user", "mine", "pad", "run_dir"):
             for mode in (0o750, 0o705, 0o770, 0o707, 0o755, 0o710, 0o701):
                 with self.subTest((level, oct(mode))):
                     self.mkpad()
@@ -313,7 +320,7 @@ class Scratch(Guarded):
     def test_a_level_owned_by_another_user(self):
         self.mkpad()
         real_lstat = os.lstat
-        for level in (self.user, self.mine, self.pad):
+        for level in (self.user, self.mine, self.pad, self.run_dir):
             def fake(path, *args, **kwargs):
                 found = real_lstat(path, *args, **kwargs)
                 if os.fspath(path) != level:
@@ -425,10 +432,13 @@ class Commands(Guarded):
             with self.subTest(command):
                 self.refused(self.run_command(command))
 
-    def test_the_placeholder_names_one_file_directly_in_the_scratch_directory(self):
+    def test_the_placeholder_names_one_file_directly_in_a_run_folder(self):
         self.mkpad()
         other = os.path.join(self.outside, "check.py")
-        for path in (other, "/tmp/check.py", "check.py", "./check.py", "{scratch}/check.py",
+        for path in (other, "/tmp/check.py", "check.py", "./check.py", "{scratch}/check.py", "{scratch}/{run}/check.py",
+                     self.pad + "/check.py", self.inside("check.py", run="{run}"), self.inside("check.py", run="Main-1"),
+                     self.inside("check.py", run="-x"), self.inside("check.py", run="a_b"),
+                     self.inside("check.py", run="a" * 49), self.pad + "/" + RUN + "//check.py",
                      self.inside("other.py"), self.inside("sub/check.py"), self.inside("../check.py"),
                      self.inside("check.py/"), self.inside(".check.py"), self.inside("CHECK.PY"),
                      os.path.join(self.mine, "CHECKER", "check.py"), self.inside("check.py", agent="runner"),
@@ -461,6 +471,105 @@ class Commands(Guarded):
 
     def test_a_command_of_exactly_the_limit_is_judged_by_the_patterns(self):
         self.refused(self.run_command("a" * agent_gate.MAX_COMMAND), "matches none")
+
+
+class Runs(Guarded):
+    """Writes and pinned files go only in a run folder of the scratch directory, which the gate makes last, owner-only
+    (decision ``2026-12-21-agent-scratch-keyed-by-project-and-run``, items 4 and 5)."""
+
+    def folders(self):
+        return sorted(os.listdir(self.pad)) if os.path.isdir(self.pad) else []
+
+    def test_two_run_names_give_two_folders(self):
+        self.allowed(self.write(self.inside("x", run="one-1")))
+        self.allowed(self.run_command("python3 " + self.inside("check.py", run="two-2")))
+        self.assertEqual(["one-1", "two-2"], self.folders())
+        for run in ("one-1", "two-2"):
+            self.assertEqual(stat.S_IRWXU, self.mode(os.path.join(self.pad, run)))
+
+    def test_the_bounds_of_a_run_name(self):
+        for run in ("0", "a", "a-", "0-0", "a" * 48, "main-0a1b2c3d", "x" * 32 + "-0123abcd"):
+            with self.subTest(run):
+                self.allowed(self.write(self.inside("x", run=run)))
+
+    def test_a_run_name_outside_the_form_is_refused_before_anything_is_made(self):
+        self.mkpad()
+        for run in ("A", "Main-1", "-x", "a_b", "a.b", "a b", "a" * 49, "\u00e9", "{run}", "x\u0430"):
+            with self.subTest(repr(run)):
+                err = self.refused(self.write(self.inside("x", run=run)), "not in a run folder")
+                self.assertIn(self.pad, err, "the refusal names the directory")
+                # A character outside the safe set is refused before the patterns are read.
+                self.refused(self.run_command("python3 " + self.inside("check.py", run=run)))
+        self.assertEqual([RUN], self.folders())
+
+    def test_a_file_directly_in_the_scratch_directory_or_a_run_folder_itself(self):
+        self.mkpad()
+        err = self.refused(self.write(self.pad + "/check.py"), "not in a run folder")
+        self.assertIn(self.pad, err)
+        err = self.refused(self.write(self.pad + "/notes"), "run folder of the scratch directory")
+        self.assertIn("itself", err)
+        self.refused(self.write(self.run_dir), "itself")
+        err = self.refused(self.run_command("python3 " + self.pad + "/check.py"), "matches none")
+        self.assertIn(self.pad, err)
+
+    def test_a_refused_call_makes_no_run_folder(self):
+        for result in (self.run_command("python3 " + self.inside("check.py", run="new-1") + " --slow"),
+                       self.run_command("python3 " + self.inside("other.py", run="new-2")),
+                       self.run_command("python3 " + self.inside("sub/check.py", run="new-3")),
+                       self.write(self.inside("x", run="new-4"), agent="runner"),
+                       self.call(self.payload("Read", file_path=self.inside("x", run="new-5")))):
+            self.refused(result)
+        self.assertEqual([], self.folders())
+
+    def test_a_run_folder_that_is_a_file_or_a_link(self):
+        self.mkpad()
+        with open(os.path.join(self.pad, "file-1"), "w") as handle:
+            handle.write("x")
+        os.chmod(os.path.join(self.pad, "file-1"), stat.S_IRUSR | stat.S_IWUSR)
+        self.refused(self.write(self.inside("x", run="file-1")), "the run folder is not a directory")
+        self.refused(self.run_command("python3 " + self.inside("check.py", run="file-1")), "not a directory")
+        os.makedirs(os.path.join(self.outside, "elsewhere"))
+        os.symlink(os.path.join(self.outside, "elsewhere"), os.path.join(self.pad, "link-1"))
+        self.refused(self.write(self.inside("x", run="link-1")), "symbolic link")
+        self.refused(self.run_command("python3 " + self.inside("check.py", run="link-1")), "symbolic link")
+        self.assertEqual([], os.listdir(os.path.join(self.outside, "elsewhere")))
+
+    def test_a_run_folder_another_user_owns_or_one_open_to_others(self):
+        self.mkpad()
+        for mode in (0o750, 0o705, 0o755):
+            with self.subTest(oct(mode)):
+                os.chmod(self.run_dir, mode)
+                self.refused(self.write(self.inside("x")), "the run folder grants a group or other permission")
+        os.chmod(self.run_dir, stat.S_IRWXU)
+        real_lstat = os.lstat
+
+        def fake(path, *args, **kwargs):
+            found = real_lstat(path, *args, **kwargs)
+            if os.fspath(path) != self.run_dir:
+                return found
+            fields = list(found[:10])
+            fields[4] = os.getuid() + 1
+            return os.stat_result(fields)
+
+        with unittest.mock.patch.object(agent_gate.os, "lstat", side_effect=fake):
+            self.refused(self.write(self.inside("x")), "the run folder is owned by another user")
+
+    def test_every_scratch_token_of_a_pattern_names_the_same_run(self):
+        scratch = [p for p in self.pad.split("/") if p]
+        pattern = ("cp {scratch}/{run}/a {scratch}/{run}/b",)
+        same = "cp %s %s" % (self.inside("a", run="r-1"), self.inside("b", run="r-1"))
+        self.assertEqual("r-1", agent_gate.command_allowed(same, pattern, scratch))
+        with self.assertRaises(gate_hook.Refusal):
+            agent_gate.command_allowed("cp %s %s" % (self.inside("a", run="r-1"), self.inside("b", run="r-2")),
+                                       pattern, scratch)
+        self.assertIsNone(agent_gate.command_allowed("make test", ("make test",), scratch))
+
+    def test_place_and_command_allowed_make_nothing(self):
+        scratch = [p for p in self.pad.split("/") if p]
+        self.assertEqual("x-1", agent_gate.place(self.inside("f", run="x-1"), scratch))
+        self.assertEqual("x-2", agent_gate.command_allowed("python3 " + self.inside("check.py", run="x-2"),
+                                                           ("python3 {scratch}/{run}/check.py",), scratch))
+        self.assertFalse(os.path.exists(self.user))
 
 
 class Input(Guarded):

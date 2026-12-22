@@ -1,0 +1,86 @@
+{
+  "closed": null,
+  "decisions": [],
+  "format": 1,
+  "generation": 1,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-21-agent-scratch-keyed-by-project-and-run.md#B",
+  "rounds": [
+    {
+      "at": "2026-12-22T00:50:38Z",
+      "bridge": "ask-codex",
+      "document_sha256": "4db4645fa42ca9a981c6f9736f8e1cb89f26d9e18e8f458937292b1841c0e034",
+      "file": "round-1.json",
+      "findings": [],
+      "head": "94b4a942e3c3a96141e754d63b6f039c83032426",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "docs/development.md",
+          "5be8b342b256f3d935fad9470f350a33f721b9590c871e8ee75204db21fb2575"
+        ],
+        [
+          "packages/workbench/security-review/harness/neutral/agents/security-reviewer.md",
+          "876bb3547e11b00c65bfb83d38f8f00fd4d60476dd95fa8dc3ae46c566b25e04"
+        ],
+        [
+          "packages/workbench/security-review/harness/neutral/skills/security-review/SKILL.md",
+          "0b351e058cba290a75f210e865ad7ebefb5442991d551772688da0c7a162c771"
+        ],
+        [
+          "packages/workbench/security-review/tests/test_security_review_agent.py",
+          "6ffc374936a4c3f6f16777d2a12bfcef799367f44d0a8c97e028438294558956"
+        ],
+        [
+          "tests/test_agent_gate.py",
+          "b4cc739446a22a65bc763b0ec0dae498b2c45d461a51e6597fceb8933c992582"
+        ],
+        [
+          "tests/test_harnessplan.py",
+          "a9bf5414839f50036d8674bb5ba56fee7c5c3f93c7daac8df787dd661bc0a7a4"
+        ],
+        [
+          "tests/test_install_attach.py",
+          "de0ee1a6f20b8a4129207de82c1161d865fc60935defd138c1ea53c3b36c854d"
+        ],
+        [
+          "tests/test_neutral.py",
+          "e4afd3f11947e276435588c3fb928e17ef3c6c7e72103fee01682e507725840c"
+        ],
+        [
+          "workbench/agent_gate.py",
+          "c7099d507df019b88904a274b4dc8006fb37a8967ef277c9da525ae615b40792"
+        ],
+        [
+          "workbench/cli.py",
+          "b92f0bbc41af7abd10d02b8176763bbbf44382c6efa2b57fbea630de2eb24242"
+        ],
+        [
+          "workbench/neutral.py",
+          "2de7714970c239c3a30268db73e58c1f088f8fa00e28107ed56ffc352c9eb4db"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "058c68735b47d0a538c27e8e57c5fce25dfbc01c76ef02307a52142b69d549d4",
+      "usage": {
+        "input_tokens": 658067,
+        "output_tokens": 4141,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "695e9d24615ca9a1a8a2292796daf7c1cfe8c59ce113d773c4459ee50b98796c",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

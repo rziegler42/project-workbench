@@ -58,7 +58,7 @@ class ConfinedAgent(Base):
     ``2026-12-21-agent-scratch-keyed-by-project-and-run``, A)."""
 
     CHECKER = (b"---\nname: checker\ndescription: Runs a check\ntools: read, edit, shell\nwrites: scratch\n"
-               b"run: python3 {scratch}/check.py\n---\nCheck in {scratch}.\n")
+               b"run: python3 {scratch}/{run}/check.py\n---\nCheck in {scratch}.\n")
 
     def setUp(self):
         Base.setUp(self)

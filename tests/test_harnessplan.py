@@ -402,7 +402,7 @@ class ConfinedAgents(unittest.TestCase):
     """An agent with ``writes`` or ``run`` is never installed where nothing enforces them."""
 
     CONFINED = (b"---\nname: checker\ndescription: Runs a check\ntools: read, edit, shell\n"
-                b"writes: scratch\nrun: python3 {scratch}/check.py\n---\nYou check.\n")
+                b"writes: scratch\nrun: python3 {scratch}/{run}/check.py\n---\nYou check.\n")
 
     def found(self):
         return items(**{"agents/checker.md": self.CONFINED})

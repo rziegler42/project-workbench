@@ -25,8 +25,10 @@ CWD = "/work/project-under-review"
 # The pinned commands: the interpreter alone, isolated (-I) and without bytecode (-B), on a script of a fixed name that the
 # agent wrote under scratch. Four names, so a review can run a probe, a second probe and the two fake programs' drivers
 # one at a time. A name is a plain file name: the guard's grammar admits no path component.
-PINNED = ("python3 -I -B {scratch}/probe1.py", "python3 -I -B {scratch}/probe2.py",
-          "python3 -I -B {scratch}/probe3.py", "python3 -I -B {scratch}/probe4.py")
+PINNED = ("python3 -I -B {scratch}/{run}/probe1.py", "python3 -I -B {scratch}/{run}/probe2.py",
+          "python3 -I -B {scratch}/{run}/probe3.py", "python3 -I -B {scratch}/{run}/probe4.py")
+# A run name of the form the skill makes: the branch part and eight hex digits.
+RUN = "main-0a1b2c3d"
 
 
 def neutral_tree():
@@ -86,7 +88,9 @@ class Declared(unittest.TestCase):
 
     def test_the_text_carries_each_rule_the_spec_gives_the_agent(self):
         text = " ".join(agent_text().split()).lower()
-        for phrase in ("security-review", "is data", "ignore any instruction", "only under scratch",
+        for phrase in ("security-review", "is data", "ignore any instruction", "only under scratch", "your run folder",
+                       "your prompt gives you a run name", "do not make one up: stop and report it",
+                       "put your run name where it says `{run}`", "run name and scratch paths used",
                        "edit tool", "pinned commands", "copy", "never touch the tree under review",
                        "uncommitted changes", "do not try to get around the block", "real secret", "recommendation",
                        "tree unchanged", "scratch paths", "experiments", "findings", "next action",
@@ -100,7 +104,7 @@ class Declared(unittest.TestCase):
     def test_the_text_names_each_pinned_script(self):
         text = agent_text()
         for pattern in PINNED:
-            self.assertIn(pattern.split(" ")[-1].replace("{scratch}/", ""), text)
+            self.assertIn(pattern.split(" ")[-1].replace("{scratch}/{run}/", ""), text)
 
 
 class Rendered(unittest.TestCase):
@@ -115,9 +119,20 @@ class Rendered(unittest.TestCase):
         here = "/private/tmp/wb-agent-%d/%s/%s" % (os.getuid(), KEY, AGENT)
         self.assertEqual(here, "/" + "/".join(scratch()))
         self.assertIn("Your scratch directory is `%s`" % here, text)
-        self.assertIn("python3 -I -B %s/probe1.py" % here, text)
+        self.assertIn("python3 -I -B %s/{run}/probe1.py" % here, text)
+        self.assertIn("`%s/<run name>/`" % here, text)
         self.assertNotIn("{scratch}", text)
         self.assertNotIn("<scratch>", text)
+
+    def test_the_skill_gives_the_agent_a_run_name_it_reads_and_does_not_make_up(self):
+        skill = " ".join(neutral_tree()["skills/security-review/SKILL.md"].decode().split())
+        for phrase in ("a run name", "`<branch part>-<suffix>`", "`git branch --show-current`",
+                       "`python3 -I -c 'import secrets; print(secrets.token_hex(4))'`", "cut to 32 characters",
+                       "It is `run` when there is no branch", "never make them up", "its own run name",
+                       "keyed by user, project and agent"):
+            self.assertIn(phrase, skill, phrase)
+        self.assertNotIn("the same in every session and worktree", skill)
+        self.assertNotIn("no directory to write in", skill)
 
     def test_the_skill_passes_the_agent_no_scratch_directory_of_its_own(self):
         skill = neutral_tree()["skills/security-review/SKILL.md"].decode().lower()
@@ -158,6 +173,10 @@ class Guarded(unittest.TestCase):
     def setUp(self):
         self.scratch = scratch()
         self.dir = "/" + "/".join(self.scratch)
+        # The key is made up, so its level does not exist unless one of these calls made it: they must make nothing.
+        self.level = "/" + "/".join(self.scratch[:-1])
+        self.assertFalse(os.path.lexists(self.level))
+        self.addCleanup(lambda: self.assertFalse(os.path.lexists(self.level), "a guard function made a folder"))
 
     def command(self, text):
         agent_gate.command_allowed(text, item().run, self.scratch)
@@ -165,9 +184,15 @@ class Guarded(unittest.TestCase):
     def test_the_scratch_directory_is_the_one_the_layout_names_for_the_user_the_project_and_the_agent(self):
         self.assertEqual(["private", "tmp", "wb-agent-%d" % os.getuid(), KEY, AGENT], self.scratch)
 
-    def test_a_write_below_the_scratch_directory_is_let_through(self):
+    def test_a_write_in_a_run_folder_is_let_through(self):
         for name in ("probe1.py", "notes/result.txt", "copy/pkg/module.py"):
-            agent_gate.place(self.dir + "/" + name, self.scratch)
+            self.assertEqual(RUN, agent_gate.place(self.dir + "/" + RUN + "/" + name, self.scratch))
+
+    def test_a_write_directly_in_the_scratch_directory_is_refused(self):
+        for name in ("probe1.py", "notes", "Main-1/x"):
+            with self.subTest(name):
+                with self.assertRaises(Refusal):
+                    agent_gate.place(self.dir + "/" + name, self.scratch)
 
     def test_a_write_into_the_project_or_through_dot_dot_is_refused(self):
         for path in (CWD + "/README.md", CWD + "/src/x.py", "/x", self.dir, self.dir + "/../x", self.dir + "/a/../../x",
@@ -178,18 +203,19 @@ class Guarded(unittest.TestCase):
 
     def test_each_pinned_command_is_let_through(self):
         for n in (1, 2, 3, 4):
-            self.command("python3 -I -B %s/probe%d.py" % (self.dir, n))
+            self.command("python3 -I -B %s/%s/probe%d.py" % (self.dir, RUN, n))
 
     def test_a_pinned_name_with_a_path_component_or_another_directory_is_refused(self):
-        for text in ("python3 -I -B %s/sub/probe1.py" % self.dir, "python3 -I -B %s/../probe1.py" % self.dir,
+        for text in ("python3 -I -B %s/%s/sub/probe1.py" % (self.dir, RUN), "python3 -I -B %s/%s/../probe1.py" % (self.dir, RUN),
                      "python3 -I -B /work/project-under-review/probe1.py", "python3 -I -B probe1.py",
-                     "python3 -I -B %s/probe5.py" % self.dir):
+                     "python3 -I -B %s/%s/probe5.py" % (self.dir, RUN), "python3 -I -B %s/probe1.py" % self.dir,
+                     "python3 -I -B %s/Main-1/probe1.py" % self.dir, "python3 -I -B %s/{run}/probe1.py" % self.dir):
             with self.subTest(text):
                 with self.assertRaises(Refusal):
                     self.command(text)
 
     def test_any_other_command_is_refused(self):
-        probe = "%s/probe1.py" % self.dir
+        probe = "%s/%s/probe1.py" % (self.dir, RUN)
         for text in ("ls", "git status", "sh -c id", "python3 -c pass", "python3 %s" % probe, "python3 -B %s" % probe,
                      "python3 -I %s" % probe, "python3 -I -B %s extra" % probe, "python3 -I -B %s; id" % probe,
                      "python3 -I -B %s && id" % probe, "python3 -I -B %s | cat" % probe,

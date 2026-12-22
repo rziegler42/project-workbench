@@ -23,6 +23,7 @@ is refused. The pattern grammar is applied by the layout that renders it.
 
 import collections
 import hashlib
+import re
 
 from . import declarations
 from .wbkit import safefs
@@ -49,12 +50,17 @@ MAX_PATTERN_CHARS = 200
 MAX_RUN_PATTERNS = 4
 MAX_RUN_PATTERN_CHARS = 200
 MAX_RUN_LINE_CHARS = 600
-# A pinned command is space-separated tokens: a literal of these characters, or ``{scratch}/<name>``. No
+# A pinned command is space-separated tokens: a literal of these characters, or ``{scratch}/{run}/<name>``. No
 # quote, comma, ``;``, ``&``, ``|``, ``$``, backtick, bracket, redirection, backslash or control character
 # can be in one, so a command that matches reaches no shell syntax.
 RUN_LITERAL_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._/:=+@%-")
 RUN_NAME_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
 SCRATCH_PREFIX = "{scratch}/"
+# A pinned file is named in the folder of the run the agent was given, ``{scratch}/{run}/<name>``; the agent puts its
+# run name for ``{run}`` (decision ``2026-12-21-agent-scratch-keyed-by-project-and-run``, item 4).
+RUN_PREFIX = "{scratch}/{run}/"
+# A run name: 1 to 48 of a-z, 0-9 and ``-``, starting with a letter or digit. It is checked before any filesystem call.
+RUN_FOLDER = re.compile(r"[a-z0-9][a-z0-9-]{0,47}\Z")
 # A rule pattern is words, paths and the globs ``*`` and ``**``. No bracket, quote, colon or
 # backslash can reach a harness's own rule syntax. The layout that renders a pattern checks it
 # again against its target syntax; this only keeps the neutral form small.
@@ -201,6 +207,9 @@ def _patterns(value, rel):
         if patterns.count(pattern) > 1:
             raise NeutralError("%s: run lists %r twice" % (rel, pattern))
         for token in pattern.split(" "):
+            if token.startswith(SCRATCH_PREFIX) and not token.startswith(RUN_PREFIX):
+                raise NeutralError("%s: run pattern %r names a file as {scratch}/<name>; a pinned file is named in the "
+                                   "run's folder, {scratch}/{run}/<name>" % (rel, pattern))
             if not run_token_ok(token):
                 raise NeutralError("%s: run pattern %r has a token outside the grammar: %r"
                                    % (rel, pattern, token))
@@ -208,9 +217,12 @@ def _patterns(value, rel):
 
 
 def run_token_ok(token):
-    """True for a literal of ``RUN_LITERAL_CHARS`` or ``{scratch}/<name>`` with one plain file name."""
+    """True for a literal of ``RUN_LITERAL_CHARS`` or ``{scratch}/{run}/<name>`` with one plain file name. The old
+    ``{scratch}/<name>`` is not a token of the grammar."""
     if token.startswith(SCRATCH_PREFIX):
-        name = token[len(SCRATCH_PREFIX):]
+        if not token.startswith(RUN_PREFIX):
+            return False
+        name = token[len(RUN_PREFIX):]
         return bool(name) and name[0] not in ".-" and set(name) <= RUN_NAME_CHARS
     return bool(token) and set(token) <= RUN_LITERAL_CHARS
 
