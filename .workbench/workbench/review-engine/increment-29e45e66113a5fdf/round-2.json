@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "INSTALL.md:19, INSTALL.md:50, INSTALL.md:59",
+      "problem": "Active setup guidance still describes a generic “typed digest” and tells the owner to “type the digest” for `acknowledge` and `upgrade`. Increment D requires INSTALL.md to tell the owner to type the confirmation code the command prints, so these instructions remain out of step with the shared prompt.",
+      "severity": "major",
+      "suggestion": "Replace those active instructions with confirmation-code wording, including that it is the printed first 12 characters shown in grouped form; leave historical run-result references alone where appropriate."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The shared specification and the other updated documentation are consistent, but INSTALL.md still gives the old digest-typing instruction for acknowledge and upgrade.",
+  "verdict": "changes_needed"
+}

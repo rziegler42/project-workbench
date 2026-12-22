@@ -250,8 +250,8 @@ None.
     SHA-256, `a2c67ab9…`, is the new pin. `.workbench/manifest.json` changed only that file's hash and the package's
     record. `wb check`: no problems.
 - **Live try (the plan as a whole):** at a terminal, `wb acknowledge` and then `wb upgrade` each showed the code in
-  groups. The owner typed it as shown, spaces included, and each run went through. The owner's view on how easy it was
-  to find and type is not recorded yet.
+  groups. The owner typed it as shown, spaces included, and each run went through. The owner's view (2026-12-22): "the
+  code was easy to find and type".
 - **Increment C, reviewer agent, exchange 1** (on the clone, before the copy): no blocking findings.
   - F1: the clause above is now recorded here.
   - F2 to F4: outside C, deferred to the owner's list: the module boundary spec's wording on which helpers use the kit
@@ -262,3 +262,56 @@ None.
   list.
 - **Committed** under `delegated`, with the plan file. The owner ran the increment check and the commit, for the same
   reason. The shipped approvals the release wrote go in a commit of their own.
+- **Shipped approvals:** committed on their own (`76371ba`): the two records the release wrote, and the removal of the
+  two it replaced, which the owner approved after the `safe-git remove` preview.
+- **Increment D, built.**
+  - `trust-and-approval.md` gains "The confirmation code" under "Approvals". It states once:
+    - the three lines;
+    - the value each command names;
+    - that the code is still the first 12 characters, as the accepted decision says;
+    - how the answer is read, and what cancels.
+  - The passages there for `acknowledge`, `approve-plan`, `approve` and `pin`, and its acceptance line for `approve` and
+    `pin`, now say "the confirmation code" and point to the new section.
+  - `installer-interface.md`'s principle 4 points to the section and gives the 200-character bound and the comparison
+    without spaces and case. Its `acknowledge` and `recover` passages say "the confirmation code".
+  - `clone-enrollment.md` adds a sentence to the agreed form and changes the known limit on how the answer is read.
+  - `docs/development.md` and `INSTALL.md` tell the owner to type the confirmation code the command prints. In
+    `development.md` the `install` passage says the other commands show it the same way.
+  - `groundwork.md` does not describe the prompt and is unchanged.
+- **Increment D, verification:**
+  - `grep` over the six documents for "type the first", "types the first", "first 12 characters" and "first twelve":
+    each line left is still true. Some describe the shortened hashes a request shows; the others say that the code is
+    those characters.
+  - `command-permissions.md`, outside D, says "the owner types the first 12 characters" in five rows. That stays true.
+  - `wb check`: no problems.
+- **Increment D, engine round 1:** two findings, both applied.
+  - R1-F1: passages in `development.md` still told the owner to type the first 12 characters without naming the code the
+    command prints: the command table's `enroll` and `approve-plan` rows, and the `upgrade`, `acknowledge` and
+    `recover` passages. They now name it.
+  - R1-F2: three passages in `installer-interface.md` did the same: the `rerender` write order, the prompt limit and the
+    separate-verbs note. They now name it.
+- **Increment D, reviewer agent, exchange 1:** no blocking findings; all applied.
+  - F1: the section's list of commands left out `wb adopt`, which uses the same prompt through `install.py`. It now
+    lists twelve commands.
+  - F2: "the digest" named its commands only as those of `installer-interface.md`, but that spec also describes
+    `approve`, `pin` and `approve-plan`. It now names them.
+  - F3: principle 4 said the answer is compared with the digest. It now says the first 12 characters, gives the rule for
+    spaces, and says "a `cancelled:` line", since `recover` says "removed".
+  - F4: the pointer to "Residual risk" now states what that section says.
+  - F5: the overlap with R1-F1 and R1-F2.
+  - A line in `development.md` that was too long is rewrapped.
+  - The plan's Goal also counts eleven commands. It is in the approved part of the plan, so it is left as written and
+    corrected here.
+- **Increment D, after the fixes:** the `grep` again finds only text that is still true. `wb check`: no problems.
+- **Increment D, reviewer agent, exchange 2:** no blocking findings; the five fixes confirmed. Two wording points:
+  - N1 (applied): `development.md`'s connecting sentence now says "a confirmation code".
+  - N2 (left as written): the prompt limit in `installer-interface.md` sits in the output section of the installer's own
+    write commands, which all bind the digest.
+- **Increment D, engine round 2:** one finding, applied.
+  - R2-F1: `INSTALL.md` still said "type the digest" in its general note and in the `acknowledge` and pin steps. They
+    now say "the confirmation code it prints".
+  - The account of an earlier run there ("the typed digest was accepted") is left as it happened.
+  - `wb check`: no problems.
+- **Increment D, reviewer agent, exchange 3:** no new findings. The reviewer accepted the reason for leaving N2.
+- **Increment D, engine round 3** (the last the cap allows): converged, no findings.
+- **Committed** under `delegated`, after `wb increment-check`, with the plan file.

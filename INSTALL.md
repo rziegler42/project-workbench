@@ -16,7 +16,7 @@ memory palace set-ups. If a step fails, note the step and the message; this page
 - Run every `python3 -m workbench ...` command from the clone's root directory, which you trust. A `workbench/` directory or a `json.py` in the current directory would run
   instead of this code.
 - `enroll` works only from a terminal, at every setting. `acknowledge`, `upgrade` and `attach` are owner-run commands that the agent harness denies to an agent; `acknowledge` and
-  `upgrade` ask for a typed digest at a terminal, and `attach` has no digest prompt.
+  `upgrade` ask at a terminal for the confirmation code they print, the first 12 characters of their digest, and `attach` has no such prompt.
 - Run the `wb` commands below from the clone's root directory: the target defaults to the current directory and there is no search upward.
 
 ## Steps
@@ -41,13 +41,13 @@ memory palace set-ups. If a step fails, note the step and the message; this page
    expected, they are baselined as they are, and only a module-owned file that differs refuses. A refusal names the file or the
    entry that failed and writes nothing.
 
-5. **Enroll.** `wb enroll`, in a terminal. It shows the same list and asks you to type the first 12 characters of the digest; anything else cancels. It reads the clone again, and if
+5. **Enroll.** `wb enroll`, in a terminal. It shows the same list and asks you to type the confirmation code it prints, the first 12 characters of the digest in three groups of four (the spaces are optional); anything else cancels. It reads the clone again, and if
    the digest is the same it writes two entries in the guarded store, the baselines and the first-seen record, and nothing in the project and no pin. *Run, with a fake terminal.*
    It printed `enrolled 73 paths; the project was not touched; no helper is pinned`. The project is now known on this machine; `wb check` still reports the same three problems
    (the unpinned helpers), and `wb doctor` reported no problems and 1 risk.
    If a write fails the message names the entry that remains and says to remove that entry from `projects/<id>/` in the guarded store by hand before running it again.
 
-6. **Acknowledge.** `wb acknowledge`. It lists the files under `.workbench/` that the manifest does not record and records them after you type the digest. This repository tracks hundreds of
+6. **Acknowledge.** `wb acknowledge`. It lists the files under `.workbench/` that the manifest does not record and records them after you type the confirmation code it prints. This repository tracks hundreds of
    files that its review engine wrote, under `.workbench/workbench/review-engine/`, and each review adds more; those that have exactly the engine's folder and file names are shown as a
    count by kind ("review records added: N files in M directories") and not one by one, and every one of them is still covered by the digest and recorded. Any other unrecorded file is a line of its
    own (here `.workbench/remote-runner.toml`). Run `wb preview acknowledge` first on your machine, and read the lines and the count: the numbers depend on the commit you cloned. It refuses more than 500 other paths; if you
@@ -56,7 +56,7 @@ memory palace set-ups. If a step fails, note the step and the message; this page
    machine (Linux) at `aca027e` on 2026-11-16, after a `git pull`:* its baselines held the earlier 461, so the list was the 5 review files of one plan, printed as "review records added: 5 files in 1 directory" with
    one line for the kind (`plan: 5 files in 1 directory`); the typed digest was accepted and it acknowledged 5 paths. A run with hundreds of unrecorded records and older baselines has been done only in process with a fake terminal.
 
-7. **Pin the helpers.** `wb preview upgrade --package packages/workbench`, read it, then `wb upgrade --package packages/workbench` and type the digest. *Run.* The preview listed
+7. **Pin the helpers.** `wb preview upgrade --package packages/workbench`, read it, then `wb upgrade --package packages/workbench` and type the confirmation code it prints. *Run.* The preview listed
    14 pins to create and `77 skip, 1 conflict; 0 file writes` (the conflict is `README.md`, which the manifest never recorded, and it is left as it is); the upgrade, with a fake
    terminal, exited 0 and created the pins (it wrote 0 project paths). Whether the shipped approval records cover this repository's own modules on a machine with an empty
    approvals store was exercised only by that run; a module of another package needs `wb approve` first. Afterwards `wb check` reported no problems and `wb doctor` no problems and 1 risk.

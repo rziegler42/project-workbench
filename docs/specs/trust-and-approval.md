@@ -95,6 +95,35 @@ An approval is a record in the guarded store. Every approval has a kind, a subje
 the hash or hashes it binds to, the approver, and the time. A record is valid only
 while the current hashes of its subject match.
 
+### The confirmation code
+
+Every command that the owner confirms by typing at a terminal ends its request with the same three lines. The kit module
+`wbkit/confirmcode.py` (`module-boundary.md`, "The kit") prints them and checks the answer. Plan
+`2026-12-22-one-confirmation-code-for-the-owner-typed-commands` built it. Twelve commands use it: `install`, `adopt`,
+`upgrade`, `add`, `acknowledge`, `recover`, `rerender`, `enroll`, `approve`, `pin`, `approve-plan`, and
+`wb run groundwork accept`.
+
+    Confirmation code: 3f9a 2c71 b0de  (the first 12 characters of <the value> above)
+    To <verb>, type the confirmation code and press Enter; the spaces are optional.
+    Anything else cancels and <writes|records|removes|changes> nothing.
+
+- **The code** is the first 12 characters of the value the command binds and checks again before it writes. It is shown in
+  three groups of four. The value is named in the first line, in the same words the request uses for it above:
+  - the digest, for `install`, `adopt`, `upgrade`, `add`, `acknowledge`, `recover`, `rerender` and `enroll`;
+  - the package's or the module's tree hash, for `approve`;
+  - the sha256, for `pin`;
+  - the region hash, for `approve-plan`;
+  - the record's SHA-256, for `groundwork accept`.
+
+  It is still "the first 12 characters" of that value, as decision `2026-10-20-preview-then-owner-run-write` says. The
+  only change is that the command prints them for the owner.
+- **The answer** is read once, after any input typed before the request appeared has been discarded. At most 200
+  characters are read. Spaces, tabs and line endings around the answer are removed, and so are spaces inside it; letters
+  are compared without case. Anything else cancels, and the command writes or records nothing: another character, a dash,
+  11 or 13 characters, the full value, or an empty line.
+- The code is friction, not authentication. It is printed on the same screen as the request, and a process that opens
+  its own pseudo-terminal passes the terminal test. Only the harness's deny rules stop an agent ("Residual risk").
+
 ### Package and module approval
 
 - Subject: a module in a package. Binding: the module's declaration hash and its
@@ -322,7 +351,7 @@ reviewed. It protects against text changed by someone else.
 - **`wb acknowledge`** is the owner's way to accept the differences. It is owner-run and
   terminal-only, unless the owner has set `acknowledge-first-tier` to `ask` (the run then needs the digest of
   `wb preview acknowledge`) or `none` (`command-permissions.md`, "`recover` and `acknowledge` at `ask`"). It lists each difference (path, baseline hash, current hash, reason) and a
-  parsed summary of the manifest, asks for the first 12 characters of the digest of the list,
+  parsed summary of the manifest, asks for the confirmation code of the digest of the list ("The confirmation code"),
   and on a match replaces the baselines for exactly the listed paths. The store keeps hashes,
   not old bytes, so the listing is not a line diff. As built, the list covers the manifest, every
   file under `.workbench/` outside `local/` and every other path that has a baseline, so an
@@ -526,7 +555,8 @@ the earlier rule that the approver was the operating-system account name, with `
   refused if it is outside the root, empty, holds a NUL or a `..`, or has a link in any component, the last one
   included, or is not a regular file. It shows the root, the plan, the process module, the first 12 characters of
   the declaration and helper hashes, the `unhashed` names and the region hash, and says if an older entry for
-  the plan exists. It records only when the first 12 characters of the region hash are typed back, after running
+  the plan exists. It records only when the confirmation code of the region hash is typed back ("The confirmation
+  code"), after running
   the command again and finding the two reports equal. Exit codes: 0 recorded or already recorded, 1 refused or
   cancelled with nothing written, 2 usage error, 3 recorded but the level log could not take the outcome (only without a
   terminal), 130 interrupted. The typed text is friction, not authentication; the barrier is the harness's deny rule.
@@ -778,8 +808,8 @@ in `module-contract.md`; the decision that the installer owns the gate is
   asks nothing, and the level log records it (`command-permissions.md`, "`approve` and `pin` at `none`"). **At `none` an
   agent can make a package trusted**; that is the owner's choice. There is no `--yes` option.
 - It verifies the package and refuses on any problem, recording nothing.
-- It prints the request and asks the owner to type the first 12 characters of the tree hash shown:
-  the package's, or with `--module` that module's. Anything else cancels.
+- It prints the request and asks the owner to type the confirmation code of the tree hash shown ("The confirmation
+  code"): the package's, or with `--module` that module's. Anything else cancels.
 - It verifies again just before writing and refuses a package that changed while it was shown.
 - It writes a `module` record for each module and then the `package` record, or only the one
   `module` record with `--module`. A harness or process module is approved on its own record.
@@ -874,8 +904,8 @@ A package is brought into `cache/<id>/` as data only: the files under `package/`
   without a terminal for the project the level was read for (`command-permissions.md`, "`approve` and `pin` at `none`").
   It refuses a helper outside the root, a symbolic link, or a file that is not regular; shows the
   path, size, hash and the start of the file, and says if it replaces a pin; and records only when the
-  first 12 characters of the SHA-256 are typed, after checking the file again. With `--kit N` the pin also
-  records the kit API number the helper runs with (see `module-boundary.md`, "Module commands").
+  confirmation code of the SHA-256 is typed ("The confirmation code"), after checking the file again. With `--kit N`
+  the pin also records the kit API number the helper runs with (see `module-boundary.md`, "Module commands").
 - **`launch <id> <name> --root <dir> -- <args>`** takes the helper's location only from the pin,
   reads it through the safe reader, compares the hash, writes those exact bytes to a new private file
   under `bin/run/` and runs that copy with no shell, then removes it. A missing pin, damaged pins
@@ -1082,8 +1112,8 @@ instead of retrying. No dollar ceiling is required.
 - A record binds its kind, subject and both hashes: a changed declaration or content, or the same bytes
   under another subject, is not approved.
 - `approve` and `pin` record only when standard input and output are terminals and the owner types the
-  first 12 characters of the hash shown; piped input or output, a wrong answer, a package that fails
-  verification and a package that changes while it is shown record nothing.
+  confirmation code of the hash shown (its first 12 characters); piped input or output, a wrong answer, a package that
+  fails verification and a package that changes while it is shown record nothing.
 - A package approved from a source is bound by its content: a ref that later moves to different content
   is not approved, and the pinned commit's content still is.
 - A download never checks anything out or runs anything, and refuses a symbolic link, a submodule, an

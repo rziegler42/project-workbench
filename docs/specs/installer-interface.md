@@ -457,8 +457,8 @@ plan made and the owner may still change.
   unrecorded file at a staged path, or a link at any staged or listed path refuses the whole run. Stale files show the changed lines.
 - **`wb rerender` writes** in this order: the stale files (`replace_file` with the hash the plan read) and the new and missing ones
   (`create_file`), after a re-read of each that refuses with nothing written if one differs; the permissions file (`replace_file`
-  with the hash the plan read); the local manifest's hashes; then the rendering record. It prints a `files:` line of counts. It needs a terminal on both standard input and output at every level, asks for the first 12
-  characters of the digest, rebuilds the plan and refuses unless the digest is unchanged, and writes no level-log entry. A stop after
+  with the hash the plan read); the local manifest's hashes; then the rendering record. It prints a `files:` line of counts. It needs a terminal on both standard input and output at every level, asks for the confirmation
+  code of the digest (`trust-and-approval.md`, "The confirmation code"), rebuilds the plan and refuses unless the digest is unchanged, and writes no level-log entry. A stop after
   writing began lists what was and was not written and how to finish; running the command again finishes it.
 - **Exit codes:** 0 done or nothing to change, 1 refused or cancelled (a failure of the first replacement, a conflict for
   example, is a refusal: nothing was renamed), 2 usage, 3 stopped after writing (an interrupt once the writes begin is 3 even if
@@ -582,7 +582,7 @@ plan made and the owner may still change.
   printed as a count by kind and not one by one (see "As built"). It also lists each pin it will move: a pin that records a
   declaration, whose helper is a listed path and which holds the bytes last acknowledged, moves to the
   bytes now there. A pin the owner typed is not moved.
-- **Asks** for the first 12 characters of the digest of that list, with the same input rules as
+- **Asks** for the confirmation code of the digest of that list (its first 12 characters), with the same input rules as
   the preview approval. On a match it replaces the baselines for exactly the listed paths, then the moved pins. Any
   other answer writes nothing and exits 1; no differences says `nothing to acknowledge` and
   exits 0.
@@ -621,7 +621,7 @@ plan made and the owner may still change.
   and names `wb recover`.
 - **Needs:** an existing project (a marked target counts as one for this command only). Owner-run
   and terminal-only, checked before anything is read. It shows the report and the removals and
-  asks for the first 12 characters of a digest covering the marker's bytes, the examination, the
+  asks for the confirmation code (the first 12 characters) of a digest covering the marker's bytes, the examination, the
   removals and the target's identity; after the answer it examines again and refuses a different
   digest.
 - **Clears the marker only** with files `before` and store `none` (the recorded directories that
@@ -805,11 +805,13 @@ see its section). The split between a read-only
    command takes `--digest`, the digest `wb preview` printed in another process, and recomputes
    the digest itself from the plan it builds now; it stores nothing and trusts nothing it is given
    but the 32 characters it compares.
-4. **The owner approves by typing.** After the preview the command asks for the first 12
-   characters of the preview's digest and a press of Enter. The input is read after discarding
-   anything already typed ahead (`termios.tcflush`), is length-bounded, and is compared to
-   the digest held in the process. Anything else prints `cancelled: nothing was written` and
-   exits 1. This is friction and not authentication: a process that opens its own
+4. **The owner approves by typing.** After the preview the command shows the confirmation code, the first 12
+   characters of the preview's digest in three groups of four, and asks for it and a press of Enter
+   (`trust-and-approval.md`, "The confirmation code", which states the three lines and the answers accepted). The
+   input is read after discarding anything already typed ahead (`termios.tcflush`), is bounded at 200 characters, and
+   is compared to the first 12 characters of the digest held in the process. Spaces, tabs and line endings around it
+   and spaces inside it are removed, and letters are compared without case. Anything else prints a `cancelled:` line
+   and exits 1. This is friction and not authentication: a process that opens its own
    pseudo-terminal passes the test, and the barrier is the harness's `deny` rule, as for
    `approve` and `pin` (`trust-and-approval.md`, "Residual risk"). A second factor read from
    the terminal does not help, because a same-account process that owns a pseudo-terminal
@@ -895,7 +897,7 @@ see its section). The split between a read-only
   and exits 0. Any other ending is a failure.
 - There is no machine-readable output form in this version *(owner)*. The prefixes above are
   the contract a script may rely on; the wording after them is not.
-- There is no colour and no prompt other than the typed digest.
+- There is no colour and no prompt other than the confirmation code of the digest.
 
 ## Exit codes
 
@@ -962,7 +964,8 @@ Answered by the owner on 2026-10-20.
 5. **Preview and write are separate verbs, with no stored state between them.** `wb preview
    install|upgrade|add` is read-only and may be run by an agent. `wb install|upgrade|add` is
    owner-run, terminal-only and denied to agents by the harness; it computes and shows the
-   preview itself and the owner types the first 12 characters of its digest. This replaced an
+   preview itself and the owner types the first 12 characters of its digest, which the command now prints as the
+   confirmation code (principle 4). This replaced an
    earlier answer (one command that previews without a terminal and exits 3), after review
    showed an agent with a pseudo-terminal could complete it.
 6. **Built by `base-and-manifests`, answered 2026-10-20:** `install` creates the `.git` itself

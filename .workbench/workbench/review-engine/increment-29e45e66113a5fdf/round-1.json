@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "docs/development.md:50, docs/development.md:562, docs/development.md:77",
+      "problem": "Several owner-facing command descriptions still instruct the owner to type the first 12 characters rather than the confirmation code the command prints (`enroll`, `acknowledge`, and `approve-plan`). This misses Increment D's explicit documentation outcome.",
+      "severity": "major",
+      "suggestion": "Replace these descriptions with the confirmation-code wording, including that it is printed in grouped form where appropriate."
+    },
+    {
+      "id": "R1-F2",
+      "location": "docs/specs/installer-interface.md:460, docs/specs/installer-interface.md:899, docs/specs/installer-interface.md:966",
+      "problem": "The rerender section, the interface limit, and the current-behavior note still describe the old raw typed-digest/first-12-characters prompt. These are current specification statements and are now out of step with the new shared confirmation-code behavior.",
+      "severity": "major",
+      "suggestion": "Update these passages to refer to the displayed confirmation code and cross-reference the shared confirmation-code rules."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The changed documentation adds the shared confirmation-code contract, but several named documents retain owner-facing descriptions of the superseded prompt.",
+  "verdict": "changes_needed"
+}

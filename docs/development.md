@@ -47,7 +47,7 @@ ambiguous blank.
 | Preview a release of the shipped approvals: the packages and modules it would record with their hashes, the stale records and a digest (read-only; takes no argument) | `python3 -m workbench preview release-approvals` |
 | Owner-run: re-render an attached clone's permissions after changing the settings, and refresh its stale rendered skills, agents and root file (terminal only at every level; the key `wb rerender` offers `block` only) | `python3 -m workbench rerender [<target> \| --dir <path>] [--package <source> [--ref <ref>]] ...` |
 | Preview enrolling a clone of an installed project on a machine that does not know it: the baselines and the first-seen record it would write, the files that differ from the manifest, the unrecorded files under `.workbench/` and a digest (read-only; no `--digest`; `docs/specs/clone-enrollment.md`) | `python3 -m workbench preview enroll [<target> \| --dir <path>]` |
-| Owner-run: enroll a clone of an installed project on a machine that does not know it: show the list and the digest, take the first 12 characters typed back, read the clone again and write the baselines and the first-seen record in the guarded store, nothing in the project and no pin (terminal only at every level; the key `wb enroll` offers `block` only, so there is no level log; the pins follow from `wb upgrade --package <directory>`, after `wb acknowledge` has listed the files under `.workbench/` that the manifest does not record; `docs/specs/clone-enrollment.md`) | `python3 -m workbench enroll [<target> \| --dir <path>]` |
+| Owner-run: enroll a clone of an installed project on a machine that does not know it: show the list and the digest, take back the confirmation code it prints (the first 12 characters), read the clone again and write the baselines and the first-seen record in the guarded store, nothing in the project and no pin (terminal only at every level; the key `wb enroll` offers `block` only, so there is no level log; the pins follow from `wb upgrade --package <directory>`, after `wb acknowledge` has listed the files under `.workbench/` that the manifest does not record; `docs/specs/clone-enrollment.md`) | `python3 -m workbench enroll [<target> \| --dir <path>]` |
 | Check a clone (read-only) | `python3 -m workbench check [<target> \| --dir <path>]` |
 | Report what the permission settings do not do as they say, and what they allow that is dangerous (read-only) | `python3 -m workbench doctor [<target> \| --dir <path>]` (`wb doctor`; the key `wb doctor`, class `reads`, default `none`; agent-safe). One line per finding, `problem:`, `risk:` or `note:`, with the key and the path and never a value, strictest first, then `doctor found <n> problems and <m> risks`. Exit 0 unless a problem is found; a risk or a note never fails it. It decides and changes nothing in the project (it opens the guarded store as `wb check` does, which may create it and seed the personal settings). A severity lists at most 40 lines of one area, then `and <n> more`. It reports: a setting that reads other than it was set (the problems and notes `wb settings` prints); the personal copy of the compiled floor lacking a stop or naming one the floor does not hold; a `governs` key set looser than its shipped default; every prompt a module declares as a minimum (`asks`); a package tree that differs from its release, with the first place and the commands that clear it; a harness permissions file that differs from the rendering record, was rendered from another table, is missing or cannot be read as a regular file (and a rendering record that is missing for an attached harness, as a risk); a hook that runs `wb` where `wb` does not resolve or is not the guarded store's launcher; an `allow` rule in the harness settings that covers a key the registry does not class as `reads`; an installed skill or agent that says never to run a key offered at `ask` or `none`; and the counts per rule of the gate log (`gate-log` in the guarded store), with a warning when it is full. Not read: a plan approval changed since it was given (`plan-status` says it), and the harness's own global configuration |
 | Preview an upgrade (read-only) | `python3 -m workbench preview upgrade [<target> \| --dir <path>] [--package <source> [--ref <ref>]] ...` |
@@ -74,7 +74,7 @@ ambiguous blank.
 | Show a project's remote job profiles | `python3 -m workbench run remote-runner profiles` (the `remote-runner` module's command; reads `.workbench/remote-runner.toml`, starts no program; `wb check` also reports a refused file and a leftover `.claude/remote-runner.toml`; see `docs/specs/remote-runner.md`) |
 | Fetch a finished job's files into the project | `python3 -m workbench run remote-runner fetch <job> <path> ... [--dest <folder>] [--as <name>]` (1 to 16 paths; refuses a target that exists or goes through a link; never overwrites; fetched files are untrusted). `fetch-overwrite` (same arguments, passes the program's `--force`) is owner-run only and is denied to the agent in the rendered Claude settings |
 | Ask for runners, check a job, list its artifacts, submit a declared profile | `python3 -m workbench run remote-runner recommend --profile <name>`, `... status <job> [--expect <40 hex>]`, `... artifacts <job>`, `... submit (--remote <name> \| --best) --profile <name> [--ref <ref> \| --snapshot]` (starts only the external `remote-runner` program, found in an absolute `PATH` entry outside the project; prints one JSON line; submit only on the owner's word; tests use a fake program) |
-| Owner-run: approve a plan (terminal only) | `python3 -m workbench approve-plan <plan>` from anywhere in the project: one argument, no option; runs the project's declared approval command and records the plan's path and region hash after the owner types back the first 12 characters. With the key `approve-plan` set to `ask` in the personal settings (`levels`, version 2 or later; attach the harness again afterwards) an agent may run `approve-plan <plan> --digest <32 hex>` with the digest `plan-status <plan> --digest` printed; at `none` it runs with no digest. Exit codes: 0 recorded, 1 refused, 2 usage, 3 recorded but the level log could not take the outcome, 130 interrupted. See `docs/specs/command-permissions.md` |
+| Owner-run: approve a plan (terminal only) | `python3 -m workbench approve-plan <plan>` from anywhere in the project: one argument, no option; runs the project's declared approval command and records the plan's path and region hash after the owner types back the confirmation code it prints (the first 12 characters of the region hash). With the key `approve-plan` set to `ask` in the personal settings (`levels`, version 2 or later; attach the harness again afterwards) an agent may run `approve-plan <plan> --digest <32 hex>` with the digest `plan-status <plan> --digest` printed; at `none` it runs with no digest. Exit codes: 0 recorded, 1 refused, 2 usage, 3 recorded but the level log could not take the outcome, 130 interrupted. See `docs/specs/command-permissions.md` |
 | Is a plan approved (read-only) | `python3 -m workbench plan-status <plan>`: prints `approved:`, `changed since approval:` or `not approved:` and exits 0 only for the first (agent-safe). `plan-status <plan> --digest` prints what an approval would bind and a line `digest: <32 hex>`, writes nothing and exits 0 |
 | Check an increment's review before its commit (read-only) | `python3 -m workbench increment-check '<plan>#<label>' --head <40 hex> -- <committed path>...` (`wb increment-check`; the key `wb increment-check`, class `reads`, default `none`; agent-safe), run just before the commit with the final list: reads the convergence report of the increment's review from the one module that provides `peer-review`, checks that it converged within its bound on the given head, that the head is the project's current `HEAD` (read from `.git` without running git), the owner's `delegate_profiles` as delegated plan approval does, and that every committed path is one the last round read with the hash it has now, the plan while its approval holds, or a record file of this review, and that no path the round read is left out. Prints `ok: <plan>#<label> head <hash>, <n> paths` and exits 0, or `refused: <reason>` on standard error and exits 1; 2 is a usage error. It reads no checkpoint's level and writes nothing (`docs/specs/trust-and-approval.md`, "The increment check") |
 | Show the checkpoint and cap values that apply (read-only) | `python3 -m workbench settings` from anywhere in the project: no argument, no option; prints `checkpoint <name>: stop\|delegate` and `cap <name>: <n>` lines for what the process module declares, then a `level <key>: <level>` line for every key it knows (the declared checkpoints, the installer's owner-run commands, the agent-safe actions, and `wb run <command> <argument>` for each argument the installed modules declare), then a `key <key>: class=<class> offers=<levels>` line for each of those keys (its danger class, `reads`, `project` or `governs`, and the levels the owner may set it to), then, only when the owner's settings name a risk profile, a `profile: <name>` line and a `profiled <key>: <level>` line for each key the profile moved, then a `translated <key>: <word> read as <level>` line for each checkpoint word it read as a level, then a `settings:` line per problem in the owner's settings (agent-safe). The settings file is seeded at version 3 with an empty `levels` object and no `profile` (`cautious`, `balanced` or `trusting`, version 3 only; `docs/specs/command-permissions.md`, "Named risk profiles"); a version 1 file's `checkpoints` words and a version 2 file are still read |
@@ -373,8 +373,9 @@ print them. The typed text guards against a mistaken approval, and it is not aut
 2. It verifies the package and refuses on any problem, recording nothing. A package given as
    a symbolic link is refused.
 3. It prints the request (see below), rendered from that one verification, and asks you to
-   type the first 12 characters of the tree hash shown: the package's, or with `--module`
-   that module's. Anything else cancels and records nothing.
+   type the confirmation code it prints. That code is the first 12 characters of the tree hash shown, in three groups of
+   four: the package's, or with `--module` that module's. The spaces are optional and capitals are accepted. Anything else
+   cancels and records nothing.
 4. Just before writing it verifies the package again and compares every hash with what it
    showed. A package that changed while you were reading is refused.
 5. It records a `module` record for each module and then a `package` record, or only the one
@@ -441,8 +442,10 @@ the `--package` before it. Options are not abbreviated.
   to `ask` or `none` and the rendering holds (`command-permissions.md`, "`install` and `adopt` at `none`", "The installer commands at
   `ask`"): then it runs without a terminal and asks nothing, and logs an attempt and an outcome; at `ask` it needs `--digest` with
   the digest of `preview install` and refuses a missing or stale one. At a terminal it
-  prints the same plan with its digest and asks for the first 12 characters of the digest.
-  Anything else, an empty answer included, prints `cancelled: nothing was written` and exits 1.
+  prints the same plan with its digest and asks for the confirmation code it prints: the first 12 characters of the
+  digest, in three groups of four (the spaces are optional and capitals are accepted; `trust-and-approval.md`, "The
+  confirmation code"). Every command below that asks for a confirmation code shows it the same way. Anything else,
+  an empty answer included, prints `cancelled: nothing was written` and exits 1.
   Input typed ahead is discarded and the answer is read to at most 200 characters. The typed
   text is friction and not authentication; the barrier is the harness's deny rule.
 - **After the answer** it checks the target again (same directory, same contents), rebuilds the
@@ -538,7 +541,7 @@ python3 -m workbench add             <the same arguments>                     (o
   where the owner removed the markers. Nothing is ever deleted. A preview ends `preview only:
   nothing was written`, or `nothing to change`.
 - **`upgrade`** (owner-run) refuses unless standard input and output are terminals, prints the
-  same plan with its digest and asks for the first 12 characters. It then re-reads the project
+  same plan with its digest and asks for the confirmation code it prints. It then re-reads the project
   and the packages, rebuilds the plan and refuses a different digest. It writes
   `.workbench/local/incomplete`, the new directories, the created files, the replaced files (each
   a hash-checked whole-file replace that keeps the original's narrower mode, never setuid, and
@@ -556,7 +559,7 @@ python3 -m workbench add             <the same arguments>                     (o
   for the manifest, every file under `.workbench/` outside `local/`, and every other path with a
   baseline, with a summary of the manifest (packages, sources, refs, commits, module hashes and
   every file entry) and every pin it will move (an installer-made pin whose helper changed; a pin
-  typed with `pin` is not moved). It asks for the first 12 characters of the digest, re-reads, and replaces
+  typed with `pin` is not moved). It asks for the confirmation code of the digest, re-reads, and replaces
   the baselines of exactly the listed paths in one atomic store write and then moves the pins. It writes nothing in the
   project. A link, a directory or another non-regular file where a file is expected, and a name
   under `.workbench/` that fails the path rules (a control character, bytes that are not UTF-8,
@@ -643,7 +646,7 @@ python3 -m workbench recover [<target> | --dir <path>]                    (owner
   recover` is the way forward. Reading is
   bounded (256 MiB in all), never follows a link and reads regular files only.
 - **`recover`** is owner-run and terminal-only. It examines the project, shows the report and
-  what it would remove, and asks for the first 12 characters of the digest, which covers the
+  what it would remove, and asks for the confirmation code of the digest, which covers the
   marker's bytes, the examination, the removals and the target's identity. After the answer it
   examines again and refuses a different digest.
 - **It clears the marker only in these states** and refuses every other with the paths to deal
@@ -703,8 +706,8 @@ it is not run until the owner acknowledges the change (`wb acknowledge` moves a 
   is 64 lowercase hex digits (the hash of the project's seed, once projects exist). The helper
   must be a regular file inside the root; a symbolic link, a directory, a FIFO or a path
   outside the root is refused. The command shows the path, size, SHA-256 and the start of the
-  file, says if it replaces an earlier pin, and records nothing unless you type the first 12
-  characters of the SHA-256. It checks again just before writing. The pin is stored in the
+  file, says if it replaces an earlier pin, and records nothing unless you type the confirmation code it prints, the
+  first 12 characters of the SHA-256. It checks again just before writing. The pin is stored in the
   guarded store as `projects/<id>/pins`, with the path relative to the root so that clones at
   different locations share it.
 - **Launch**: `python3 -m workbench launch <project-id> <name> --root <project-dir> -- <args>`.
@@ -724,7 +727,7 @@ it is not run until the owner acknowledges the change (`wb acknowledge` moves a 
   directory. A helper that exits 1 looks the same as a refusal by exit code alone, and one that exits 2 looks like a
   usage error; the `refused:` line on standard error tells them apart.
 - **Example.** With a helper at `tools/commit.sh` in a project:
-  `python3 -m workbench pin <id> commit tools/commit.sh --root .` (type the 12 characters),
+  `python3 -m workbench pin <id> commit tools/commit.sh --root .` (type the confirmation code it prints),
   then `python3 -m workbench launch <id> commit --root . -- -m "message"` runs it. After
   someone edits `tools/commit.sh`, the same `launch` exits 1 with
   `refused: the helper commit has changed since it was pinned`, until you pin it again.
@@ -780,9 +783,10 @@ the records are read from the installed workbench, never copied into the guarded
   writes the rendering record and the harness files. A clone that already records a harness is rendered again by `wb rerender`:
   edit the settings, run `python3 -m workbench preview rerender --package <source>` and read the plan (the keys that move, the
   `allow` rules it keeps, the entries it removes, the shared settings file if it changed), then run `python3 -m workbench rerender
-  --package <source>` from your terminal and type the first 12 characters of the digest. `wb check` says `rendering: out of date`
-  and names the command when the settings and the rendering differ. `wb rerender` needs a terminal at every level (its key offers
-  `block` only), and a clone attached before the command existed lacks its `deny` until it is re-rendered once. The same command
+  --package <source>` from your terminal and type the confirmation code it prints (the first 12 characters of the
+  digest). `wb check` says `rendering: out of date` and names the command when the settings and the rendering differ.
+  `wb rerender` needs a terminal at every level (its key offers `block` only), and a clone attached before the command
+  existed lacks its `deny` until it is re-rendered once. The same command
   brings the rendered skills, agents and root file up to date with the installed modules (`docs/specs/harness-refresh.md`). After a
   package changes, the sequence is `wb upgrade` (it prints a pointer line when it wrote a harness item), `wb preview rerender
   --package <source>` (each rendered file is current, stale, new, missing, applied or orphaned; an edited or linked file refuses
