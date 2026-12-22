@@ -206,4 +206,29 @@ None.
 - **Increment A, reviewer agent, exchange 2:** no blocking findings; the three fixes confirmed. One point applied: the
   "built" entry above still said `confirm.py` kept its own discard; corrected.
 - **Increment A, engine round 2:** converged, no findings.
-- **Committed** under `delegated`, after `wb increment-check`, with the plan file.
+- **Committed** under `delegated`, after `wb increment-check`, with the plan file. The gate refused the check when the
+  agent ran it, because two of the paths are named after an owner-run command; the owner ran the same check from the
+  prompt and it printed `ok:` for the 25 paths.
+- **Increment B, built.** The tests came first and failed for the right reasons: no code shown, no discard, and a grouped
+  answer cancelled. `approve.py`, `pins.py` and `planapprovals.py` print the kit's lines and check the answer with the kit's
+  `read_matches`, so they now discard typed-ahead input. `approve` and `pins` no longer have their own `CONFIRM_CHARS` and
+  `MAX_ANSWER`. In `planapprovals.py` the constant also set how much of the declaration and helper hashes the request shows,
+  so it remains for that alone, renamed `SHORT_HASH`. The two tests that expected a code typed in capitals to cancel
+  (`test_approve.py`, `test_pins.py`) now count a dashed code as the refused case, and capitals are accepted. Each command
+  gained tests for an answer typed in groups and in capitals, and for the discard happening before the read.
+  `test_approve.py`'s own pseudo-terminal driver now uses the shared one in `tests/support.py`, which waits before typing,
+  so the discard cannot swallow the answer.
+- **Increment B, verification:** each file run on its own: `test_approve.py` 59, `test_approve_levels.py` 39,
+  `test_pins.py` 41, `test_pinplan.py` 18, `test_planapprovals.py` 54, `test_confirm.py` 12, all OK. `grep` finds no
+  "type the first" in `workbench/`. `wb check`: no problems.
+- **Increment B, engine round 1:** converged, no findings.
+- **Increment B, reviewer agent, exchange 1:** one blocking finding and two others, all three applied.
+  - F1 (blocking): for a package, the code's line said "the tree hash", but the request also lists a tree hash for each
+    module. It now says "the package's tree hash" or "the module's tree hash", and the tests check those words.
+  - F2: two imports in `test_approve.py` were left unused when its driver went; removed.
+  - F3: the cancel cases for `approve-plan` now include a 13-character answer and a dashed code.
+  - After the fixes, `test_approve.py`, `test_planapprovals.py` and `test_approve_levels.py` were rerun and pass, and
+    `wb check` finds no problems.
+- **Increment B, reviewer agent, exchange 2:** no findings; the three fixes confirmed.
+- **Increment B, engine round 2:** converged, no findings.
+- **Committed** under `delegated`, with the plan file.

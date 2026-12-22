@@ -30,8 +30,8 @@ Reading fails closed: a missing file means no pins, and anything unreadable, mal
 a regular file raises ``PinError``. The project id is the hash of the project's seed
 (``repository-boundary.md``): 64 lowercase hex digits, which also makes it safe as a
 directory name. Writing is atomic. The owner-run ``pin`` command (``run``) needs a terminal in
-the same way as ``approve`` and asks the owner to type the first twelve characters of the hash
-shown. The helpers the modules of an install, add or upgrade declare are pinned by those commands
+the same way as ``approve`` and shows the confirmation code to type: the first twelve characters of the hash
+shown, in groups of four (``wbkit/confirmcode.py``). The helpers the modules of an install, add or upgrade declare are pinned by those commands
 in the step the owner confirms by digest, and a pin moves when ``acknowledge`` accepts an edit to
 a helper that held it (``pinplan.py``); such a pin records ``workbench <command>`` as its maker.
 As with approvals, the typed text is friction and not the barrier; the barrier is the harness's
@@ -45,14 +45,13 @@ import os
 import re
 
 from . import approvals, approve, askdigest, declarations, identity, levels
-from .wbkit import display, safefs
+from .wbkit import confirmcode, display, safefs
 
 FORMAT = 2
 FORMATS = (1, 2)
 VIAS = ("terminal", "ask", "none")
 OLD_PINNED_BY_LIMIT = 64
 PINNED_BY_LIMIT = 256
-CONFIRM_CHARS = 12
 PREVIEW_LINES = 15
 PREVIEW_WIDTH = 160
 
@@ -337,10 +336,8 @@ def run(store, project_id, name, helper, root, stdin, stdout, err, kit=None, log
         stdout.write("The level of wb pin is none here, so nothing is asked: it is pinned now.\n")
         stdout.flush()
     else:
-        stdout.write("To pin it, type the first %d characters of the sha256 shown above "
-                     "and press Enter.\nAnything else cancels and records nothing.\n> " % CONFIRM_CHARS)
-        stdout.flush()
-        if stdin.readline(200).strip() != digest[:CONFIRM_CHARS]:
+        confirmcode.prompt(stdout, digest, "pin it", "the sha256", "records nothing")
+        if not confirmcode.read_matches(stdin, digest):
             stdout.write("cancelled: nothing was recorded\n")
             return 1
     try:

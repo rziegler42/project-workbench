@@ -39,7 +39,7 @@ import re
 import stat
 
 from . import __version__, approvalcmd, approvals, approve, identity, levellog, levelrun, levels, settings
-from .wbkit import display, jsonstrict, safefs
+from .wbkit import confirmcode, display, jsonstrict, safefs
 
 FORMAT = 3
 FORMATS = (1, 2, 3)
@@ -48,7 +48,7 @@ APPROVER_LIMIT = 256
 TERMINAL, ASK, NONE, DELEGATED = "terminal", levels.ASK, levels.NONE, levels.DELEGATED
 VIAS = (TERMINAL, ASK, DELEGATED, NONE)
 MAX_ENTRIES = 2000
-CONFIRM_CHARS = 12
+SHORT_HASH = 12  # how much of the declaration and helper hashes the request shows
 DIGEST_CHARS = 32
 MAX_FILE_BYTES = 2 * 1024 * 1024
 
@@ -377,7 +377,7 @@ def _describe(out, resolved, plan, report, entries):
     out.write("  project:           %s\n" % display.ascii_text(resolved.root))
     out.write("  approval command:  %s/%s (declaration %s, helper %s)\n" % (
         display.ascii_text(resolved.package), display.ascii_text(resolved.module),
-        resolved.declaration[:CONFIRM_CHARS], resolved.helper_sha256[:CONFIRM_CHARS]))
+        resolved.declaration[:SHORT_HASH], resolved.helper_sha256[:SHORT_HASH]))
     if report.unhashed:
         out.write("  NOT covered by the approval (changing these later is not seen):\n")
         for name in report.unhashed:
@@ -394,9 +394,8 @@ def _describe(out, resolved, plan, report, entries):
 def _show(out, resolved, plan, report, entries):
     _describe(out, resolved, plan, report, entries)
     out.write("\nThe approval binds this path, this region hash and the exact command above. Read the plan "
-              "first.\nTo approve it, type the first %d characters of the region hash and press Enter.\n"
-              "Anything else cancels and records nothing.\n> " % CONFIRM_CHARS)
-    out.flush()
+              "first.\n")
+    confirmcode.prompt(out, report.region_hash, "approve it", "the region hash", "records nothing")
 
 
 TERMINAL_ONLY = ("approving a plan is owner-run: standard input and output must both be terminals. "
@@ -481,7 +480,7 @@ def _approve_at_terminal(guarded, argument, stdin, out, err, cwd):
         resolved, plan, report = _current(guarded, argument, cwd)
         entries = load(guarded, resolved.project_id)
         _show(out, resolved, plan, report, entries)
-        if stdin.readline(200).strip() != report.region_hash[:CONFIRM_CHARS]:
+        if not confirmcode.read_matches(stdin, report.region_hash):
             out.write("cancelled: nothing was recorded\n")
             return 1
         again, same_plan, second = _current(guarded, argument, cwd)

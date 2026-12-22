@@ -5,8 +5,12 @@ import sys
 import tempfile
 import unittest
 
+import unittest.mock
+
 import support
+import support_confirm
 from workbench import approve, cli, pins, store
+from workbench.wbkit import confirmcode
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT = "a" * 64
@@ -269,6 +273,37 @@ class PinCommandTest(Base):
         self.assertIn("pinned commit -> tools/helper.sh (sha256 %s) by %s\r\n" % (self.digest(), self.who.text), output)
         with open(self.pins_path()) as handle:
             self.assertEqual(2, json.load(handle)["format"])
+        support_confirm.check_shown(self, output, self.digest(), "the sha256")
+        self.assertIn("To pin it, type the confirmation code", output)
+        self.assertIn("Anything else cancels and records nothing.", output)
+
+    def test_the_code_typed_as_shown_in_groups_pins_the_helper(self):
+        code, output, error = self.drive([PROJECT, "commit", self.helper, "--root", self.root],
+                                         answer=support_confirm.as_shown)
+        self.assertEqual((code, error), (0, ""), output)
+        self.assertEqual(pins.lookup(self.store, PROJECT, "commit").sha256, self.digest())
+
+    def test_the_code_typed_in_capitals_pins_the_helper(self):
+        code, output, error = self.drive([PROJECT, "commit", self.helper, "--root", self.root],
+                                         answer=self.digest()[:12].upper())
+        self.assertEqual((code, error), (0, ""), output)
+        self.assertEqual(pins.lookup(self.store, PROJECT, "commit").sha256, self.digest())
+
+    def test_typed_ahead_input_is_discarded_before_the_answer_is_read(self):
+        order = []
+
+        class Ask(io.StringIO):
+            def readline(this, limit=-1):
+                order.append(("read", limit))
+                return "no\n"
+
+        out = io.StringIO()
+        with unittest.mock.patch.object(approve, "is_terminal", lambda stream: True), \
+                unittest.mock.patch.object(confirmcode, "discard_typed_ahead", lambda stream: order.append("flush")):
+            code = pins.run(self.store, PROJECT, "commit", self.helper, self.root, Ask(""), out, io.StringIO())
+        self.assertEqual(1, code, out.getvalue())
+        self.assertEqual(["flush", ("read", confirmcode.MAX_ANSWER)], order)
+        self.assertFalse(os.path.exists(self.pins_path()))
 
     def test_a_missing_identity_refuses_before_anything_is_shown_or_asked(self):
         self.identity_mode = "missing"
@@ -315,7 +350,7 @@ class PinCommandTest(Base):
 
     def test_any_other_text_cancels_and_records_nothing(self):
         token = self.digest()[:12]
-        for answer in ("", "yes", "y", token[:11], token + "0", token.upper(), "0" * 12):
+        for answer in ("", "yes", "y", token[:11], token + "0", "-".join((token[:4], token[4:8], token[8:])), "0" * 12):
             with self.subTest(answer=answer):
                 code, output, _ = self.drive([PROJECT, "commit", self.helper, "--root", self.root],
                                              answer=answer)

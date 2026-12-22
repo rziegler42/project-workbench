@@ -7,9 +7,9 @@ harness renders that rule later); the checks here are friction, not the barrier:
   the file descriptors (``os.isatty``), not on an environment variable or a flag.
 * It verifies the package first and refuses on any problem, recording nothing.
 * It prints the request (``request.py``), rendered only from objects the verification itself
-  produced, and asks the owner to type the first twelve
-  characters of the tree hash they were shown: the package's for a package, the module's
-  for ``--module``. Anything else cancels and records nothing. There is no ``--yes``.
+  produced, and shows the confirmation code to type (``wbkit/confirmcode.py``): the first twelve
+  characters of the tree hash they were shown, the package's for a package, the module's
+  for ``--module``, in groups of four. Anything else cancels and records nothing. There is no ``--yes``.
 * Just before writing it verifies the package again and compares every hash with what was
   shown. A package that changed while the owner was reading it is refused.
 * It writes only into the guarded store. It reads the package and writes nothing there.
@@ -43,10 +43,8 @@ import json
 import os
 
 from . import approvals, askdigest, fetch, firstparty, identity, levels, request, verify
-from .wbkit import display, safefs
+from .wbkit import confirmcode, display, safefs
 
-CONFIRM_CHARS = 12
-MAX_ANSWER = 200
 TERMINAL_ONLY = ("approval is owner-run: standard input and output must both be terminals. Run this command "
                  "yourself, from your own terminal.")
 
@@ -98,13 +96,13 @@ def build(path, module_name, distribution=None, origin=None):
         entries = [(verified[name].module, verified[name], set(verified[name].executable))
                    for name in sorted(verified)]
         text = request.render_package(info.name, info.package.version, info, entries, source)
-        return result, text, info.tree_hash[:CONFIRM_CHARS], "package"
+        return result, text, confirmcode.code_of(info.tree_hash), "package"
     if module_name not in verified:
         raise _Refused("refused: no module %s in package %s" % (
             display.clean(repr(module_name)), display.clean(info.name)))
     chosen = verified[module_name]
     text = request.render_module(info.name, chosen.module, chosen, source, set(chosen.executable))
-    return result, text, chosen.tree_hash[:CONFIRM_CHARS], "module"
+    return result, text, confirmcode.code_of(chosen.tree_hash), "module"
 
 
 def _inner_digest(result, text, what, module_name):
@@ -202,12 +200,9 @@ def run(store, path, module_name, stdin, stdout, err, distribution=None, source=
         stdout.write("The level of wb approve is none here, so nothing is asked: it is recorded now.\n")
         stdout.flush()
     else:
-        stdout.write("To approve this %s, type the first %d characters of the tree hash shown "
-                     "above and press Enter.\nAnything else cancels and records nothing.\n> "
-                     % (what, CONFIRM_CHARS))
-        stdout.flush()
-        answer = stdin.readline(MAX_ANSWER)
-        if answer.strip() != token:
+        confirmcode.prompt(stdout, token, "approve this %s" % what, "the %s's tree hash" % what,
+                           "records nothing")
+        if not confirmcode.read_matches(stdin, token):
             stdout.write("cancelled: nothing was recorded\n")
             kept()
             return 1

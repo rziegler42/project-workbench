@@ -10,7 +10,8 @@ import os
 import unittest
 import unittest.mock
 
-from tests import support, support_project
+from tests import support, support_confirm, support_project
+from workbench.wbkit import confirmcode
 from tests.support_project import HELPER_PATH, tool
 from tests.test_approvalcmd import APPROVAL, Approval
 from workbench import approvalcmd, approve, cli, hashing, manifest, planapprovals
@@ -198,7 +199,9 @@ class Statuses(Planned):
 
 class Cancelled(Planned):
     def test_a_wrong_or_empty_answer_records_nothing(self):
-        for answer in ("", "no", "0" * 12, "a" * 11, self.region().region_hash[:11]):
+        token = self.region().region_hash[:12]
+        for answer in ("", "no", "0" * 12, "a" * 11, token[:11], self.region().region_hash[:13],
+                       "-".join((token[:4], token[4:8], token[8:]))):
             with self.subTest(answer):
                 code, out, _ = self.approve_plan(PLAN, answer=answer)
                 self.assertEqual(1, code)
@@ -214,8 +217,36 @@ class Cancelled(Planned):
         _, out, _ = self.approve_plan(PLAN, answer="no")
         resolved = self.resolve()
         for text in (PLAN, "p/tool", resolved.declaration[:12], resolved.helper_sha256[:12], "Status",
-                     self.region().region_hash, "type the first 12 characters"):
+                     self.region().region_hash, "To approve it, type the confirmation code",
+                     "Anything else cancels and records nothing."):
             self.assertIn(text, out)
+        self.assertEqual(self.region().region_hash[:12], support_confirm.as_shown(out).replace(" ", ""))
+        support_confirm.check_shown(self, out, self.region().region_hash, "the region hash")
+
+    def test_the_code_typed_as_shown_in_groups_approves(self):
+        code, out, err = self.approve_plan(PLAN, answer=confirmcode.shown(self.region().region_hash))
+        self.assertEqual((0, ""), (code, err), out)
+        self.assertEqual(1, len(self.recorded()))
+
+    def test_the_code_typed_in_capitals_approves(self):
+        code, out, err = self.approve_plan(PLAN, answer=self.region().region_hash[:12].upper())
+        self.assertEqual((0, ""), (code, err), out)
+        self.assertEqual(1, len(self.recorded()))
+
+    def test_typed_ahead_input_is_discarded_before_the_answer_is_read(self):
+        order = []
+
+        class Ask(io.StringIO):
+            def readline(this, limit=-1):
+                order.append(("read", limit))
+                return "no\n"
+
+        out = io.StringIO()
+        with unittest.mock.patch.object(confirmcode, "discard_typed_ahead", lambda stream: order.append("flush")):
+            code = planapprovals.approve_plan(self.guarded, [PLAN], Ask(""), out, io.StringIO(), cwd=self.real)
+        self.assertEqual(1, code, out.getvalue())
+        self.assertEqual(["flush", ("read", confirmcode.MAX_ANSWER)], order)
+        self.nothing_written()
 
     def test_without_a_terminal_nothing_is_run_or_written(self):
         with unittest.mock.patch.object(approve, "is_terminal", lambda stream: False), \

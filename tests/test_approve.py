@@ -1,8 +1,6 @@
 import hashlib
 import io
 import os
-import pty
-import select
 import shutil
 import stat
 import subprocess
@@ -12,11 +10,13 @@ import time
 import unittest
 
 import support
+import support_confirm
 import unittest.mock
 
 import json
 
 from workbench import approvals, approve, cli, declarations, identity, request, store, verify
+from workbench.wbkit import confirmcode
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIXTURE = os.path.join(ROOT, "tests", "fixtures", "sample-package")
@@ -68,55 +68,12 @@ class Base(unittest.TestCase):
         `answer` is typed at the prompt; `between` runs once the prompt has appeared and
         before the answer is typed (to change the package while the owner reads).
         """
-        master, slave = pty.openpty()
         env = dict(os.environ, HOME=self.home, PYTHONPATH=ROOT, PYTHONDONTWRITEBYTECODE="1",
                    PATH=support.clean_path(), TEST_IDENTITY=self.identity_mode)
-        proc = subprocess.Popen(
-            [sys.executable, "-B", "-c", support.CHILD, "approve"] + list(args),
-            stdin=slave if stdin == "pty" else subprocess.PIPE,
-            stdout=slave if stdout == "pty" else subprocess.PIPE,
-            stderr=subprocess.PIPE, env=env, cwd=self.base)
-        os.close(slave)
-        output, sent = b"", False
-        deadline = time.time() + TIMEOUT
-        try:
-            while time.time() < deadline:
-                ready, _, _ = select.select([master], [], [], 0.2)
-                if not ready:
-                    if proc.poll() is not None:
-                        break
-                    continue
-                try:
-                    chunk = os.read(master, 4096)
-                except OSError:
-                    chunk = b""
-                if not chunk:
-                    break
-                output += chunk
-                if not sent and PROMPT in output:
-                    sent = True
-                    if between:
-                        between()
-                    os.write(master, (answer + "\n").encode())
-            else:
-                proc.kill()
-                self.fail("the command did not finish: %r" % output[-300:])
-            if stdin != "pty":
-                proc.stdin.close()
-            code = proc.wait(timeout=TIMEOUT)
-            piped = proc.stdout.read() if stdout != "pty" else b""
-            error = proc.stderr.read()
-        finally:
-            os.close(master)
-            if proc.poll() is None:
-                proc.kill()
-            proc.wait()
-            if proc.stdin is not None:
-                proc.stdin.close()
-            proc.stderr.close()
-            if stdout != "pty":
-                proc.stdout.close()
-        return code, (output + piped).decode("utf-8", "replace"), error.decode("utf-8", "replace")
+        # The shared driver waits a moment before it types: the command discards what was typed ahead.
+        return support.drive_pty(self, [sys.executable, "-B", "-c", support.CHILD, "approve"] + list(args),
+                                 env, self.base, answer, PROMPT, between, stdin=stdin, stdout=stdout,
+                                 timeout=TIMEOUT)
 
     def approved_module(self, name):
         _, modules = self.facts()
@@ -155,12 +112,44 @@ class PackageApprovalTest(Base):
         self.assertIn("package sample 1.0.0", output)
         self.assertIn("HIGH RISK: it is a harness module", output)
         self.assertIn(info.tree_hash, output)
-        self.assertLess(output.index("tree hash:"), output.index("type the first 12 characters"))
+        self.assertLess(output.index("tree hash:"), output.index("Confirmation code: "))
+        support_confirm.check_shown(self, output, info.tree_hash, "the package's tree hash")
+        self.assertIn("To approve this package, type the confirmation code", output)
+        self.assertIn("Anything else cancels and records nothing.", output)
+
+    def test_the_code_typed_as_shown_in_groups_records_the_package(self):
+        info, _ = self.facts()
+        code, output, error = self.drive([self.path], answer=support_confirm.as_shown)
+        self.assertEqual((code, error), (0, ""), output)
+        self.assertTrue(self.approved_package())
+
+    def test_the_code_typed_in_capitals_records_the_package(self):
+        info, _ = self.facts()
+        code, output, error = self.drive([self.path], answer=info.tree_hash[:12].upper())
+        self.assertEqual((code, error), (0, ""), output)
+        self.assertTrue(self.approved_package())
+
+    def test_typed_ahead_input_is_discarded_before_the_answer_is_read(self):
+        info, _ = self.facts()
+        order = []
+
+        class Ask(io.StringIO):
+            def readline(this, limit=-1):
+                order.append(("read", limit))
+                return "no\n"
+
+        out = io.StringIO()
+        with unittest.mock.patch.object(approve, "is_terminal", lambda stream: True), \
+                unittest.mock.patch.object(confirmcode, "discard_typed_ahead", lambda stream: order.append("flush")):
+            code = approve.run(self.store, self.path, None, Ask(""), out, io.StringIO())
+        self.assertEqual(1, code, out.getvalue())
+        self.assertEqual(["flush", ("read", confirmcode.MAX_ANSWER)], order)
+        self.nothing_recorded()
 
     def test_any_other_text_cancels_and_records_nothing(self):
         info, _ = self.facts()
         token = info.tree_hash[:12]
-        for answer in ("", "yes", "y", "approve", token[:11], token + "0", token.upper(),
+        for answer in ("", "yes", "y", "approve", token[:11], token + "0", "-".join((token[:4], token[4:8], token[8:])),
                        "0" * 12, info.declaration_hash[:12], token[::-1]):
             with self.subTest(answer=answer):
                 code, output, _ = self.drive([self.path], answer=answer)
@@ -573,6 +562,14 @@ class ModuleApprovalTest(Base):
         self.assertFalse(self.approved_package())
         self.assertIn("module sample/sample-notes 1.2.0", output)
         self.assertNotIn("module sample/sample-harness", output)
+        support_confirm.check_shown(self, output, modules["sample-notes"].tree_hash, "the module's tree hash")
+        self.assertIn("To approve this module, type the confirmation code", output)
+
+    def test_the_module_code_typed_as_shown_in_groups_records_only_that_module(self):
+        code, output, error = self.drive([self.path, "--module", "sample-notes"], answer=support_confirm.as_shown)
+        self.assertEqual((code, error), (0, ""), output)
+        self.assertTrue(self.approved_module("sample-notes"))
+        self.assertFalse(self.approved_package())
 
     def test_the_package_hash_does_not_approve_a_single_module(self):
         info, _ = self.facts()

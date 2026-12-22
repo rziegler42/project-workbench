@@ -1,0 +1,117 @@
+{
+  "closed": null,
+  "decisions": [],
+  "format": 1,
+  "generation": 2,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-22-one-confirmation-code-for-the-owner-typed-commands.md#B",
+  "rounds": [
+    {
+      "at": "2026-12-22T17:12:15Z",
+      "bridge": "ask-codex",
+      "document_sha256": "c796083c2da929b542093ea64cb334d6454d4cecde9a81e18969391ad8451f80",
+      "file": "round-1.json",
+      "findings": [],
+      "head": "4a3370df96c202117bc8d7c6b59a087985f92248",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "tests/test_approve.py",
+          "147cd88aadd08fa6a2e75261ee6d8e8ad54f30bd4214aab902f26bf3fa01e956"
+        ],
+        [
+          "tests/test_pins.py",
+          "4bec96e9624daa503fd23dae05477095441f4cf8ce95bfb58423d8cd003d8a01"
+        ],
+        [
+          "tests/test_planapprovals.py",
+          "2b1cfef44172b2b76675a579fb79154c192d1d0c360f9ad9468e5a0744601352"
+        ],
+        [
+          "workbench/approve.py",
+          "22acf35e14b7da74f6d9ce8f8b0c212b36d262c3fa5c8f0fcf6c5997483383ed"
+        ],
+        [
+          "workbench/pins.py",
+          "c49948210f7f4a572910cba57d6e702a5dd3c253ada5c84f4572012d3d3a7b2e"
+        ],
+        [
+          "workbench/planapprovals.py",
+          "a372ce219dd9402990febf31fbe025e8f532f537c061a40e28c7a9cf8e0b1340"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "32c1a0284bf7f7a7582df5965bebe4678c58f1f79a9dbd387162285cc90554db",
+      "usage": {
+        "input_tokens": 446849,
+        "output_tokens": 2707,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    },
+    {
+      "at": "2026-12-22T17:16:20Z",
+      "bridge": "ask-codex",
+      "document_sha256": "d8be05a1efcabac4ddaa0c76442c58f7e683ddc1a5567f000675e78a4e6b91a4",
+      "file": "round-2.json",
+      "findings": [],
+      "head": "4a3370df96c202117bc8d7c6b59a087985f92248",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "paths": [
+        [
+          "tests/test_approve.py",
+          "a7ccbae9440cf8ecdd6f49cf5b5d1921255bffc78d987435d5a58e89202bb345"
+        ],
+        [
+          "tests/test_pins.py",
+          "4bec96e9624daa503fd23dae05477095441f4cf8ce95bfb58423d8cd003d8a01"
+        ],
+        [
+          "tests/test_planapprovals.py",
+          "dc6d9d9dae4f3eb4a16e5b8a7f87d2eeb8e77099b2e0837044a0d5a9a7875d54"
+        ],
+        [
+          "workbench/approve.py",
+          "40a9c24b5aad94b201eb35321acc6de16b6785c2c77fc4dbd63d06f0ce14c306"
+        ],
+        [
+          "workbench/pins.py",
+          "c49948210f7f4a572910cba57d6e702a5dd3c253ada5c84f4572012d3d3a7b2e"
+        ],
+        [
+          "workbench/planapprovals.py",
+          "a372ce219dd9402990febf31fbe025e8f532f537c061a40e28c7a9cf8e0b1340"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "104bac1c7cf80515a0d6c5e087877c21678069ca2233a061c4b068216e4472a9",
+      "usage": {
+        "input_tokens": 777483,
+        "output_tokens": 3211,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "c23ed49bca3c9e09823ecc0d40bb77cb3e8c9db72cfe843b03465cfd6555a058",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}
