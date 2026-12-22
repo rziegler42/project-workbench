@@ -384,11 +384,12 @@ passes with `wb upgrade` relaxed. A second option before the name, an empty, upp
 name that is a launcher or a verb after it, and another launcher spelling (`python3 -m workbench run --provides ...`) are judged as before: the call is not literal, and a command that names a relaxed word is refused. An option after the name is an argument, and a plain token such as `install` is data.
 The keys `wb run <command> <argument>` take the option in the same way, as the paragraph after this one says. The same literal `wb run` call is freed for `approve-plan` too, whose word is data in it
 (decision 4 of `2026-11-02-command-gate-reads-gaps-and-data-positions`, built by Increment I; no other `wb run <command> <argument>`
-key is freed this way). The keys `wb run <command> <argument>` are exempted only in the narrower way described after this paragraph. And a launcher followed by the exact
+key is freed by the literal `wb run` call, though every key is freed by the literal agent-safe call below). The keys `wb run <command> <argument>` are exempted only in the narrower way described after this paragraph. And a launcher followed by the exact
 token of a command that continues the word (`wb approve-plan` for `wb approve`, taken from `rules`) is removed before the search, as
 `preview <action>` is, so relaxing `wb approve` does not block `wb approve-plan`; the token alone stays, so `A=approve-plan; wb ${A%-plan}`
 is still seen however far apart they are, and the gap rule still reads the text as written. What stays blocked with such a key relaxed: any other command that holds a launcher and the word
-(`wb check tests/test_install.py`, `git diff workbench/install.py`, whose `workbench` is a launcher), `git commit -m 'add new base'`
+(`git diff workbench/install.py`, whose `workbench` is a launcher; `wb check tests/test_install.py` passes by the agent-safe call
+form below), `git commit -m 'add new base'`
 for `wb add` (the skeleton joins `new base`), and a command with `$ ? * [ {` whose letters spell the word through wildcards (the gap rule). The reason the gate prints for a
 key at `none` does not name an `ask` rule: it says the form cannot be told from a call and that a path with `~` or `$VAR`, a wrapper or a
 compound command is read that way.
@@ -409,6 +410,29 @@ compound or multi-line command, a `--provides` that is not the one literal optio
 helper is not freed. The rule assumes that a module command takes its action from its first argument alone; a command whose helper took it
 from a later position would need its key left out. The prompt of an `ask` shows the command and the digest and not the preview, so the
 agent runs and shows the preview first (`review-engine.md`).
+
+*A literal call of an agent-safe verb names no relaxed key* (built by Increment B of the plan
+`2026-12-22-command-gate-reads-a-path-and-an-agent-safe-call`; decision `2026-12-22-command-gate-reads-a-literal-agent-safe-call-as-data`).
+A command that is exactly one `wb <verb> <arguments>`, or the same through the store's `bin/wb`, matched in full on the raw text,
+whose `<verb>` is one of `check`, `verify`, `plan-status`, `settings`, `doctor` and `increment-check` (`command_gate.AGENT_CALL_VERBS`,
+a closed list within `rules.AGENT_SAFE`) and whose arguments are each a plain token (`[A-Za-z0-9._/:=@,+-]+`) or one single-quoted
+string with no quote, newline, carriage return, NUL byte or other line separator in it (the narrower string of a run key's own
+call), is not read for any relaxed key: neither the names test nor the gap rule. The store's `bin/wb` counts as the head only when
+its real path is made of `[A-Za-z0-9._/+@-]` alone; a store path with a space or a shell character would be split by the shell, so
+then only `wb` is the head (both limits from the security review of that increment). The launcher dispatches on its first argument, so
+the call runs that verb, and the verb takes its arguments as its own options and values. So
+`wb increment-check '<plan>#<label>' --head <hash> -- workbench/install.py tests/test_install.py` passes with `wb install` relaxed, and
+so does a path that holds the words of `wb run groundwork accept` or `approve-plan`; a single-quoted argument may hold `$ ? * [ {`,
+which bash does not expand. Four of the verbs hand none of their arguments to a helper (`settings` takes none; `check` runs the
+project's pinned checks with no arguments; `doctor` starts no helper; `verify` reads the directory it is given). `plan-status` and
+`increment-check` hand the plan path, and `increment-check` the `<plan>#<label>`, to the approval helper and the `peer-review`
+provider, after the action (`region`, `convergence`) the installer fixes from their declarations; the installer accepts as the path
+only an existing regular file inside the project with no link and not starting with `-`, and a label of
+`[A-Za-z0-9][A-Za-z0-9._-]{0,63}`. `tests/test_agent_safe_call_helpers.py` shows the first-party helpers run their action on such a
+value. Left out: `launch` (it hands the arguments after `--` to a helper), `run` and `preview` (they dispatch on their arguments; their
+forms are those above), the hook entry points and `delegate-approve-plan`. Still judged as before: a compound or multi-line command, a
+substitution, a double-quoted or escaped argument, a redirect, a doubled space, another case of the launcher or the verb, a verb
+that is not on the list (`wb checks`), a quoted verb, and the `python3 -m workbench` spellings.
 
 ### The log
 
@@ -1250,9 +1274,12 @@ clarification note) and are tested where a test can show them (`tests/test_comma
   found by the security review of Increment I, is not new, and is left for the owner to decide.
 - A command that merely names the word, such as a `grep` or a commit message, is blocked while a key is relaxed; the owner runs it.
   Exceptions: the data position (a single command or a pipeline of `cat`, `diff`, `grep`, `head`, `ls`, `tail` and `wc` with plain or
-  single-quoted arguments), a literal `wb run` call for a single-word key and for `approve-plan`, and a literal call of the key's own
-  command whose first argument is a plain token other than the key's argument, for a `wb run <command> <argument>` key (see "The
-  command gate"). A compound command (`echo start && grep -c 'release-approvals' file`) and a call of a differently named command that
+  single-quoted arguments), a literal `wb run` call for a single-word key and for `approve-plan`, a literal call of the key's own
+  command whose first argument is a plain token other than the key's argument, for a `wb run <command> <argument>` key, and one literal
+  call of an agent-safe verb (`check`, `verify`, `plan-status`, `settings`, `doctor`, `increment-check`) for every key (see "The command
+  gate"). The last rests on the approval and convergence helpers that `plan-status` and `increment-check` hand the plan path and label
+  to taking their action from their first argument, which the installer fixes; a module helper that acted on its second argument
+  would be handed the words (decision `2026-12-22-command-gate-reads-a-literal-agent-safe-call-as-data`, point 3). A compound command (`echo start && grep -c 'release-approvals' file`) and a call of a differently named command that
   holds the words of such a key (`wb run safe-git commit --subject 'review-engine extend'`) stay blocked.
 - **A false positive of the gap rule, ended for one shape (found in the walk-through of Increment M; plan
   `2026-11-08-python-heredoc-gate`):** the gap rule reads a pair of backticks as a command substitution, so a heredoc to a script whose
@@ -1338,6 +1365,7 @@ were approved with it except where the owner says otherwise.
   [2026-10-26-a-level-for-every-command](../decisions/2026-10-26-a-level-for-every-command.md),
   [2026-10-27-command-gate-command-position](../decisions/2026-10-27-command-gate-command-position.md),
   [2026-10-27-command-gate-literal-arguments](../decisions/2026-10-27-command-gate-literal-arguments.md),
+  [2026-12-22-command-gate-reads-a-literal-agent-safe-call-as-data](../decisions/2026-12-22-command-gate-reads-a-literal-agent-safe-call-as-data.md),
   [2026-10-23-delegated-plan-approval](../decisions/2026-10-23-delegated-plan-approval.md),
   [2026-10-19-mandatory-review-personal-delegation](../decisions/2026-10-19-mandatory-review-personal-delegation.md),
   [2026-10-19-compiled-hard-stop-floor](../decisions/2026-10-19-compiled-hard-stop-floor.md),

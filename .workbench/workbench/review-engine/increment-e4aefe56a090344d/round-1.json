@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 1,
+  "summary": "Increment B’s named changes implement and document the closed literal agent-safe call rule, with coverage for allowed and refused forms; no meaningful defects found.",
+  "verdict": "no_meaningful_changes"
+}

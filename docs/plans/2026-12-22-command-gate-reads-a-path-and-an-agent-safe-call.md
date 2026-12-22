@@ -264,3 +264,69 @@ None.
   - **Accepted:** the owner accepted the record at `ask` with `wb run groundwork accept`, which recorded sha256 `8de2cbfa…`.
   - **Engine round 2 of 3,** on the accepted record: converged, no findings.
   - **Committed** under `delegated`, after `wb increment-check`, with the plan file and the review files.
+- **Increment B:**
+  - **Step 1, the six verbs.** Read at `ceba678` (`cli.main` and the handlers' callees), and confirmed by the security review.
+    No verb's command-line text chooses another verb, a helper or a helper's action, so none is left out.
+    - `settings`: takes no argument (`cli._settings` refuses any).
+    - `check`: one target or `--dir`. It runs the pinned check helpers of the chosen project, with an empty argument list.
+    - `doctor`: one target or `--dir`. It starts no helper, and checks pins through `commands.check_pin` only.
+    - `verify`: argparse with `allow_abbrev=False`, and no `fromfile_prefix_chars`. It calls `verify.verify_package`, which starts no
+      subprocess and imports nothing from the package.
+    - `plan-status`: `<plan> [--digest]`. The plan path goes to the approval helper after the action `region`
+      (`approvalcmd.region`), once `planapprovals.plan_path` has checked it.
+    - `increment-check`: its shape and its label are checked. The plan goes to `region`, and `<plan>#<label>` goes to the
+      `peer-review` provider after `convergence` (`approvalcmd.increment_convergence`). The committed paths are read through
+      `safefs` and handed to no helper.
+  - **Tests, in a scratch clone.** These were written before the rule and seen to fail by the `names` rule:
+    - both probe increment checks;
+    - the verb cases;
+    - the two `false-positive` corpus cases.
+
+    These are regression guards that already held before the rule:
+    - the refuse cases;
+    - the corpus `attempt` case;
+    - the closed-tuple test;
+    - the helper test, `tests/test_agent_safe_call_helpers.py`, which pins the first-argument dispatch of the `code-work` region
+      helper and the `review-engine` convergence helper. This new file is not in Affected areas; step 1 asks for the test it holds.
+  - **The rule:** `AGENT_CALL_VERBS` and `literal_agent_call` in `workbench/command_gate.py`, with an early return in `verdict` before
+    every reading. The spec's "The command gate", "Limits" and governing decisions are updated.
+  - **Security review,** by the `security-reviewer` agent on a copy, run `gate-agent-safe-call-1`. No Critical, High or Medium
+    finding.
+    - **What it tested:**
+      - 456 single-argument calls through the gate, against the gate before the change;
+      - 444 of them run in bash, zsh and sh with fake programs, each running exactly one `wb <verb>`;
+      - lookalikes and the decision's refused list;
+      - the two helpers, with relaxed words and option-like values.
+    - **Low 1, applied:** a store path holding a space or a shell character let the shell split the freed call. The store's `bin/wb`
+      is now a head only when its path is `[A-Za-z0-9._/+@-]` alone.
+    - **Low 2, applied:** quoted arguments now use the narrower `_OWN_ARGUMENT`, with no line breaks.
+    - Each fix's test was seen to fail first.
+    - **Moved to the owner's list:**
+      - the same store-path check for the older literal forms;
+      - `wb check --dir` on an agent-built folder, which is pre-existing;
+      - a "Limits" example that passes although the spec says it is blocked, which is pre-existing.
+  - **Applied to the tree.** The tests and the spec were copied in, and the gate file was put in place by an atomic rename.
+  - **Verification as run, in the tree:**
+    - `test_command_gate.py`: 201 OK;
+    - `test_gate_corpus.py`: 15 OK;
+    - `test_gate_heredoc.py`: 28 OK;
+    - `test_levels_facts.py`: 36 OK;
+    - `test_agent_safe_call_helpers.py`: 2 OK;
+    - `wb check`: no problems;
+    - a throwaway driver fed completion criteria 2 and 3 to `wb gate-command claude`. Both probe increment checks were allowed, and
+      the ten refused commands were refused by `names`. The newline case of criterion 3 is covered by a unit test.
+  - **Engine round 1 of 3:** converged, no findings.
+  - **Reviewer agent, exchange 1 of 6:** one blocking finding and five more. All applied except F6, which is already on the list.
+    - **F1:** the Result lacked this record.
+    - **F2:** four verb sub-tests did not name a relaxed key in full, so they would have passed without the rule. They now name one,
+      and each case is also checked to be refused with its literal form broken.
+    - **F3:** the claim that every new test failed first. This record now says which ones did.
+    - **F4:** a missing word in the spec.
+    - **F5:** the helper test file is missing from Affected areas. Noted above.
+    - **F6:** the older literal forms keep the raw store head. Already on the owner's list.
+    - After the fixes, `test_command_gate.py` passed: 201 OK.
+  - **Reviewer agent, exchange 2 of 6:** no blocking findings. F1 to F5 were confirmed against the text.
+    - N1 asked for the driver's count. It printed 12 lines: 2 allowed, and 10 refused by `names`. That makes the 11 commands of
+      criterion 3 with the newline case. The brief of exchange 1 had wrongly said twelve refused.
+  - **Engine round 2 of 3,** on the final files: converged, no findings.
+  - **Committed** under `delegated`, after `wb increment-check`, with the plan file and the review files.

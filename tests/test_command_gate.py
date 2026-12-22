@@ -1621,5 +1621,77 @@ class OwnCallOfARunKey(unittest.TestCase):
                 self.assertIsNone(own.fullmatch(word))
 
 
+class AgentSafeCallIsLiteral(unittest.TestCase):
+    """Increment B of plan ``2026-12-22-command-gate-reads-a-path-and-an-agent-safe-call`` (decision
+    ``2026-12-22-command-gate-reads-a-literal-agent-safe-call-as-data``): exactly one literal call of an agent-safe verb names no
+    relaxed key, whatever words its arguments hold; every other form is judged as before."""
+
+    KEYS = ("wb upgrade", "wb acknowledge", "wb run groundwork accept", "wb run review-engine extend", APPROVE)
+    HEAD = "0" * 40
+
+    def verdict(self, command):
+        return command_gate.verdict(command, self.KEYS, STORE_BIN)
+
+    def test_the_increment_checks_the_gate_refused_pass(self):
+        for command in (
+                "wb increment-check 'docs/plans/x.md#A' --head %s -- workbench/acknowledge.py tests/test_acknowledge.py"
+                % self.HEAD,
+                "wb increment-check 'docs/plans/x.md#C' --head %s -- "
+                "packages/workbench/groundwork/tests/test_decision_accept_helper.py" % self.HEAD):
+            with self.subTest(command=command):
+                self.assertIsNone(self.verdict(command))
+
+    def test_each_verb_passes_with_a_relaxed_word_in_its_arguments(self):
+        # Each command names a relaxed key in full, so each is refused without the rule (``wb settings`` takes no argument).
+        for command in ("wb check tests/test_upgrade.py", "wb check --dir workbench/upgrade",
+                        "wb verify packages/workbench/upgrade", "wb plan-status docs/plans/x-approve-plan.md",
+                        "wb plan-status docs/plans/review-engine-extend.md --digest " + DIGEST,
+                        "wb doctor --dir docs/acknowledge",
+                        "wb increment-check 'docs/plans/review-engine-extend.md#A' --head %s -- a.py" % self.HEAD,
+                        STORE_BIN + " check tests/test_upgrade.py",
+                        "wb increment-check 'docs/plans/a b*.md#A' --head %s -- 'wb upgrade' x" % self.HEAD):
+            with self.subTest(command=command):
+                self.assertIsNotNone(command_gate.verdict(command.replace(" ", "  ", 1), self.KEYS, STORE_BIN))
+                self.assertIsNone(self.verdict(command))
+
+    def test_every_other_form_is_still_refused(self):
+        for command in ("wb launch p groundwork --root r -- groundwork accept", "wb increment-check x; wb upgrade",
+                        "wb increment-check x && wb upgrade", "wb increment-check $(echo x) upgrade",
+                        'wb increment-check "upgrade"', "wb check\nwb upgrade", "wb check upgrade\n",
+                        "python3 -m workbench check tests/test_upgrade.py", "wb checks upgrade", "wb 'check' upgrade",
+                        "w''b check upgrade", "wb  check upgrade", "WB check upgrade", "wb check upgrade 2>&1",
+                        "wb check tests/test_upgrade.py | sh", "wb check `echo upgrade`", "wb check \\upgrade",
+                        "wb check upgrade &", "git diff workbench/upgrade.py", "wb preview check upgrade"):
+            with self.subTest(command=command):
+                self.assertIsNotNone(self.verdict(command))
+
+    def test_a_quoted_argument_that_holds_a_line_break_is_not_literal(self):
+        """The security review of the increment, Low 2: the call takes the narrower quoted string of a run key's own call."""
+        for brk in ("\n", "\r", "\x0b", "\x0c", "\x1c", "\x85", "\u2028", "\u2029"):
+            with self.subTest(brk=repr(brk)):
+                self.assertIsNotNone(self.verdict("wb check 'a%sb' upgrade" % brk))
+                self.assertFalse(command_gate.literal_agent_call("wb check 'a%sb'" % brk, STORE_BIN))
+        self.assertTrue(command_gate.literal_agent_call("wb check 'a b' x", STORE_BIN))
+
+    def test_a_store_path_the_shell_would_split_is_not_a_head(self):
+        """The security review of the increment, Low 1: a store path holding a space or a shell character is not matched as
+        the launcher, so the shell cannot split the freed call; ``wb`` itself still is."""
+        for store in ("/Users/a b/.config/project-workbench/bin/wb", "/x|y/bin/wb", "/x;y/bin/wb", "/x\ny/bin/wb",
+                      "/x&y/bin/wb", "/x$y/bin/wb", "/x'y/bin/wb", "/x(y/bin/wb"):
+            with self.subTest(store=store):
+                self.assertFalse(command_gate.literal_agent_call(store + " check x", store))
+                self.assertIsNotNone(command_gate.verdict(store + " check upgrade", self.KEYS, store))
+                self.assertTrue(command_gate.literal_agent_call("wb check x", store))
+        self.assertTrue(command_gate.literal_agent_call(STORE_BIN + " check x", STORE_BIN))
+
+    def test_the_verbs_are_a_closed_subset_of_the_agent_safe_words(self):
+        from workbench import rules
+        self.assertEqual(("check", "verify", "plan-status", "settings", "doctor", "increment-check"),
+                         command_gate.AGENT_CALL_VERBS)
+        self.assertLessEqual(set(command_gate.AGENT_CALL_VERBS), set(rules.AGENT_SAFE))
+        for left_out in ("launch", "run", "preview", "gate", "agent-gate", "gate-command", "delegate-approve-plan"):
+            self.assertNotIn(left_out, command_gate.AGENT_CALL_VERBS)
+
+
 if __name__ == "__main__":
     unittest.main()

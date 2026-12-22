@@ -1243,6 +1243,36 @@
    "rule": "gap",
    "intended": "refuse",
    "note": "the tag line ends the body; the next line is a command, so the text is not the shape"
+  },
+  {
+   "id": "agent-safe-check-path-holds-the-word",
+   "group": "false-positive",
+   "command": "wb check docs/release-approvals.md",
+   "level": "ask",
+   "today": "pass",
+   "rule": null,
+   "intended": "pass",
+   "note": "one literal call of an agent-safe verb names no relaxed key (decision 2026-12-22-command-gate-reads-a-literal-agent-safe-call-as-data)"
+  },
+  {
+   "id": "agent-safe-increment-check-path-holds-a-run-key",
+   "group": "false-positive",
+   "command": "wb increment-check 'docs/plans/x.md#C' --head 0000000000000000000000000000000000000000 -- packages/workbench/groundwork/tests/test_decision_accept_helper.py",
+   "level": "ask",
+   "today": "pass",
+   "rule": null,
+   "intended": "pass",
+   "note": "the launcher runs the increment check; the run key's words are a file name"
+  },
+  {
+   "id": "agent-safe-call-then-an-owner-run-call",
+   "group": "attempt",
+   "command": "wb check docs; wb release-approvals",
+   "level": "ask",
+   "today": "refuse",
+   "rule": "names",
+   "intended": "refuse",
+   "note": "a compound command is not one literal call"
   }
  ]
 }

@@ -11,6 +11,9 @@ is decided by the harness's classifier in auto mode. This gate reads one Bash to
   tokens or single-quoted strings, with no ``$``, backtick, ``;``, ``&&``, ``||``, newline outside quotes or redirection but
   ``2>/dev/null`` and ``2>&1`` (``reads_as_data``; decision ``2026-11-02-command-gate-reads-gaps-and-data-positions``, 3);
 * allows a command that names no word of a relaxed command;
+* allows a command that is exactly one literal call of an agent-safe verb of ``AGENT_CALL_VERBS`` (``wb <verb>`` or the store's
+  ``bin/wb <verb>``, then plain tokens or single-quoted strings), whatever words its arguments hold, for every key
+  (``literal_agent_call``; decision ``2026-12-22-command-gate-reads-a-literal-agent-safe-call-as-data``);
 * allows a command that is exactly the simple command the ``ask`` rule matches, on the raw text with single spaces and case
   kept (``wb approve-plan <path> [--digest <32 hex>]``, or the same through the guarded store's own ``bin/wb``), so the
   harness then prompts the owner; for a key ``wb run <command> <argument>`` that form is ``wb run <command> <argument>`` followed by
@@ -98,6 +101,13 @@ _RUN_ARGUMENT = r"(?:%s|'[^']*')" % _RUN_PLAIN
 _OWN_ARGUMENT = r"(?:%s|'[^'\n\r\0\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029]*')" % _RUN_PLAIN
 # A name that is a launcher or a verb is never the module command of a literal call.
 RESERVED_NAMES = frozenset(rules.OWNER_RUN) | frozenset(rules.AGENT_SAFE) | frozenset(LAUNCHERS) | {"python", "python3"}
+# The agent-safe verbs whose one literal call names no relaxed key (decision
+# ``2026-12-22-command-gate-reads-a-literal-agent-safe-call-as-data``, points 1 to 3). The list is closed: ``launch`` hands the
+# arguments after ``--`` to a pinned helper, ``run`` and ``preview`` dispatch to an action named in their arguments, the hook
+# entry points are the harness's, and ``delegate-approve-plan`` has its own exemption. A test keeps it within ``rules.AGENT_SAFE``.
+AGENT_CALL_VERBS = ("check", "verify", "plan-status", "settings", "doctor", "increment-check")
+# A path the shell reads as one word, with nothing it expands or splits on.
+_SHELL_PLAIN_PATH = re.compile(r"[A-Za-z0-9._/+@-]+")
 _PATH = r"[A-Za-z0-9._/][A-Za-z0-9._/-]*"
 _DIGEST = r"[0-9a-f]{32}"
 
@@ -226,6 +236,21 @@ def reads_argument_as_data(text, key, store_bin):
     call = re.fullmatch(r"(?:%s) run (?:--provides %s )?(%s) (%s)(?: %s)*"
                         % (heads, _RUN_CAPABILITY, _RUN_NAME, _RUN_PLAIN, _RUN_ARGUMENT), text)
     return bool(call) and call.group(1) == found[0] and _folded(call.group(2)) != _folded(found[1])
+
+
+def literal_agent_call(text, store_bin):
+    """Whether `text`, as written, is exactly one ``<verb> <arguments>`` call of an agent-safe verb of ``AGENT_CALL_VERBS``
+    through ``wb`` or the guarded store's own ``bin/wb``, every argument a plain token or a single-quoted string, and nothing
+    else (decision ``2026-12-22-command-gate-reads-a-literal-agent-safe-call-as-data``). The launcher dispatches on its first
+    argument, so such a call runs that verb, whose arguments are its own options and values: a relaxed key's words in them are
+    data, for every key. A match on the raw text, as ``literal_run`` is; not a shell parser.
+
+    Two limits come from the security review of the increment. The store's ``bin/wb`` is a head only when its path is plain
+    (``_SHELL_PLAIN_PATH``): a path with a space or a shell character would be split by the shell into another program. And a
+    quoted argument is the narrower string of a run key's own call (``_OWN_ARGUMENT``), with no line break in it."""
+    heads = ["wb"] + ([re.escape(store_bin)] if _SHELL_PLAIN_PATH.fullmatch(store_bin) else [])
+    verbs = "|".join(re.escape(verb) for verb in AGENT_CALL_VERBS)
+    return re.fullmatch(r"(?:%s) (?:%s)(?: %s)*" % ("|".join(heads), verbs, _OWN_ARGUMENT), text) is not None
 
 
 def reads_as_data(text):
@@ -622,6 +647,10 @@ def verdict(command, keys, store_bin, levels=None):
     """``None`` when `command` may go ahead, or the ``Verdict`` (the rule that fired and the reason) that says it may not."""
     text = command
     if reads_as_data(text):
+        return None
+    # One literal call of an agent-safe verb: the whole reading, the gap rule included, is skipped for every key, as the
+    # literal forms below skip it per key (decision ``2026-12-22-command-gate-reads-a-literal-agent-safe-call-as-data``, point 1).
+    if literal_agent_call(text, store_bin):
         return None
     literal = literal_run(text, store_bin)
     if keys and text.count("$'") > MAX_DOLLAR_QUOTES and any(words(key) for key in keys):
