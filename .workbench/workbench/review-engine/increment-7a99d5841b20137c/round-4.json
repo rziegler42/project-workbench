@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 4,
+  "summary": "The new decision record satisfies Increment A’s required decision, evidence, and acceptance outcome. The previous open trust finding is addressed; the rejected digest finding remains consistent with the amended plan.",
+  "verdict": "no_meaningful_changes"
+}

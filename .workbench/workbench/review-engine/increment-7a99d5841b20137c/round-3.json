@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 3,
+  "summary": "The proposed decision record matches Increment A, including the corrected opt-in/digest behavior and the non-interactive workspace-trust exception.",
+  "verdict": "no_meaningful_changes"
+}

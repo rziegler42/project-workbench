@@ -1,0 +1,164 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-22T20:19:33Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The hooks page says a print or SDK session treats the folder as trusted; the evidence now records it and says what it means for a rendered hook"
+    },
+    {
+      "at": "2026-12-22T20:29:03Z",
+      "choice": "rejected",
+      "earlier": [],
+      "finding": "R2-F1",
+      "reason": "In the digest a store-wide opt-in change drops every relaxed key to block in every clone until a terminal rerender; the plan is amended instead, for the owner to approve again"
+    }
+  ],
+  "format": 1,
+  "generation": 7,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-22-module-hook-rendering.md#A",
+  "rounds": [
+    {
+      "at": "2026-12-22T20:19:08Z",
+      "bridge": "ask-codex",
+      "document_sha256": "114d49ac0e55bc3699e546c0a9f0fcb5a6fa9046f2163bc15f71233bf8ceb352",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "fe6ef59c8798515887095ae8eaa967fe4e58c1c9",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "docs/decisions/2026-12-22-modules-declare-advisory-hooks-and-a-status-line.md",
+          "a6aca28eb8547fd1b26b2b80d0f64f1df82a776fc17285076ee89b0831a419ef"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "0cfb8eeb89456fa887b6a0d0b428361ab1a0e34e5b6e07e5709074c6df63cae6",
+      "usage": {
+        "input_tokens": 308014,
+        "output_tokens": 3447,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-22T20:27:10Z",
+      "bridge": "ask-codex",
+      "document_sha256": "114d49ac0e55bc3699e546c0a9f0fcb5a6fa9046f2163bc15f71233bf8ceb352",
+      "file": "round-2.json",
+      "findings": [
+        {
+          "id": "R2-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "fe6ef59c8798515887095ae8eaa967fe4e58c1c9",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "paths": [
+        [
+          "docs/decisions/2026-12-22-modules-declare-advisory-hooks-and-a-status-line.md",
+          "5d67e272b79ae101990888e0b34ca5b562a85d502a58cadfed759fd56eb40336"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "60aba4739491c3191a94503f4acaa1663ccb6ce66ba42d6eed39efd867063e7f",
+      "usage": {
+        "input_tokens": 130108,
+        "output_tokens": 2524,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-22T20:31:11Z",
+      "bridge": "ask-codex",
+      "document_sha256": "02cbaa5b6614a66ee9cea78c979a4750f7093a72982c9b39079a75f5affba730",
+      "file": "round-3.json",
+      "findings": [],
+      "head": "fe6ef59c8798515887095ae8eaa967fe4e58c1c9",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 3,
+      "paths": [
+        [
+          "docs/decisions/2026-12-22-modules-declare-advisory-hooks-and-a-status-line.md",
+          "39853d124878a2597a414c7e6393ce80079fe37633bf2f4847eb4a45f94bbf27"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "8fd87a68745dd7e1809855d46baa702af01f3c8f8cd2f0d2b45a485dda878269",
+      "usage": {
+        "input_tokens": 274872,
+        "output_tokens": 2229,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    },
+    {
+      "at": "2026-12-22T20:38:12Z",
+      "bridge": "ask-codex",
+      "document_sha256": "3f33e8413cdc08f7204771acf469a5534cc0c0fbb968fe9f2f00164e15f09871",
+      "file": "round-4.json",
+      "findings": [],
+      "head": "fe6ef59c8798515887095ae8eaa967fe4e58c1c9",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 4,
+      "paths": [
+        [
+          "docs/decisions/2026-12-22-modules-declare-advisory-hooks-and-a-status-line.md",
+          "c7f52044460192e488c8efbb747ab9f8068a4814e6794f877a0a252d31f175e1"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "8ed6a98a3eeb8f9e0ceaef2d2a28f1cb71771910bb0f16aff551c6cfc012e359",
+      "usage": {
+        "input_tokens": 136534,
+        "output_tokens": 2164,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "fce0675c92958178b9a91d9da126caae0702813212f3f8258004657fe9a3670b",
+  "window": {
+    "bound": 4,
+    "first": 1
+  }
+}

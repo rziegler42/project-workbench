@@ -108,15 +108,18 @@ When the plan is done, two entries are declared and rendered for Claude:
    - an event outside the fixed set the record of A names;
    - a matcher outside its grammar;
    - a timeout outside its bound;
-   - a command the module does not declare, or an argument that is owner-run;
+   - a command the module does not declare, or an argument that is owner-run, asks, carries a level or is described;
    - a duplicate entry, or an unknown field;
    - an entry in a module outside the first-party package.
 3. **What a temporary project receives:**
    - **attach** writes the `SessionStart` hook into the settings file and its rendering record, beside the gates' entries, which
      are unchanged;
-   - **the status line** is written only when the owner's opt-in names the module;
+   - **the status line** is written only when the owner's opt-in names the module, and an opt-in naming a module the project lacks
+     gives a note, not a refusal;
    - **an event the harness layout does not list** is refused at attach;
    - **the deny** that protects the settings file is rendered whenever an entry is;
+   - **each rendered command** is `env -u CLAUDE_ENV_FILE wb run <command> <argument>`;
+   - **a change to the opt-in** leaves every key's level as it was, and shows as the rendering being behind;
    - **a rerender** after a change to the opt-in, or to the declarations, rewrites the file and its record;
    - **a rerender** after the declarations are gone removes the entries;
    - **after each**, `wb doctor` reports no difference from the record;
@@ -127,6 +130,8 @@ When the plan is done, two entries are declared and rendered for Claude:
    - it prints the `/compact` line above 60% of the window with a clean tree;
    - it prints no such line below 60%, or with a changed or untracked file;
    - it prints a short line and exits 0 on input it cannot read, and when `git` fails or times out;
+   - it, and the resume hook, print plain text that is never a JSON value;
+   - a `wb run` stopped by `SIGTERM`, `SIGINT` or `SIGHUP` stops its helper and leaves no private copy in the guarded store;
    - it runs `git` by the rules of `safe-git.md`, "How it runs git", and starts no program from the repository's configuration: not
      the file system monitor, not a clean filter, and not a submodule's.
 6. **The live clone, after the owner's upgrade, opt-in and rerender:**
@@ -165,7 +170,11 @@ When the plan is done, two entries are declared and rendered for Claude:
    - **The output.** A hook's output reaches the agent as data, and the module's approval display says so.
    - **First-party only.** Only first-party modules may declare an entry.
    - **The opt-in.** It is a versioned entry in the owner's settings in the guarded store, naming the module whose status line a
-     clone receives. It enters the rendering record's table digest.
+     clone receives. The rendering record lists the entries it rendered, and the opt-in stays out of the table digest, so a change
+     to it shows as the rendering being behind without dropping any key to `block`.
+   - **The output.** A declared hook prints plain text, never JSON, because a `SessionStart` hook's JSON can end the turn or supply a
+     prompt.
+   - **A stopped call.** `wb run`, when stopped by a signal, stops its helper and removes its private copy.
    - **The deny.** A rendered entry turns on the deny that protects the settings file.
    - **Why this is not the rejected "hook the module ships".** These hooks run only on advisory events, never at a tool call.
 4. Run `wb run groundwork preview <record>`, show its output, and run `wb run groundwork accept <record> --digest <digest>` at the
@@ -200,7 +209,7 @@ refused.
 **Dependencies:** B.
 **Affected areas:**
 - `workbench/harnessplan.py`, `workbench/harnessstage.py`, `workbench/rendering.py`, `workbench/attach.py`, `workbench/install.py`,
-  `workbench/rerender.py`, `workbench/settings.py`;
+  `workbench/rerender.py`, `workbench/settings.py`, `workbench/launch.py`;
 - their tests: `tests/test_harnessplan.py`, `tests/test_hook_render.py`, `tests/test_rendering.py`, `tests/test_attach.py`,
   `tests/test_install_attach.py`, `tests/test_rerender.py`, `tests/test_settings.py`, `tests/test_launch.py`;
 - `docs/specs/harness-modules.md`, `docs/specs/harness-rerender.md`, `docs/specs/command-permissions.md` and
@@ -209,15 +218,18 @@ refused.
 1. Write the tests first, and see them fail, for completion criterion 3, on fixture packages and a temporary store. Cover these
    cases:
    - two modules that declare the same event;
-   - an opt-in that names a module that is not installed or declares no status line: refused with a reason at attach, and noted
-     by a rerender;
+   - an opt-in that names a module that is not installed or declares no status line: a note at attach and at a rerender, and no
+     status line;
+   - settings version 5 holding everything version 4 holds, and the opt-in ignored with a note in version 4 or older;
+   - a record of the format before `module_entries`, read as one with no entries;
    - a file that differs from its record: refused as now;
    - the gates' entries and the permission rules, byte for byte as before when no module declares an entry.
 
-   Also write a test in `test_launch.py` that a launched helper reads the caller's standard input.
+   Also write tests in `test_launch.py`: a launched helper reads the caller's standard input, and a `wb run` stopped by `SIGTERM`,
+   `SIGINT` or `SIGHUP` stops its helper's process group and removes its private copy. Then make `launch.py` do so.
 2. Build the rendering, the settings entry and the record entries. No level changes.
 3. **The security review.** Ask the owner once whether to run it on a copy before this commit. Its surfaces are the installer's new
-   write into the harness file, the reading of a module's declaration, and the opt-in entry. If the owner says so, run it with the
+   write into the harness file, the reading of a module's declaration, the opt-in entry, and the signal handling of `wb run`. If the owner says so, run it with the
    `security-reviewer` agent, and give each fix a regression test that fails first.
 4. Write the specs' rendering as built.
 **Verification:**
@@ -248,7 +260,9 @@ refused.
 **Outcome:** `wb doctor` notes, in plain terms, naming the file, the event and the module but not the command's arguments:
 - a declared entry that the rendering lacks;
 - an opt-in that names a module with no status line;
-- a rendered entry whose module is no longer installed.
+- a rendered entry whose module is no longer installed;
+- the existing check that `wb` is on `PATH` and is the guarded store's launcher, extended to the `env -u CLAUDE_ENV_FILE wb ...` form
+  and to the status line.
 
 **Dependencies:** D.
 **Affected areas:** `workbench/doctor.py`, `tests/test_doctor.py`, `docs/specs/harness-modules.md`.
@@ -278,7 +292,7 @@ refused.
 1. **Build the advisor in a scratch clone, tests first.** Write the `safe-git` tests and see them fail, for each case of
    completion criterion 5. They use recorded status-line inputs and a temporary git repository whose configuration sets the file
    system monitor, a clean filter and a submodule to recording programs, none of which may run. Then build the argument on the
-   helper's existing git runner.
+   helper's existing git runner. Add a `code-work` test that the resume output is never a JSON value.
 2. **Ask about the security review.** Ask the owner once whether to run one on the status-line code before the pass. If the owner
    says so, run it on the scratch clone.
 3. **Test the whole pass in the scratch clone.** Make the Claude layout and `code-work` changes, update the `claude` package's layout
@@ -376,4 +390,63 @@ At the end, the confirmations are:
 
 ## Result
 
-Empty until work starts.
+- **Approval:** approved on 2026-12-22 at `ask` through `wb approve-plan --digest`, region
+  `c2015a0ae8811ef68e1a3f3449d199dc073bd6c3a61509e757a7405d9ffb8590`. The plan and the reworded candidate were committed together
+  before the approval.
+- **Increment A (in progress):**
+  - **Step 1.** The four pages were fetched with `curl` on 2026-12-22, and their hashes equal those `code-work.md` records for the
+    same day. Claude Code is 2.1.356. The record's evidence holds what the pages say. Two facts the plan did not foresee:
+    - `used_percentage` is already a percentage of the auto-compact window (since v2.1.336), so the advisor compares it with 60;
+    - the `statusLine` entry has no timeout, and Claude Code cancels a status line that is still running when the next update comes.
+  - **Step 2.** The command gate reads `wb run code-work plans` as a relaxed key's words, so a timing loop over it cannot be
+    run by the agent. The owner runs it.
+  - **Step 3.** The record is written as `Proposed`. `docs/decisions/README.md` keeps no index rows, so no row was added.
+  - **Owner's timing:** median 0.12 s, recorded in the record's evidence.
+  - **Engine round 1 of 3.** It found that the trust rule for `-p` and SDK sessions was missing. Applied.
+  - **Reviewer agent, exchange 1 of 6:** 2 blocking findings and 8 more, all applied in a rewrite of the record:
+    - the event set is named, and the departure from the 2026-10-22 rule is stated;
+    - the opt-in's form and version, with no refusal of attach;
+    - the opt-in is kept out of the table digest, through `module_entries`;
+    - the field names, the rendered JSON and the duplicate rule;
+    - only plain arguments may be declared;
+    - the signal leak of `wb run`;
+    - a list of unknowns, the spec passages this changes, and provenance.
+
+    Its question about what a `SessionStart` hook can do was checked against `hooks.md`. Such a hook can set the environment of
+    later shell commands through `CLAUDE_ENV_FILE`, so the rendered command removes that variable.
+  - **Engine round 2 of 3.** It found that keeping the opt-in out of the table digest contradicts this plan's step A.3. Rejected
+    for the record. Instead, the plan is amended for the owner's new approval: in the digest, a change to the store-wide opt-in would
+    drop every relaxed key to `block` in every clone until a terminal rerender.
+  - **Reviewer agent, exchange 2 of 6:** 2 blocking findings and 5 more.
+    - **Applied in the record:**
+      - the claim that a plain argument cannot write is corrected;
+      - `wb doctor`'s launcher check covers the new form;
+      - the per-clone file is not written by the installer alone;
+      - settings version 5 is version 4 plus the opt-in;
+      - the status-line key, an entry with no matcher, and the `hooks` capability;
+      - checked against `hooks.md`: a `SessionStart` hook's JSON can end the turn or supply a prompt, so a declared hook prints plain
+        text only.
+    - **Its blocking point on drift is answered by amending the plan.** The amendments are:
+      - in A.3, the opt-in, the output and a stopped call;
+      - in completion criteria 2, 3 and 5;
+      - in C, a note rather than a refusal, the settings version, the old record format, and the signal handling of `wb run` with
+        `launch.py` added;
+      - in E, the launcher check;
+      - in F, the resume output.
+  - The plan changed after its approval, so it needs the owner's new approval before A is accepted and committed.
+  - **New approval:** the owner approved the amended plan again on 2026-12-22 at `ask`, region
+    `7a1fdbc76626c77381d0a8592bc98bf3ab60e5305ff5d314ee421affa0a4246d`.
+  - **Engine round 3 of 3,** on the final record: converged, no findings.
+  - **Reviewer agent, exchange 3 of 6:** no blocking findings. Three points are left for one plan amendment after A's commit, with
+    the owner's new approval:
+    - **The process group.** "Stops its helper's process group" in point 10 and in C must not signal a group `wb run` did not create,
+      and must not move a helper run at a terminal out of the foreground group. C's tests should pin both.
+    - **A missing note.** E lacks a note for a rendered status line that the opt-in no longer names.
+    - **Stale wording.** The Goal and A.3 still give the rendered command without `env -u CLAUDE_ENV_FILE`; criterion 3 is correct.
+
+    Record point 10 is left as written: C reads it within those two limits.
+  - **Accepted** by the owner at `ask`, through `wb run groundwork accept --digest 2785caacbe91671a0b939f59965eb2a5`. The record's
+    sha256 before acceptance was `39853d12…`.
+  - **The increment check refused at first**, because the acceptance had changed the record after the engine's last round. The
+    owner extended the engine's bound from 3 to 4 at `ask`, and round 4, on the accepted record, converged with no findings.
+  - **Committed** under `delegated`, after `wb increment-check`, with the plan file and the review files.

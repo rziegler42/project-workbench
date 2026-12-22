@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "docs/decisions/2026-12-22-modules-declare-advisory-hooks-and-a-status-line.md: Evidence — Trust",
+      "problem": "The record gives only the interactive workspace-trust behavior. It omits the documented non-interactive (`-p`/SDK) exception, where the workspace is treated as trusted and settings-file hooks can run in an untrusted folder. This leaves the required folder-trust rule incomplete and materially understates when the rendered command may execute.",
+      "severity": "major",
+      "suggestion": "Record the non-interactive exception alongside the interactive rule and account for it in the decision's safety rationale."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The proposed record omits a material part of the required workspace-trust fact.",
+  "verdict": "changes_needed"
+}

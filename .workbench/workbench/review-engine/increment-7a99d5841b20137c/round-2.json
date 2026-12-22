@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "docs/decisions/2026-12-22-modules-declare-advisory-hooks-and-a-status-line.md: Decision 8",
+      "problem": "The decision says the status-line opt-in does not enter the rendering record’s table digest. Increment A step 3 explicitly requires that the opt-in enter that digest. This changes the intended protection: an opt-in change will leave relaxed keys usable until rerender instead of making the rendered permissions state require reconciliation.",
+      "severity": "major",
+      "suggestion": "Make the opt-in part of the rendering record’s table digest, and revise the related rationale and consequences so they consistently describe the required behavior."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The record addresses the prior workspace-trust finding, but its opt-in digest decision conflicts with Increment A.",
+  "verdict": "changes_needed"
+}
