@@ -31,7 +31,10 @@ DOCUMENTS = (".md", ".markdown")
 MAX_ENTRIES = 5000
 MAX_DEPTH = 8
 MAX_DOCUMENTS = 5000
-MAX_DOCUMENT_BYTES = 8 * 1024 * 1024
+# A document over the first bound is named and not searched; the second bounds the bytes read in all, against a hostile
+# repository, and passing it stops the search.
+MAX_ONE_DOCUMENT_BYTES = 1024 * 1024
+MAX_DOCUMENT_BYTES = 128 * 1024 * 1024
 MAX_LOOKUPS = 5000
 LISTED = 40
 
@@ -198,15 +201,26 @@ def _pointers(writer, tracked, found):
     for path in documents[:MAX_DOCUMENTS]:
         try:
             state = writer.read_file(path)
-        except safefs.SafeFsError:
-            unread += path not in tracked.links
+        except safefs.SafeFsError as exc:
+            # The reader refuses a file over its own bound (``safefs.MAX_FILE_BYTES``), from its size before it reads
+            # it; that document is over the bound for one too, so it is named like one.
+            if str(exc).startswith("file too large"):
+                problems.append("%s: larger than %d bytes, so it was not looked at"
+                                % (_shown(path), MAX_ONE_DOCUMENT_BYTES))
+            else:
+                unread += path not in tracked.links
             continue
         if state is None:
             continue
         spent += len(state.data)
+        too_large = len(state.data) > MAX_ONE_DOCUMENT_BYTES
+        if too_large:
+            problems.append("%s: larger than %d bytes, so it was not looked at" % (_shown(path), MAX_ONE_DOCUMENT_BYTES))
         if spent > MAX_DOCUMENT_BYTES:
             complete = False
             break
+        if too_large:
+            continue
         seen = set()
         for raw, is_import in pointers.references(state.data.decode("utf-8", "replace")):
             where = pointers.target_of(path, raw, is_import)

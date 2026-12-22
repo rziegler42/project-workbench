@@ -552,10 +552,82 @@ class Tracked(Clone):
             code, out, err = self.check()
         self.assertIn("not all were looked at", err)
 
+    def test_a_document_over_the_bound_for_one_is_named_and_the_next_is_still_searched(self):
+        self.ready()
+        self.write("scratch.txt", b"x\n")
+        self.write("docs/a.md", b"[a](../scratch.txt)\n" + b"x" * (1024 * 1024))
+        self.write("docs/b.md", b"[b](../scratch.txt)\n")
+        self.git("add", "docs")
+        code, out, err = self.check()
+        self.assertEqual(1, code)
+        self.assertIn("docs/a.md: larger than 1048576 bytes, so it was not looked at", err)
+        self.assertNotIn("docs/a.md: points to", err)
+        self.assertIn("docs/b.md: points to scratch.txt", err)
+        self.assertNotIn("not all were looked at", err)
+
+    def test_a_document_of_exactly_the_bound_for_one_is_still_searched(self):
+        self.ready()
+        self.write("scratch.txt", b"x\n")
+        head = b"[a](../scratch.txt)\n"
+        self.write("docs/a.md", head + b"x" * (check.MAX_ONE_DOCUMENT_BYTES - len(head)))
+        self.git("add", "docs")
+        code, out, err = self.check()
+        self.assertIn("docs/a.md: points to scratch.txt", err)
+        self.assertNotIn("so it was not looked at", err)
+
+    def test_a_document_the_reader_refuses_as_too_large_is_named(self):
+        self.ready()
+        self.write("scratch.txt", b"x\n")
+        self.write("docs/a.md", b"x" * (128 * 1024))
+        self.write("docs/b.md", b"[b](../scratch.txt)\n")
+        self.git("add", "docs")
+        with unittest.mock.patch.object(check.safefs, "MAX_FILE_BYTES", 64 * 1024):
+            code, out, err = self.check()
+        self.assertEqual(1, code)
+        self.assertIn("docs/a.md: larger than 1048576 bytes, so it was not looked at", err)
+        self.assertNotIn("could not be read", err)
+        self.assertIn("docs/b.md: points to scratch.txt", err)
+
+    def test_documents_over_eight_mebibytes_in_all_are_looked_at_in_full(self):
+        self.ready()
+        self.write("scratch.txt", b"x\n")
+        for number in range(9):
+            self.write("docs/big%d.md" % number, b"x" * 1000000 + b"\n")
+        self.write("docs/last.md", b"[a](../scratch.txt)\n")
+        self.git("add", "docs")
+        code, out, err = self.check()
+        self.assertNotIn("not all were looked at", err)
+        self.assertIn("docs/last.md: points to scratch.txt", err)
+
+    def test_the_total_is_still_a_bound(self):
+        self.ready()
+        self.write("scratch.txt", b"x\n")
+        for number in range(3):
+            self.write("docs/d%d.md" % number, b"x" * 100 + b"\n")
+        self.write("docs/e.md", b"[e](../scratch.txt)\n")
+        self.git("add", "docs")
+        with unittest.mock.patch.object(check, "MAX_DOCUMENT_BYTES", 150):
+            code, out, err = self.check()
+        self.assertEqual(1, code)
+        self.assertIn("not all were looked at", err)
+        self.assertNotIn("docs/e.md: points to", err)
+
+    def test_a_document_over_the_bound_for_one_that_passes_the_total_is_named_too(self):
+        self.ready()
+        # "0.md" sorts before every document of the fixture, so it is the first read and the one that passes the total.
+        self.write("0.md", b"x" * 300 + b"\n")
+        self.git("add", "0.md")
+        with unittest.mock.patch.object(check, "MAX_DOCUMENT_BYTES", 250), \
+                unittest.mock.patch.object(check, "MAX_ONE_DOCUMENT_BYTES", 200):
+            code, out, err = self.check()
+        self.assertEqual(1, code)
+        self.assertIn("0.md: larger than 200 bytes, so it was not looked at", err)
+        self.assertIn("not all were looked at", err)
+
     def test_documents_over_four_mebibytes_in_all_are_looked_at_in_full(self):
         self.ready()
-        for number in range(3):
-            self.write("docs/big%d.md" % number, b"x" * (1536 * 1024) + b"\n")
+        for number in range(5):
+            self.write("docs/big%d.md" % number, b"x" * 1000000 + b"\n")
         self.git("add", "docs")
         code, out, err = self.check()
         self.assertNotIn("not all were looked at", err)

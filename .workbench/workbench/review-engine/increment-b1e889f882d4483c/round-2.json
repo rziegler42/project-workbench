@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "workbench/check.py:217",
+      "problem": "The total-limit check runs before the per-document-limit check. Therefore, when a document larger than 1 MiB is the document that takes `spent` over 128 MiB, the loop breaks with only the aggregate “not all were looked at” problem; it never names that oversized document. This fails the increment’s requirement that an over-1-MiB document be skipped and reported by path while counting toward the total.",
+      "severity": "major",
+      "suggestion": "Evaluate and append the per-document oversized problem before breaking for the total limit (while still adding its bytes and reporting the aggregate total-limit problem), and add a test for an oversized document that crosses a patched-small total limit."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The per-document bound is not reported when that same document crosses the aggregate bound.",
+  "verdict": "changes_needed"
+}

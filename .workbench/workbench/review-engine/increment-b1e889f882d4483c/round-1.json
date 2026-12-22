@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "workbench/check.py: _pointers",
+      "problem": "A tracked Markdown document larger than the reader's existing 16 MiB limit raises `SafeFsError` before `state.data` is available. `_pointers` only increments `unread` and later emits an aggregate count, so that document is neither named nor reported as exceeding the new 1 MiB per-document bound. This contradicts the increment and updated specification's requirement that a document over 1 MiB be named as a problem.",
+      "severity": "major",
+      "suggestion": "Preserve and report the path for oversized reader failures (or otherwise determine the safe file size) so every tracked Markdown document over 1 MiB is named as skipped; add coverage for a document above the reader limit."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The normal 1 MiB and 128 MiB paths are implemented, but documents beyond the reader limit do not satisfy the newly documented per-document diagnostic.",
+  "verdict": "changes_needed"
+}
