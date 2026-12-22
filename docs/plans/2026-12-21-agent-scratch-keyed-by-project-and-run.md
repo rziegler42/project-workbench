@@ -1,6 +1,6 @@
 # A confined agent's scratch directory is keyed by the project, and each run works in its own folder
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-21
 Candidate: none (builds the accepted decision `2026-12-21-agent-scratch-keyed-by-project-and-run`, a correction that follows from the owner's finding that only one project on a machine can run a security review at a time)
 Specs: harness-modules, security-review
