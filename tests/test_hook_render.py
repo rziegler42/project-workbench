@@ -387,5 +387,91 @@ class Attached(test_gate_hook.Gated):
         self.assertIn("problem: %s: differs from what attach wrote" % SETTINGS, err)
 
 
+MODULE_HOOKS = dict(HOOKS, module_events=["SessionStart"], status_line="statusLine")
+RESUME = harnessplan.ModuleEntry("p/code-work", "hook", "SessionStart", "compact", 30, "code-work", "resume", "plans")
+PLAIN = harnessplan.ModuleEntry("p/notes", "hook", "SessionStart", None, 5, "notes", "show", "notes")
+STATUS = harnessplan.ModuleEntry("p/safe-git", "status_line", None, None, None, "safe-git", "advise", "commit")
+
+
+def with_entries(entries, gate=True, **changes):
+    document = hooked(**dict(MODULE_HOOKS, **changes))
+    return json.loads(harnessplan.render_permissions([], document, "/store", "/home/u", hook_for=NAME if gate else None,
+                                                     root=ROOT, module_entries=entries))
+
+
+class ModuleEntries(unittest.TestCase):
+    """Entries a module declares, rendered into the same file (decision
+    ``2026-12-22-modules-declare-advisory-hooks-and-a-status-line``, point 5)."""
+
+    def test_a_hook_is_rendered_under_its_event_beside_the_gates_entry_which_is_unchanged(self):
+        hooks = with_entries([RESUME])["hooks"]
+        self.assertEqual(render()["hooks"]["PreToolUse"], hooks["PreToolUse"])
+        self.assertEqual([{"matcher": "compact", "hooks": [{"type": "command", "timeout": 30,
+                                                            "command": "env -u CLAUDE_ENV_FILE wb run --provides plans code-work resume"}]}],
+                         hooks["SessionStart"])
+
+    def test_an_entry_with_no_matcher_has_no_matcher_key(self):
+        self.assertEqual([{"hooks": [{"type": "command", "command": "env -u CLAUDE_ENV_FILE wb run --provides notes notes show",
+                                      "timeout": 5}]}],
+                         with_entries([PLAIN])["hooks"]["SessionStart"])
+
+    def test_entries_for_one_event_keep_the_order_given(self):
+        listed = with_entries([RESUME, PLAIN])["hooks"]["SessionStart"]
+        self.assertEqual(["compact", None], [item.get("matcher") for item in listed])
+
+    def test_the_status_line_is_a_top_level_key_of_its_own(self):
+        document = with_entries([STATUS])
+        self.assertEqual({"type": "command", "command": "env -u CLAUDE_ENV_FILE wb run --provides commit safe-git advise"},
+                         document["statusLine"])
+        self.assertNotIn("SessionStart", document["hooks"])
+
+    def test_without_the_gates_an_entry_still_renders_its_key_and_the_deny_that_protects_the_file(self):
+        for entries in ([RESUME], [STATUS]):
+            with self.subTest(entries=entries):
+                deny = with_entries(entries, gate=False)["permissions"]["deny"]
+                self.assertEqual(sorted(["Edit(%s)" % SETTINGS, "Edit(**/%s)" % SETTINGS, "Edit(/%s/%s)" % (ROOT, SETTINGS),
+                                         "Edit(.git/info/exclude)", "Edit(**/.git/info/exclude)",
+                                         "Edit(/%s/.git/info/exclude)" % ROOT]),
+                                 sorted(rule for rule in deny if "exclude" in rule or "settings" in rule))
+        self.assertNotIn("Edit(%s)" % SETTINGS,
+                         json.loads(harnessplan.render_permissions([], hooked(**MODULE_HOOKS), "/store", "/home/u",
+                                                                   root=ROOT))["permissions"]["deny"])
+        self.assertEqual({"SessionStart"}, set(with_entries([RESUME], gate=False)["hooks"]))
+        self.assertNotIn("hooks", with_entries([STATUS], gate=False))
+
+    def test_an_entry_needs_the_project_root(self):
+        with self.assertRaisesRegex(harnessplan.PlanError, "project directory"):
+            harnessplan.render_permissions([], hooked(**MODULE_HOOKS), "/store", "/home/u", module_entries=[RESUME])
+
+    def test_no_entries_leave_the_bytes_as_they_were(self):
+        before = harnessplan.render_permissions([], hooked(**MODULE_HOOKS), "/store", "/home/u", hook_for=NAME, root=ROOT)
+        after = harnessplan.render_permissions([], hooked(**MODULE_HOOKS), "/store", "/home/u", hook_for=NAME, root=ROOT,
+                                               module_entries=[])
+        self.assertEqual(before, after)
+
+    def test_a_value_that_is_not_plain_is_refused_before_it_reaches_the_command_line(self):
+        for entry in (RESUME._replace(command="code-work; touch x"), RESUME._replace(argument="resume $(id)"),
+                      RESUME._replace(argument="-x"), RESUME._replace(command=""), RESUME._replace(matcher="a b"),
+                      RESUME._replace(timeout=0), RESUME._replace(timeout=61), RESUME._replace(timeout=True),
+                      RESUME._replace(kind="other"), STATUS._replace(command="a`b`"), RESUME._replace(event="PreToolUse"),
+                      RESUME._replace(capability=None), RESUME._replace(capability="p:plans"),
+                      STATUS._replace(capability="plans x"), STATUS._replace(capability="-plans"),
+                      STATUS._replace(capability="Plans"), RESUME._replace(capability="p" * 65)):
+            with self.subTest(entry=entry):
+                with self.assertRaises(harnessplan.PlanError):
+                    with_entries([entry])
+
+    def test_a_status_line_for_a_layout_without_its_key_is_refused(self):
+        document = hooked(**dict(HOOKS, module_events=["SessionStart"]))
+        with self.assertRaisesRegex(harnessplan.PlanError, "status line"):
+            harnessplan.render_permissions([], document, "/store", "/home/u", root=ROOT, module_entries=[STATUS])
+
+    def test_it_is_the_same_bytes_every_time(self):
+        first = harnessplan.render_permissions([], hooked(**MODULE_HOOKS), "/store", "/home/u", root=ROOT,
+                                               module_entries=[RESUME, STATUS])
+        self.assertEqual(first, harnessplan.render_permissions([], hooked(**MODULE_HOOKS), "/store", "/home/u", root=ROOT,
+                                                               module_entries=[RESUME, STATUS]))
+
+
 if __name__ == "__main__":
     unittest.main()

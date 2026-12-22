@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "docs/specs/command-permissions.md:95",
+      "problem": "The Named risk profiles section still says `profile` is permitted only in settings versions 3 or 4, but version 5 is now accepted and `settings.py` reads `profile` in version 5.",
+      "severity": "minor",
+      "suggestion": "Change the text to say versions 3, 4, or 5."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "Increment C implements the requested rendering, opt-in, record, and launcher behavior; one settings-version documentation sentence is out of step with the implementation.",
+  "verdict": "no_meaningful_changes"
+}

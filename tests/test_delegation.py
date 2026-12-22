@@ -825,7 +825,7 @@ class ProfileGate(Delegated):
     def test_a_reading_that_does_not_delegate_refuses_before_the_profile_is_looked_at(self):
         self.ready_to_match()
         process = approvalcmd.resolve(self.guarded, self.real)
-        for later in (b"{", b"", b'{"version": 4, "version": 4}', b'{"version": 5, "delegate_profiles": "any"}',
+        for later in (b"{", b"", b'{"version": 4, "version": 4}', b'{"version": 6, "delegate_profiles": "any"}',
                       b'{"version": true}', b"[]", json.dumps({"version": 4, "floor": [], "delegate_profiles": ["quick"]}).encode()):
             with self.subTest(later=later):
                 self.guarded.write("settings", later)

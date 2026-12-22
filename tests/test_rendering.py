@@ -783,5 +783,47 @@ class GateEffectiveLevelTest(Rendered):
         self.assertEqual("block", self.level("wb pin"))
 
 
+class ModuleEntriesRecordTest(unittest.TestCase):
+    """The record lists the entries it rendered, and a record from before them reads as one with none (decision
+    ``2026-12-22-modules-declare-advisory-hooks-and-a-status-line``, point 8)."""
+
+    BODY = {"format": 2, "harness": "fixture", "permissions": True, "gate": False, "table_digest": "a" * 64,
+            "file": ".fixture/settings.local.json", "file_hash": "b" * 64, "shared": {"path": None, "hash": None},
+            "keys": {}}
+    HOOK = {"module": "p/code-work", "kind": "hook", "event": "SessionStart", "matcher": "compact"}
+    STATUS = {"module": "p/safe-git", "kind": "status_line", "event": None, "matcher": None}
+
+    def test_an_old_record_and_one_with_entries_are_both_valid(self):
+        self.assertTrue(rendering._valid(dict(self.BODY)))
+        self.assertTrue(rendering._valid(dict(self.BODY, module_entries=[self.HOOK, self.STATUS])))
+        self.assertEqual((), rendering.module_entries(dict(self.BODY)))
+        self.assertEqual((self.HOOK, self.STATUS), rendering.module_entries(dict(self.BODY, module_entries=[self.HOOK,
+                                                                                                           self.STATUS])))
+
+    def test_a_damaged_list_makes_the_record_invalid(self):
+        for value in ([], {}, "x", [self.HOOK, self.HOOK], [dict(self.HOOK, extra=1)], [dict(self.HOOK, kind="other")],
+                      [dict(self.HOOK, module="p")], [dict(self.HOOK, event=1)], [dict(self.STATUS, event="SessionStart")],
+                      [dict(self.HOOK, matcher="a b")], [{k: v for k, v in self.HOOK.items() if k != "matcher"}],
+                      [self.HOOK] * 33):
+            with self.subTest(value=value):
+                self.assertFalse(rendering._valid(dict(self.BODY, module_entries=value)))
+
+    def test_record_of_writes_the_list_only_when_there_are_entries(self):
+        from workbench import harnessplan
+        table, built = {}, rendering.Plan({}, (), (), ())
+        plain = rendering.record_of("fixture", True, table, built, ".fixture/settings.local.json", "b" * 64)
+        self.assertNotIn("module_entries", plain)
+        self.assertEqual(plain, rendering.record_of("fixture", True, table, built, ".fixture/settings.local.json", "b" * 64,
+                                                    module_entries=()))
+        entries = [harnessplan.ModuleEntry("p/code-work", "hook", "SessionStart", "compact", 30, "code-work", "resume",
+                                           "plans"),
+                   harnessplan.ModuleEntry("p/safe-git", "status_line", None, None, None, "safe-git", "advise", "commit")]
+        record = rendering.record_of("fixture", True, table, built, ".fixture/settings.local.json", "b" * 64,
+                                     module_entries=entries)
+        self.assertEqual([self.HOOK, self.STATUS], record["module_entries"])
+        self.assertTrue(rendering._valid(record))
+        self.assertEqual(plain["table_digest"], record["table_digest"])
+
+
 if __name__ == "__main__":
     unittest.main()

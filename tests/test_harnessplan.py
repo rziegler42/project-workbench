@@ -394,6 +394,120 @@ class Root(unittest.TestCase):
             harnessplan.render_root(edit(("root",), {"file": "../x", "import": "AGENTS.md"}))
 
 
+class FakeModule:
+    """What ``module_entries`` reads of a verified module: its package, name, type and declaration."""
+
+    def __init__(self, package, name, hooks=(), status_line=(), type="module", provides=("plans",)):
+        import types
+        from workbench import declarations
+        self.package, self.name, self.type = package, name, type
+        self.module = types.SimpleNamespace(hooks=tuple(declarations.ModuleHook(*h) for h in hooks),
+                                            status_line=tuple(declarations.StatusLine(*s) for s in status_line),
+                                            provides=tuple(provides))
+
+
+HOOK = ("claude", "SessionStart", "compact", 30, "code-work", "resume")
+OTHER = ("other", "SessionStart", None, 5, "code-work", "resume")
+STATUS = ("claude", "safe-git", "advise")
+TAKES = {"settings_key": "hooks", "targets": {"Edit": ["file_path"]}, "event": "PreToolUse", "timeout": 20, "block_code": 2,
+         "module_events": ["SessionStart"], "status_line": "statusLine"}
+
+
+class ModuleEntrySelection(unittest.TestCase):
+    """Which declared entries a harness receives (decision ``2026-12-22-modules-declare-advisory-hooks-and-a-status-line``,
+    points 2, 3 and 7)."""
+
+    def entries(self, modules, opt_in=None, hooks=TAKES, provides=("hooks", "permissions"), first_party=("p",)):
+        return harnessplan.module_entries("claude", edit(("hooks",), hooks), provides, modules, set(first_party), opt_in)
+
+    def test_a_hook_for_this_harness_is_selected_and_one_for_another_harness_is_not(self):
+        found, notes = self.entries([FakeModule("p", "code-work", hooks=[HOOK, OTHER])])
+        self.assertEqual([harnessplan.ModuleEntry("p/code-work", "hook", "SessionStart", "compact", 30, "code-work", "resume",
+                                                  "plans")], found)
+        self.assertEqual([], notes)
+
+    def test_the_entry_names_the_first_unprefixed_capability_its_module_provides(self):
+        found, _ = self.entries([FakeModule("p", "code-work", hooks=[HOOK], provides=("p:extra", "zeta", "alpha"))])
+        self.assertEqual(["alpha"], [entry.capability for entry in found])
+
+    def test_a_declaring_module_that_provides_no_unprefixed_capability_is_refused(self):
+        """Decision ``2026-12-22-rendered-module-entries-name-their-capability-and-stop-only-the-helper``, point 1."""
+        for provides in ((), ("p:extra",)):
+            with self.subTest(provides=provides):
+                with self.assertRaisesRegex(harnessplan.PlanError, "capability"):
+                    self.entries([FakeModule("p", "code-work", hooks=[HOOK], provides=provides)])
+                with self.assertRaisesRegex(harnessplan.PlanError, "capability"):
+                    self.entries([FakeModule("p", "safe-git", status_line=[STATUS], provides=provides)], opt_in="p/safe-git")
+
+    def test_modules_are_taken_in_the_order_of_their_names(self):
+        found, _ = self.entries([FakeModule("p", "zeta", hooks=[HOOK[:2] + ("z", 5, "zeta", "show")]),
+                                 FakeModule("p", "alpha", hooks=[HOOK[:2] + ("a", 5, "alpha", "show")])])
+        self.assertEqual(["p/alpha", "p/zeta"], [entry.module for entry in found])
+
+    def test_an_event_the_layout_does_not_list_is_refused(self):
+        with self.assertRaisesRegex(harnessplan.PlanError, "UserPromptSubmit"):
+            self.entries([FakeModule("p", "code-work", hooks=[("claude", "UserPromptSubmit", None, 5, "code-work", "resume")])])
+
+    def test_a_module_outside_the_first_party_is_refused(self):
+        with self.assertRaisesRegex(harnessplan.PlanError, "first-party"):
+            self.entries([FakeModule("q", "code-work", hooks=[HOOK])])
+        with self.assertRaisesRegex(harnessplan.PlanError, "first-party"):
+            self.entries([FakeModule("q", "safe-git", status_line=[STATUS])], opt_in="q/safe-git")
+
+    def test_a_harness_that_takes_no_module_entries_receives_none_with_a_note(self):
+        plain = {key: value for key, value in TAKES.items() if key not in ("module_events", "status_line")}
+        for hooks, provides in ((plain, ("hooks", "permissions")), (TAKES, ("permissions",)), ("none", ("permissions",))):
+            with self.subTest(hooks=hooks, provides=provides):
+                found, notes = self.entries([FakeModule("p", "code-work", hooks=[HOOK])], hooks=hooks, provides=provides)
+                self.assertEqual([], found)
+                self.assertEqual(1, len(notes), notes)
+                self.assertIn("p/code-work", notes[0])
+
+    def test_more_entries_than_the_record_holds_are_refused(self):
+        modules = [FakeModule("p", "m%02d" % n, hooks=[HOOK[:2] + (None, 5, "m%02d" % n, "show")] * 1) for n in range(33)]
+        with self.assertRaisesRegex(harnessplan.PlanError, "32"):
+            self.entries(modules)
+
+    def test_a_module_name_longer_than_the_record_holds_is_refused(self):
+        name = "m" * 65
+        with self.assertRaisesRegex(harnessplan.PlanError, "64"):
+            self.entries([FakeModule("p", name, hooks=[HOOK[:2] + (None, 5, "notes", "show")])])
+
+    def test_nothing_declared_gives_nothing_and_no_note(self):
+        self.assertEqual(([], []), self.entries([FakeModule("p", "notes")]))
+
+    def test_the_status_line_is_selected_only_on_the_owners_opt_in(self):
+        modules = [FakeModule("p", "safe-git", status_line=[STATUS])]
+        self.assertEqual(([], []), self.entries(modules))
+        found, notes = self.entries(modules, opt_in="p/safe-git")
+        self.assertEqual([harnessplan.ModuleEntry("p/safe-git", "status_line", None, None, None, "safe-git", "advise",
+                                                  "plans")], found)
+        self.assertEqual([], notes)
+
+    def test_an_opt_in_for_a_module_the_project_lacks_or_that_declares_none_is_a_note(self):
+        modules = [FakeModule("p", "safe-git", status_line=[STATUS]), FakeModule("p", "notes")]
+        for opt_in in ("p/absent", "p/notes", "x/safe-git"):
+            with self.subTest(opt_in=opt_in):
+                found, notes = self.entries(modules, opt_in=opt_in)
+                self.assertEqual([], found)
+                self.assertEqual(1, len(notes), notes)
+                self.assertIn(opt_in, notes[0])
+
+    def test_a_declared_status_line_for_a_layout_without_its_key_is_refused(self):
+        hooks = {key: value for key, value in TAKES.items() if key != "status_line"}
+        with self.assertRaisesRegex(harnessplan.PlanError, "status line"):
+            self.entries([FakeModule("p", "safe-git", status_line=[STATUS])], hooks=hooks)
+
+    def test_hooks_come_before_the_status_line(self):
+        found, _ = self.entries([FakeModule("p", "a", status_line=[STATUS[:1] + ("a", "show")]),
+                                 FakeModule("p", "b", hooks=[HOOK[:4] + ("b", "show")])], opt_in="p/a")
+        self.assertEqual(["hook", "status_line"], [entry.kind for entry in found])
+
+    def test_a_harness_module_is_not_read(self):
+        found, notes = self.entries([FakeModule("p", "claude", hooks=[HOOK], type="harness")])
+        self.assertEqual(([], []), (found, notes))
+
+
 if __name__ == "__main__":
     unittest.main()
 

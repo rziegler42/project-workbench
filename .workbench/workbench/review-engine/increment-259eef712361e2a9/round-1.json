@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "workbench/launch.py:304-326 and workbench/launch.py:345-393",
+      "problem": "The stop-signal handlers are installed only after `_prepare()` has created the private helper copy, and are restored before the `finally` block removes it. A SIGTERM, SIGINT, or SIGHUP in either uncovered window terminates the launcher under its prior/default disposition and leaves `bin/run/<id>/` behind. This violates the accepted decision and Increment C requirement that a signal before helper startup leaves no private copy; the existing test covers only the `before` callback window.",
+      "severity": "major",
+      "suggestion": "Keep the stop-signal cleanup protection active from before private-copy creation through completion of directory removal (for both launch paths), and add regression coverage for a signal immediately after preparation and during final cleanup."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The rendering and settings changes align with Increment C, but signal handling still has cleanup races that can retain a private helper copy.",
+  "verdict": "changes_needed"
+}

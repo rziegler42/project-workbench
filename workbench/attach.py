@@ -273,7 +273,8 @@ def stage(guarded, held, writer, packages, harness, distribution=None, version=N
     origin = dict(resolved)[package_name]
     staged = harnessstage.stage(guarded.root, chosen, modules, snaps,
                                 preview._recorded_source(origin, package_name), version, where, held.path,
-                                project=project)
+                                project=project,
+                                first_party=tuple(info.name for info in result.packages if info.first_party))
     warnings.extend(staged.warnings)
     inputs = (tuple(sorted(("package", info.name, info.tree_hash) for info in result.packages))
               + tuple(sorted(("module", m.package, m.name, m.declaration_hash, m.tree_hash) for m in result.modules))

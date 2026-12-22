@@ -379,7 +379,9 @@ class Launched(unittest.TestCase):
     def test_the_launch_command_runs_a_kit_pinned_helper_through_the_runner(self):
         err = io.StringIO()
         done = unittest.mock.Mock(returncode=0)
-        with unittest.mock.patch.object(launch.subprocess, "run", return_value=done) as spy:
+        done.wait.return_value = 0
+        done.poll.return_value = 0
+        with unittest.mock.patch.object(launch.subprocess, "Popen", return_value=done) as spy:
             code = launch.run(self.store, PROJECT, "check", self.root, [], err)
         self.assertEqual(0, code, err.getvalue())
         self.assertEqual([sys.executable, "-I", launch.RUNNER, str(API)], spy.call_args.args[0][:4])
@@ -401,7 +403,7 @@ class Launched(unittest.TestCase):
         for file in HOSTILE_FILES:
             with open(os.path.join(poison, file), "w") as handle:
                 handle.write(HOSTILE)
-        real = subprocess.run
+        real = subprocess.Popen
         seen = []
 
         def run(command, **kw):
@@ -410,7 +412,7 @@ class Launched(unittest.TestCase):
             kw["env"] = dict(os.environ, PYTHONPATH=poison, WB_HOSTILE=hostile)
             return real(command, **kw)
 
-        with unittest.mock.patch.object(subprocess, "run", run):
+        with unittest.mock.patch.object(launch.subprocess, "Popen", run):
             code, out, err = self.go()
         self.assertEqual(0, code, err)
         self.assertEqual([sys.executable, "-I", launch.RUNNER], seen[0][:3])

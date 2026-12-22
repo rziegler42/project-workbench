@@ -1,6 +1,6 @@
 # First-party modules declare advisory hooks and a status line, and the installer renders them
 
-Status: Accepted by Robert Ziegler <25854477+rziegler42@users.noreply.github.com> on 2026-12-22
+Status: Superseded by 2026-12-22-rendered-module-entries-name-their-capability-and-stop-only-the-helper
 Date: 2026-12-22
 
 ## Context

@@ -213,7 +213,7 @@ class Printed(Settings):
         self.assertIn("settings: settings set a cap the process module does not declare: other", out)
 
     def test_a_damaged_file_prints_every_default_and_the_problem(self):
-        for data in (b"{", b'{"version": 1, "caps": 2.5}', b'{"version": 5}', b"[]"):
+        for data in (b"{", b'{"version": 1, "caps": 2.5}', b'{"version": 6}', b"[]"):
             with self.subTest(data):
                 self.guarded.write("settings", data)
                 code, out, err = self.settings()

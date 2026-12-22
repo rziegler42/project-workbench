@@ -131,7 +131,7 @@ class Ask_(Remote):
         self.assertEqual("the helper exited with 3", outcome[4])
 
     def test_a_helper_that_cannot_start_after_the_attempt_is_a_refused_outcome(self):
-        with unittest.mock.patch.object(launch.subprocess, "run", side_effect=OSError("no exec")):
+        with unittest.mock.patch.object(launch.subprocess, "Popen", side_effect=OSError("no exec")):
             code, out, err = self.go("cmd", "wipe", "doc", "--digest", DIGEST)
         self.assertEqual(1, code)
         self.assertTrue(err.startswith("refused: "), err)
@@ -150,7 +150,7 @@ class Ask_(Remote):
             self.no_run("cmd", "wipe", "doc", "--digest", DIGEST, contains="level log is full")
 
     def test_an_interrupt_after_the_attempt_leaves_a_refused_outcome_and_goes_on(self):
-        with unittest.mock.patch.object(launch.subprocess, "run", side_effect=KeyboardInterrupt):
+        with unittest.mock.patch.object(launch.subprocess, "Popen", side_effect=KeyboardInterrupt):
             with self.assertRaises(KeyboardInterrupt):
                 self.go("cmd", "wipe", "doc", "--digest", DIGEST)
         attempt, outcome = [line.split("\t") for line in self.log_lines()]

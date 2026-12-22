@@ -11,7 +11,7 @@ import re
 import unittest
 import unittest.mock
 
-from tests import support_confirm
+from tests import support_confirm, test_attach
 from tests.test_approve_levels import Ask
 from workbench import attach, cli, levels, rendering, rerender, rules
 
@@ -850,6 +850,222 @@ class Keys(unittest.TestCase):
 
     def test_the_preview_action_is_listed_with_the_others(self):
         self.assertIn("rerender", rules.PREVIEW_ACTIONS)
+
+
+from workbench import verify as _verify
+
+# The fixtures patch the verifier to read every package as first-party; a distribution is built with the real one.
+REAL_VERIFY = (_verify.verify_package, _verify.verify_packages)
+ADVISOR_COMMANDS = {"advisor": {"helper": "helper/advisor", "arguments": ["resume", "advise"]}}
+ADVISOR_HOOK = {"harness": "fixture", "event": "SessionStart", "matcher": "compact", "timeout": 30, "command": "advisor",
+                "argument": "resume"}
+ADVISOR_STATUS = {"harness": "fixture", "command": "advisor", "argument": "advise"}
+
+
+def advisor(hooks=(ADVISOR_HOOK,), status_line=(ADVISOR_STATUS,)):
+    fields = {"ships": ["helper/advisor"], "commands": ADVISOR_COMMANDS, "provides": ["advice"]}
+    if hooks:
+        fields["hooks"] = list(hooks)
+    if status_line:
+        fields["status_line"] = list(status_line)
+    return fields, {"helper/advisor": b"#!/bin/sh\necho advice\n"}
+
+
+def module_hook_layout(**changes):
+    from tests import support_harness
+    value = support_harness.gated_layout()
+    value["hooks"].update({"module_events": ["SessionStart"], "status_line": "statusLine"})
+    value["hooks"].update(changes)
+    for key in [key for key, given in changes.items() if given is None]:
+        del value["hooks"][key]
+    return value
+
+
+RESUME_ENTRY = {"matcher": "compact", "hooks": [{"type": "command", "command": "env -u CLAUDE_ENV_FILE wb run --provides advice advisor resume",
+                                                 "timeout": 30}]}
+ADVISE_ENTRY = {"type": "command", "command": "env -u CLAUDE_ENV_FILE wb run --provides advice advisor advise"}
+HOOK_RECORD = {"module": "p/advisor", "kind": "hook", "event": "SessionStart", "matcher": "compact"}
+STATUS_RECORD = {"module": "p/advisor", "kind": "status_line", "event": None, "matcher": None}
+
+
+class ModuleEntries(Base):
+    """Hooks and a status line that a first-party module declares, rendered at attach and by ``wb rerender`` (plan
+    ``2026-12-22-module-hook-rendering``, increment C; completion criterion 3)."""
+
+    MODULES = dict(Write.MODULES, advisor=advisor())
+    terminal, level, rerender = Write.terminal, Write.level, Write.rerender
+
+    def setUp(self):
+        Base.setUp(self)
+        self.harness_layout(module_hook_layout())
+        self.terminal(True)
+
+    def harness_layout(self, value):
+        import shutil
+        from tests import support_harness
+        shutil.rmtree(self.dist)
+        with unittest.mock.patch.object(_verify, "verify_package", REAL_VERIFY[0]), \
+                unittest.mock.patch.object(_verify, "verify_packages", REAL_VERIFY[1]):
+            self.dist = support_harness.distribution(os.path.join(self.root, "distribution"), layout=value,
+                                                     provides=support_harness.GATED_PROVIDES)
+
+    def opted(self, status_line=None, **table):
+        document = {"version": 5, "floor": [], "levels": {
+            key.replace("_", " ") if key.startswith("wb_") else key: level for key, level in table.items()}}
+        if status_line is not None:
+            document["status_line"] = status_line
+        self.guarded.write("settings", json.dumps(document).encode())
+
+    def attach_now(self):
+        code, out, err = self.attach()
+        self.assertEqual(0, code, err)
+        return out + err
+
+    def record(self):
+        return rendering.read(self.guarded, self.project_id)
+
+    def doctor_differs(self):
+        out, err = io.StringIO(), io.StringIO()
+        cli.main(["doctor", self.place], out, err, store_root=self.store_root, home=self.home, distribution=self.dist)
+        return [line for line in (out.getvalue() + err.getvalue()).splitlines() if "differs" in line]
+
+    def real_packages(self):
+        """The real ``verify_packages`` under the fixture's ``verify_package``, which already reads every package as
+        first-party: the two patches together would pass the flag twice."""
+        return unittest.mock.patch.object(_verify, "verify_packages", REAL_VERIFY[1])
+
+    def test_attach_renders_the_hook_beside_the_command_gate_and_records_it(self):
+        self.opted(wb_install="none")
+        self.attach_now()
+        live = self.live()
+        self.assertEqual([RESUME_ENTRY], live["hooks"]["SessionStart"])
+        from workbench import harnessplan
+        self.assertEqual(harnessplan.render_command_gate(module_hook_layout(), "fixture")[1]["PreToolUse"],
+                         live["hooks"]["PreToolUse"])
+        self.assertNotIn("statusLine", live)
+        self.assertEqual([HOOK_RECORD], self.record()["module_entries"])
+        self.assertIn("Edit(%s)" % SETTINGS, live["permissions"]["deny"])
+        self.assertEqual([], self.doctor_differs())
+
+    def test_the_status_line_is_rendered_only_on_the_owners_opt_in(self):
+        self.opted("p/advisor")
+        self.attach_now()
+        self.assertEqual(ADVISE_ENTRY, self.live()["statusLine"])
+        self.assertEqual([HOOK_RECORD, STATUS_RECORD], self.record()["module_entries"])
+        self.assertEqual([], self.doctor_differs())
+
+    def test_an_opt_in_naming_a_module_the_project_lacks_is_a_note_and_attach_goes_on(self):
+        self.opted("p/absent")
+        text = self.attach_now()
+        self.assertIn("the settings choose the status line of p/absent", text)
+        self.assertNotIn("statusLine", self.live())
+
+    def test_an_opt_in_in_an_older_settings_file_is_ignored(self):
+        self.guarded.write("settings", json.dumps({"version": 4, "floor": [], "status_line": "p/advisor"}).encode())
+        text = self.attach_now()
+        self.assertNotIn("statusLine", self.live())
+        self.assertIn("status_line", text)
+
+    def test_a_module_outside_the_first_party_is_refused_at_attach(self):
+        self.opted("p/advisor")
+        only_harness = lambda paths, *a, **k: REAL_VERIFY[1](paths, *a, **dict(k, first_party=[
+            path for path in paths if os.path.realpath(path) == os.path.realpath(self.synth)]))
+        before = self.snapshot()
+        with unittest.mock.patch.object(_verify, "verify_packages", only_harness):
+            code, out, err = self.attach()
+        self.assertEqual(1, code, out + err)
+        self.assertIn("advisor", err)
+        self.assertIn("first-party", err)
+        self.assertEqual(before, self.snapshot())
+
+    def test_a_layout_that_does_not_list_the_event_refuses_the_attach(self):
+        self.harness_layout(module_hook_layout(module_events=None))
+        self.opted()
+        before = self.snapshot()
+        code, out, err = self.attach()
+        self.assertEqual(1, code, out + err)
+        self.assertIn("does not take from a module", err)
+        self.assertEqual(before, self.snapshot())
+
+    def test_a_harness_that_takes_no_module_entry_receives_none(self):
+        self.harness_layout(module_hook_layout(module_events=None, status_line=None))
+        self.opted("p/advisor")
+        text = self.attach_now()
+        self.assertIn("takes no hook or status line from a module", text)
+        live = self.live()
+        self.assertNotIn("SessionStart", live.get("hooks", {}))
+        self.assertNotIn("statusLine", live)
+        self.assertNotIn("module_entries", self.record())
+
+    def test_a_change_to_the_opt_in_keeps_every_level_and_shows_the_rendering_behind(self):
+        self.opted(wb_install="none")
+        self.attach_now()
+        self.assertEqual("none", self.level("wb install"))
+        self.opted("p/advisor", wb_install="none")
+        self.assertEqual("none", self.level("wb install"))
+        out = self.shown()
+        self.assertNotIn("nothing to change", out)
+        self.assertRegex(out, r"(?m)^  %s: [0-9a-f]{12} -> [0-9a-f]{12}$" % re.escape(SETTINGS))
+
+    def test_a_rerender_after_the_opt_in_changes_writes_the_status_line_and_one_after_it_is_removed_takes_it_away(self):
+        self.opted()
+        self.attach_now()
+        self.opted("p/advisor")
+        code, out, err = self.rerender()
+        self.assertEqual((0, ""), (code, err), out)
+        self.assertEqual(ADVISE_ENTRY, self.live()["statusLine"])
+        self.assertEqual([HOOK_RECORD, STATUS_RECORD], self.record()["module_entries"])
+        self.assertIn("nothing to change", self.shown())
+        self.assertEqual([], self.doctor_differs())
+        self.opted()
+        code, out, err = self.rerender()
+        self.assertEqual((0, ""), (code, err), out)
+        self.assertNotIn("statusLine", self.live())
+        self.assertEqual([HOOK_RECORD], self.record()["module_entries"])
+        self.assertEqual([], self.doctor_differs())
+
+    def test_a_rerender_after_the_declarations_are_gone_removes_the_entries(self):
+        self.opted("p/advisor")
+        self.attach_now()
+        with self.real_packages():
+            newer = self.version(advisor=advisor(hooks=(), status_line=()))
+            self.approve(newer)
+        with self.real_packages():
+            result = REAL_VERIFY[0](newer, select=list(self.MODULES), harness_required=True, first_party=True,
+                                    which=lambda name: "/bin/" + name)
+        found = {m.name: m for m in result.modules}
+
+        def upgraded(document):
+            for package in document["packages"]:
+                package["tree"] = result.packages[0].tree_hash
+                for module in package["modules"]:
+                    if module["name"] in found:
+                        module["declaration"] = found[module["name"]].declaration_hash
+                        module["tree"] = found[module["name"]].tree_hash
+
+        test_attach.Refusals.record(self, upgraded)
+        code, out, err = self.rerender(packages=[newer, self.synth])
+        self.assertEqual(0, code, out + err)
+        live = self.live()
+        self.assertNotIn("SessionStart", live.get("hooks", {}))
+        self.assertNotIn("statusLine", live)
+        self.assertNotIn("module_entries", self.record())
+        self.assertIn("the settings choose the status line of p/advisor", out + err)
+        self.assertEqual([], self.doctor_differs())
+
+    def test_without_declarations_the_file_is_what_it_was_before_them(self):
+        """The gates' entries and the permission rules are rendered as before when no module declares an entry."""
+        with self.real_packages():
+            self.use(advisor=advisor(hooks=(), status_line=()))
+        self.opted()
+        self.attach_now()
+        from workbench import harnessstage
+        with unittest.mock.patch.object(harnessstage, "_module_entries", lambda *a: []):
+            self.assertIn("nothing to change", self.shown())
+        self.assertNotIn("module_entries", self.record())
+        self.assertNotIn("SessionStart", self.live().get("hooks", {}))
+
+    test_without_declarations_the_file_is_what_it_was_before_them.custom = True
 
 
 if __name__ == "__main__":

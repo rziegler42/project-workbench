@@ -2,6 +2,7 @@ import contextlib
 import io
 import os
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -105,7 +106,7 @@ class RunTest(Base):
         self.nothing_left()
 
     def test_the_copy_is_removed_when_the_run_is_interrupted(self):
-        with unittest.mock.patch.object(launch.subprocess, "run", side_effect=KeyboardInterrupt()):
+        with unittest.mock.patch.object(launch.subprocess, "Popen", side_effect=KeyboardInterrupt()):
             with self.assertRaises(KeyboardInterrupt):
                 self.run_helper()
         self.nothing_left()
@@ -116,7 +117,7 @@ class RunTest(Base):
 
     def test_the_run_directories_are_private(self):
         modes = []
-        real = launch.subprocess.run
+        real = launch.subprocess.Popen
 
         def spy(command, **kwargs):
             modes.append((stat.S_IMODE(os.stat(os.path.dirname(command[0])).st_mode),
@@ -124,14 +125,14 @@ class RunTest(Base):
                           stat.S_IMODE(os.stat(self.run_dir()).st_mode)))
             return real(command, **kwargs)
 
-        with unittest.mock.patch.object(launch.subprocess, "run", spy):
+        with unittest.mock.patch.object(launch.subprocess, "Popen", spy):
             self.run_helper()
         self.assertEqual(modes, [(0o700, 0o700, 0o700)])
 
 
 class RefusalTest(Base):
     def refused(self, pattern, *args, **kwargs):
-        with unittest.mock.patch.object(launch.subprocess, "run",
+        with unittest.mock.patch.object(launch.subprocess, "Popen",
                                         side_effect=AssertionError("the helper was run")):
             with self.assertRaisesRegex(launch.LaunchError, pattern):
                 self.run_helper(*args, **kwargs)
@@ -416,6 +417,287 @@ class Caller(Base):
         with self.assertRaisesRegex(launch.LaunchError, "has changed"):
             self.run_helper(root=clone)
         self.assertEqual(self.run_helper()[0], 0)
+
+
+
+WRAPPER = r"""
+import sys
+from workbench import launch, store
+guarded = store.Store(sys.argv[1])
+sys.exit(launch.launch(guarded, sys.argv[2], "commit", sys.argv[3], sys.argv[4:]))
+"""
+
+
+class StopTest(Base):
+    """A ``wb run`` stopped by a signal stops its helper and leaves no private copy (decision
+    ``2026-12-22-rendered-module-entries-name-their-capability-and-stop-only-the-helper``, points 2 and 3)."""
+
+    def helper_text(self, text):
+        self.write(self.helper, "#!/bin/sh\n" + text)
+        self.pin()
+
+    def wrapper(self, *args, stdin=subprocess.DEVNULL):
+        env = dict(os.environ, PYTHONPATH=ROOT, PYTHONDONTWRITEBYTECODE="1")
+        return subprocess.Popen([sys.executable, "-B", "-c", WRAPPER, self.store.root, PROJECT, self.root] + list(args),
+                                env=env, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+    def wait_for(self, path, seconds=10):
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            if os.path.exists(path) and open(path).read().strip():
+                return open(path).read().split()
+            time.sleep(0.02)
+        self.fail("the helper did not start")
+
+    def alive(self, pid):
+        try:
+            os.kill(int(pid), 0)
+        except ProcessLookupError:
+            return False
+        return True
+
+    def gone(self, pid, seconds=5):
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            if not self.alive(pid):
+                return True
+            time.sleep(0.02)
+        return False
+
+    def test_a_launched_helper_reads_the_callers_standard_input(self):
+        self.helper_text("cat\n")
+        process = self.wrapper(stdin=subprocess.PIPE)
+        out, err = process.communicate(b"from the harness\n", timeout=20)
+        self.assertEqual((0, b"from the harness\n"), (process.returncode, out), err)
+        self.nothing_left()
+
+    def test_a_stopped_run_stops_its_helper_and_removes_the_copy(self):
+        marker = os.path.join(self.base, "pids")
+        self.helper_text('echo "$$" > "%s"\nexec sleep 30\n' % marker)
+        for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            with self.subTest(signal=signum):
+                if os.path.exists(marker):
+                    os.remove(marker)
+                process = self.wrapper()
+                helper, = self.wait_for(marker)
+                process.send_signal(signum)
+                process.communicate(timeout=20)
+                self.assertEqual(128 + signum, process.returncode)
+                self.assertTrue(self.gone(helper), "the helper still runs")
+                self.nothing_left()
+
+    def test_a_kill_of_the_callers_process_group_kills_the_helper_too(self):
+        """The helper stays in the caller's group, so a harness that kills the group leaves no helper running
+        (decision ``2026-12-22-rendered-module-entries-name-their-capability-and-stop-only-the-helper``, point 2)."""
+        marker = os.path.join(self.base, "pids")
+        self.helper_text('echo "$$" > "%s"\nexec sleep 30\n' % marker)
+        env = dict(os.environ, PYTHONPATH=ROOT, PYTHONDONTWRITEBYTECODE="1")
+        process = subprocess.Popen([sys.executable, "-B", "-c", WRAPPER, self.store.root, PROJECT, self.root], env=env,
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                   start_new_session=True)
+        helper, = self.wait_for(marker)
+        os.killpg(process.pid, signal.SIGKILL)
+        process.wait(timeout=20)
+        survived = not self.gone(helper)
+        if survived:
+            os.kill(int(helper), signal.SIGKILL)
+        self.assertFalse(survived, "the helper outlived its caller's group")
+
+    def test_a_helper_that_ignores_the_signal_is_killed_after_the_grace(self):
+        marker = os.path.join(self.base, "pids")
+        self.helper_text("trap '' TERM INT HUP\necho \"$$\" > \"%s\"\nwhile :; do sleep 1; done\n" % marker)
+        process = self.wrapper()
+        helper, = self.wait_for(marker)
+        process.send_signal(signal.SIGTERM)
+        process.communicate(timeout=20)
+        self.assertEqual(128 + signal.SIGTERM, process.returncode)
+        self.assertTrue(self.gone(helper))
+        self.nothing_left()
+
+    def test_a_signal_ignored_on_entry_stays_ignored(self):
+        """A run under ``nohup`` keeps ignoring the hang-up: the helper is not stopped by it."""
+        marker = os.path.join(self.base, "pids")
+        self.helper_text('echo "$$" > "%s"\nsleep 1\necho done\n' % marker)
+        env = dict(os.environ, PYTHONPATH=ROOT, PYTHONDONTWRITEBYTECODE="1")
+        code = "import signal; signal.signal(signal.SIGHUP, signal.SIG_IGN)\n" + WRAPPER
+        process = subprocess.Popen([sys.executable, "-B", "-c", code, self.store.root, PROJECT, self.root], env=env,
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.wait_for(marker)
+        process.send_signal(signal.SIGHUP)
+        out, err = process.communicate(timeout=20)
+        self.assertEqual((0, b"done\n"), (process.returncode, out), err)
+
+    def started(self):
+        """Run a helper in this process, send this process a SIGTERM once it runs, and return what was asked of Popen and
+        of killpg."""
+        marker = os.path.join(self.base, "started")
+        if os.path.exists(marker):
+            os.remove(marker)
+        self.helper_text('echo "$$" > "%s"\nsleep 30\n' % marker)
+        seen, killed = {}, []
+        real_popen, real_killpg = launch.subprocess.Popen, launch.os.killpg
+
+        def popen(*args, **kwargs):
+            seen.update(kwargs)
+            return real_popen(*args, **kwargs)
+
+        def killpg(pgid, signum):
+            killed.append((pgid, signum))
+            return real_killpg(pgid, signum)
+
+        def stop():
+            self.wait_for(marker)
+            os.kill(os.getpid(), signal.SIGTERM)
+
+        import threading
+        thread = threading.Thread(target=stop)
+        with unittest.mock.patch.object(launch.subprocess, "Popen", popen), \
+                unittest.mock.patch.object(launch.os, "killpg", killpg):
+            thread.start()
+            code = launch.launch(self.store, PROJECT, "commit", self.root, [], stdout=subprocess.DEVNULL)
+        thread.join()
+        helper, = self.wait_for(marker)
+        self.assertTrue(self.gone(helper))
+        self.nothing_left()
+        self.assertEqual(128 + signal.SIGTERM, code)
+        self.assertIs(signal.getsignal(signal.SIGTERM), signal.SIG_DFL)
+        return seen, killed, int(helper)
+
+    def test_the_helper_stays_in_the_callers_group_and_only_the_helper_is_signalled(self):
+        seen, killed, _ = self.started()
+        self.assertFalse(seen.get("start_new_session"))
+        self.assertEqual([], killed)
+
+    def test_a_signal_noted_before_the_helper_starts_leaves_no_copy(self):
+        """A stop that arrives while the attempt line is written, which then refuses, removes the copy before the
+        signal is sent again."""
+        code = ("import os, signal, sys\nfrom workbench import launch, store\n"
+                "def before():\n    os.kill(os.getpid(), signal.SIGTERM)\n    raise launch.LaunchError('refused')\n"
+                "launch.launch(store.Store(sys.argv[1]), sys.argv[2], 'commit', sys.argv[3], [], before=before)\n")
+        env = dict(os.environ, PYTHONPATH=ROOT, PYTHONDONTWRITEBYTECODE="1")
+        done = subprocess.run([sys.executable, "-B", "-c", code, self.store.root, PROJECT, self.root], env=env,
+                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20)
+        self.assertEqual(-signal.SIGTERM, done.returncode, done.stderr)
+        self.nothing_left()
+
+    WINDOW = ("import os, shutil, signal, sys\nfrom workbench import launch, store\n"
+              "def term():\n    os.kill(os.getpid(), signal.SIGTERM)\n"
+              "if sys.argv[5] == 'copied':\n"
+              "    real = launch._make_copy\n"
+              "    def copied(*a):\n        made = real(*a)\n        term()\n        return made\n"
+              "    launch._make_copy = copied\n"
+              "else:\n"
+              "    real = shutil.rmtree\n"
+              "    def removed(*a, **k):\n        term()\n        return real(*a, **k)\n"
+              "    shutil.rmtree = removed\n"
+              "guarded = store.Store(sys.argv[1])\n"
+              "if sys.argv[4] == 'captured':\n"
+              "    sys.exit(launch.launch_captured(guarded, sys.argv[2], 'commit', sys.argv[3], [], limit=100, timeout=20).code)\n"
+              "sys.exit(launch.launch(guarded, sys.argv[2], 'commit', sys.argv[3], []))\n")
+
+    def window(self, how, when):
+        env = dict(os.environ, PYTHONPATH=ROOT, PYTHONDONTWRITEBYTECODE="1")
+        return subprocess.run([sys.executable, "-B", "-c", self.WINDOW, self.store.root, PROJECT, self.root, how, when],
+                              env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              timeout=30)
+
+    def test_a_signal_just_after_the_copy_is_written_stops_the_run_and_leaves_no_copy(self):
+        self.helper_text("echo hi\n")
+        for how in ("plain", "captured"):
+            with self.subTest(how=how):
+                done = self.window(how, "copied")
+                self.assertEqual(128 + signal.SIGTERM if how == "plain" else -signal.SIGTERM, done.returncode, done.stderr)
+                self.nothing_left()
+
+    def test_a_signal_while_the_copy_is_removed_is_sent_again_only_after_it_is_gone(self):
+        self.helper_text("echo hi\n")
+        for how in ("plain", "captured"):
+            with self.subTest(how=how):
+                done = self.window(how, "removed")
+                self.assertEqual(-signal.SIGTERM, done.returncode, done.stderr)
+                self.nothing_left()
+
+    @unittest.skipUnless(hasattr(os, "waitid"), "needs os.waitid: without it a group is not signalled after the reap")
+    def test_a_stopped_captured_run_stops_what_outlives_the_helper_in_its_group(self):
+        marker = os.path.join(self.base, "pids")
+        self.helper_text("( trap '' TERM; exec sleep 30 ) &\necho \"$$ $!\" > \"%s\"\nwait\n" % marker)
+        code = ("import sys\nfrom workbench import launch, store\n"
+                "r = launch.launch_captured(store.Store(sys.argv[1]), sys.argv[2], 'commit', sys.argv[3], [], limit=100, "
+                "timeout=30)\nsys.exit(r.code)\n")
+        env = dict(os.environ, PYTHONPATH=ROOT, PYTHONDONTWRITEBYTECODE="1")
+        process = subprocess.Popen([sys.executable, "-B", "-c", code, self.store.root, PROJECT, self.root], env=env,
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        helper, child = self.wait_for(marker)
+        time.sleep(0.2)
+        process.send_signal(signal.SIGTERM)
+        process.wait(timeout=20)
+        survived = not self.gone(child)
+        if survived:
+            os.kill(int(child), signal.SIGKILL)
+        self.assertEqual(-signal.SIGTERM, process.returncode, "the stop was not passed on to the caller")
+        self.assertFalse(survived, "a child that ignores SIGTERM outlived the stop")
+        self.nothing_left()
+
+    def test_without_waitid_a_captured_run_still_runs_and_leaves_no_copy(self):
+        """``os.waitid`` is missing from some supported Pythons (macOS before 3.13); the run then reaps to see an exit and
+        signals no group after that."""
+        self.helper_text("echo out\nsleep 1 &\n")
+        with unittest.mock.patch.object(launch, "_waitid", None):
+            result = launch.launch_captured(self.store, PROJECT, "commit", self.root, [], limit=100, timeout=10)
+        self.assertEqual((0, b"out\n"), (result.code, result.stdout))
+        self.nothing_left()
+
+    @unittest.skipUnless(hasattr(os, "waitid"), "needs os.waitid")
+    def test_a_captured_run_signals_its_group_only_while_the_leader_is_not_reaped(self):
+        self.helper_text("echo out\nsleep 3 &\n")  # the child holds the pipe open after the helper exits
+        reaped = []
+        real_killpg = launch.os.killpg
+
+        def killpg(pgid, signum):
+            try:
+                os.waitid(os.P_PID, pgid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+                reaped.append(False)
+            except ChildProcessError:
+                reaped.append(True)
+            return real_killpg(pgid, signum)
+
+        with unittest.mock.patch.object(launch.os, "killpg", killpg):
+            result = launch.launch_captured(self.store, PROJECT, "commit", self.root, [], limit=100, timeout=10)
+        self.assertEqual((0, b"out\n"), (result.code, result.stdout))
+        self.assertTrue(reaped, "the group was not signalled at the end")
+        self.assertNotIn(True, reaped, "a group was signalled after its leader was reaped")
+        self.nothing_left()
+
+    @unittest.skipUnless(hasattr(os, "fork"), "needs a terminal")
+    def test_a_helper_at_a_terminal_is_in_its_foreground_group_and_reads_it(self):
+        import pty
+        helper = os.path.join(self.root, "tools", "helper.sh")
+        self.write(helper, "#!%s\nimport os, sys\nline = sys.stdin.readline().strip()\n"
+                           "print('fg:%%s read:%%s' %% (os.getpgrp() == os.tcgetpgrp(0), line))\n" % sys.executable)
+        self.pin()
+        pid, master = pty.fork()
+        if pid == 0:  # the child: the pty is its controlling terminal and its standard streams
+            try:
+                os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
+                code = launch.launch(self.store, PROJECT, "commit", self.root, [])
+            except BaseException:
+                code = 99
+            os._exit(code)
+        os.write(master, b"typed\n")
+        output = b""
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline and b"read:" not in output:
+            try:
+                chunk = os.read(master, 1024)
+            except OSError:
+                break
+            if not chunk:
+                break
+            output += chunk
+        _, status = os.waitpid(pid, 0)
+        os.close(master)
+        self.assertEqual(0, os.waitstatus_to_exitcode(status), output)
+        self.assertIn(b"fg:True read:typed", output)
 
 
 class CommandLineTest(Base):

@@ -76,12 +76,13 @@ shipped default (see "The table").
 
 ### The table
 
-The personal settings accept `version` 1, 2, 3 and 4. Versions 2, 3 and 4 may hold an object `levels`, from a key to a level; in a version 1
+The personal settings accept `version` 1, 2, 3, 4 and 5. Versions 2 to 5 may hold an object `levels`, from a key to a level; in a version 1
 file `levels` is an unknown entry and is ignored. A new file is seeded at version 3 with an empty `levels` object and no `checkpoints`
 object and no `profile` (`{"floor": [...], "levels": {}, "version": 3}`), so the owner adds an entry to `levels` and nothing else. A
 file seeded earlier, at version 1 or 2, is still read; an installer older than version 3 reads a version 3 file as an unsupported
 version and every key stops, and so does one older than version 4 for a version 4 file (a file becomes version 4 only when the owner adds
-`delegate_profiles`, below). In a version 1 file the `checkpoints` words are read as levels; migrating it is the owner's edit, and
+`delegate_profiles`, below), and one older than version 5 for a version 5 file (a file becomes version 5 only when the owner adds
+`status_line`, below). In a version 1 file the `checkpoints` words are read as levels; migrating it is the owner's edit, and
 `wb settings` prints each word it read as a level. The table is the single source of a level: an entry wins over the key's checkpoint in either direction, so loosening
 a key is one edit. A `checkpoints` entry in the file is only a fallback for a key the table does not name, and its word is read as a
 level, `stop` as `block` and `delegate` as `delegated`; `wb settings` prints a `translated <key>: <word> read as <level>` line for
@@ -91,7 +92,7 @@ and no `translated` line.
 
 **Named risk profiles** (built by increment C of the plan `2026-11-03-delegated-levels-and-risk-profiles`; accepted decision
 [2026-11-03-delegated-for-an-action-key-and-named-risk-profiles](../decisions/2026-11-03-delegated-for-an-action-key-and-named-risk-profiles.md),
-decision 10; `workbench/settings.py`, `profile_level`). A version 3 or 4 file may hold one `profile`: `cautious` (the default, and what no
+decision 10; `workbench/settings.py`, `profile_level`). A version 3, 4 or 5 file may hold one `profile`: `cautious` (the default, and what no
 profile means), `balanced` or `trusting`. A profile sets a level for a key with no table entry and no checkpoint word, by danger
 class: `balanced` asks `ask` for a `project` key; `trusting` asks `delegated`, else `ask`, for a `project` key and `ask` for a
 `governs` key; none asks anything of a `reads` key. A profile sets the first level it asks for that the key offers, and only when that
@@ -1213,7 +1214,7 @@ rendering, decides here, so a setting the owner wrote for another project applie
 
 **`delegate_profiles`** *(built by increment I of the plan `2026-11-04-review-profiles`; accepted decision
 `2026-11-04-delegated-approval-checks-the-profile-of-the-last-round`; `workbench/settings.py`, `workbench/delegation.py`)*. A version 4
-file may hold the entry `delegate_profiles`, and no other version may: it limits a delegated plan approval to a review whose last round
+or 5 file may hold the entry `delegate_profiles`, and no other version may: it limits a delegated plan approval to a review whose last round
 asked for the request of a listed profile of the owner's `review-profiles.json` (`review-profiles.md`, "The `convergence` report and
 `delegate-profiles`"). Its value is `"any"`, or a list of 1 to 8 distinct profile names, none of them `any`. Absent, it reads as `any`. Every
 other value is invalid, and so is the entry in a file of version 1, 2 or 3: the loader adds one `settings:` problem and a delegated
@@ -1221,6 +1222,17 @@ approval is refused until the owner fixes it, and it is never read as `any`. Ver
 still seeded at version 3. `wb settings` prints `delegate-profiles approve-plan: any`, the list as written or `invalid` when the file holds the
 entry, and nothing when it does not (which reads as `any`). The entry counts only while `approve-plan` reads `delegated`, which is where the
 approval command is reached at all; a project, a plan or a review cannot supply it.
+
+**`status_line`** *(built by increment C of the plan `2026-12-22-module-hook-rendering`; accepted decision
+`2026-12-22-modules-declare-advisory-hooks-and-a-status-line`, point 7; `workbench/settings.py`, `workbench/harnessstage.py`)*. A version 5
+file is version 4 with one optional entry, `"status_line": "<package>/<module>"`, the owner's opt-in to the status line that module
+declares. Version 5 reads everything version 4 holds the same way. Attach and `wb rerender` render that module's status line into the
+per-clone settings file when the project has the module, it is first-party and it declares a status line for the harness; otherwise
+they print a note and render none, and the opt-in never refuses an attach by itself (a status line declared by a module outside
+the first party refuses it, whether or not it is opted in, `harness-modules.md`). A value that is not `<package>/<module>` (each name lowercase
+kebab-case, at most 64 characters) is one `settings:` problem, is ignored and renders no status line, and sets no level. In a file of
+version 4 or older the entry is an unknown entry, ignored with a note. The entry is not in the table digest: changing it makes no key
+read `block`, and the rendering is behind until the owner runs `wb rerender` (`harness-rerender.md`).
 
 ## Not built
 

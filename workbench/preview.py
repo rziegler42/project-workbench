@@ -41,7 +41,8 @@ def _recorded_source(resolved, name):
 
 def _gather(guarded, resolved, select, distribution, which):
     """Verify, gate and snapshot the selection. Returns ``(modules, snaps, loaded_base, packages,
-    origins, warnings)``; raises ``Refused``."""
+    origins, warnings, first_party)``, `first_party` the names of the packages verified as first-party; raises
+    ``Refused``."""
     distribution = distribution or firstparty.default_distribution()
     paths = [item.path for item in resolved]
     result = verify.verify_packages(
@@ -71,7 +72,8 @@ def _gather(guarded, resolved, select, distribution, which):
         info.name, _recorded_source(origins[info.name], info.name), origins[info.name].ref,
         origins[info.name].commit, info.tree_hash) for info in result.packages
         if info.name in used)
-    return modules, snaps, loaded_base, packages, origins, list(result.warnings)
+    return (modules, snaps, loaded_base, packages, origins, list(result.warnings),
+            tuple(info.name for info in result.packages if info.first_party))
 
 
 def _profile(guarded, modules):
@@ -84,7 +86,7 @@ def prepare(guarded, held, resolved, select, distribution, seed, version, which=
             home=None, now=None):
     """Verify, gate, snapshot and plan, the harness files included. Returns ``(plan, warnings)``;
     raises ``Refused``. `home` is the directory the rendered permission rules name."""
-    modules, snaps, loaded_base, packages, origins, warnings = _gather(
+    modules, snaps, loaded_base, packages, origins, warnings, first_party = _gather(
         guarded, resolved, select, distribution, which)
     # `verify` required exactly one harness module in the selection.
     harness = next(m for m in modules if m.type == "harness")
@@ -92,7 +94,7 @@ def prepare(guarded, held, resolved, select, distribution, seed, version, which=
         guarded.root, harness, modules, snaps,
         _recorded_source(origins[harness.package], harness.package), version,
         home if home is not None else harnessstage.default_home(), held.path,
-        project=manifest.project_id(seed))
+        project=manifest.project_id(seed), first_party=first_party)
     if held.state == "new-git":
         # An existing .git may hold an exclude file attach cannot use: say so before the digest
         # is typed, not after the install is written.
@@ -117,7 +119,7 @@ def prepare_adopt(guarded, held, resolved, select, distribution, seed, version,
         raise Refused(["the target is an existing project; use wb upgrade or wb add"])
     if held.state != "adoptable":
         raise Refused(["the target holds no content to adopt (%s); use wb install" % held.state])
-    modules, snaps, loaded_base, packages, origins, warnings = _gather(
+    modules, snaps, loaded_base, packages, origins, warnings, first_party = _gather(
         guarded, resolved, select, distribution, which)
     selection = installplan.Selection(modules, packages)
     try:

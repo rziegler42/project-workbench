@@ -12,7 +12,7 @@ import hashlib
 import os
 
 from . import (declarations, harnessplan, installplan, levels, localmanifest, manifest, neutral, rendering, rules,
-               store as guarded_store, target)
+               settings as owner_settings, store as guarded_store, target)
 from .wbkit import display, safefs
 from .refusal import Refused
 
@@ -178,12 +178,25 @@ def confinement_notes(done):
             "other folder the agent's edit and shell tools are not limited." % owners[path] for path in done.confined]
 
 
-def stage(store_root, harness, modules, snaps, source, version, home, root, project=None):
+def _module_entries(store_root, harness, modules, first_party, warnings):
+    """The entries the modules declare for `harness`, with the owner's opt-in to a status line read from the settings in
+    the guarded store; the notes go to `warnings`. Raises ``harnessplan.PlanError``."""
+    loaded = owner_settings.load(guarded_store.Store(store_root))
+    warnings.extend(problem for problem in loaded.problems if owner_settings.STATUS_LINE in problem)
+    entries, notes = harnessplan.module_entries(harness.name, harness.module.layout, harness.module.provides, modules,
+                                                set(first_party), loaded.status_line)
+    warnings.extend(notes)
+    return entries
+
+
+def stage(store_root, harness, modules, snaps, source, version, home, root, project=None, first_party=()):
     """Translate and render for `harness` (a ``verify.Verified``), over `modules` in install
     order, whose snapshots are `snaps`. `source` is where the harness package came from and
     `home` the home directory the rendered rules name (None when it is not known) and `root` the project directory
     the rendered rules may name (the edit gate's hook protects its settings file by that path). `project` is the
     project's ID, which keys a confined agent's scratch directory; the caller reads it from the manifest's seed.
+    `first_party` names the packages that are first-party: only their modules' declared hooks and status line are rendered,
+    and a declaration in another is refused (decision ``2026-12-22-modules-declare-advisory-hooks-and-a-status-line``).
     Returns a ``Staged``; raises ``Refused``. Nothing is read from or written to a project."""
     layout = harness.module.layout
     tree, overrides, excludes = inputs(modules, snaps, harness.name)
@@ -223,6 +236,7 @@ def stage(store_root, harness, modules, snaps, source, version, home, root, proj
             can_gate = "hooks" in harness.module.provides and harnessplan.command_gate_described(layout)
             built = rendering.plan(table, gated=can_gate)
             gated = can_gate and bool(built.ask or built.open)
+            entries = _module_entries(store_root, harness, modules, first_party, warnings)
             data = harnessplan.render_permissions(
                 owner_rules(modules) + ask_rules(modules)
                 + [neutral.Rule("deny", "shell", pattern) for pattern in built.deny],
@@ -230,12 +244,12 @@ def stage(store_root, harness, modules, snaps, source, version, home, root, proj
                 hook_for=harness.name if hook else None, root=os.path.realpath(root),
                 protect=tuple(done.confined) + (localmanifest.PATH,),
                 ask_patterns=built.ask, open_patterns=built.open,
-                command_gate_for=harness.name if gated else None)
+                command_gate_for=harness.name if gated else None, module_entries=entries)
             settings = harnessplan.Planned(local["path"], data, harnessplan.FILE_MODE,
                                            hashlib.sha256(data).hexdigest(), "permissions")
             files.append(settings)
             record = rendering.record_of(harness.name, True, table, built, local["path"], settings.sha256,
-                                         gate=gated, shared=local.get("shared") or None)
+                                         gate=gated, shared=local.get("shared") or None, module_entries=entries)
         else:
             record = None  # nothing was rendered, and no record reads as block
             warnings.append("this harness provides no permissions, so the hard stops and the "
@@ -243,6 +257,12 @@ def stage(store_root, harness, modules, snaps, source, version, home, root, proj
             if hook:
                 warnings.append("this harness renders no edit gate hook, because the hook is written into the "
                                 "permissions file it does not provide")
+            declared = sorted({"%s/%s" % (item.package, item.name) for item in modules if item.type != "harness"
+                               and any(entry.harness == harness.name
+                                       for entry in tuple(item.module.hooks) + tuple(item.module.status_line))})
+            if declared:
+                warnings.append("this harness provides no permissions file, so what %s declare%s is not rendered"
+                                % (", ".join(declared), "s" if len(declared) == 1 else ""))
     except (neutral.NeutralError, harnessplan.PlanError, levels.RegistryError) as exc:
         raise Refused([str(exc)])
     files.sort(key=lambda planned: planned.path.encode("utf-8"))

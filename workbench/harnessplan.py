@@ -31,7 +31,7 @@ import hashlib
 import json
 import re
 
-from . import declarations, floor, layout, neutral
+from . import declarations, floor, layout, neutral, rendering
 from .wbkit import safefs
 from . import rules as rules_module
 
@@ -509,6 +509,147 @@ def render_hook(harness_layout, harness_name):
     return hooks["settings_key"], {hooks["event"]: [entry]}
 
 
+# An entry a module declares, for one harness (decision ``2026-12-22-modules-declare-advisory-hooks-and-a-status-line``):
+# `module` is ``<package>/<module>``, `kind` is ``hook`` or ``status_line``; `event`, `matcher` and `timeout` are None for a
+# status line, and `matcher` may be None for a hook. `capability` is the first unprefixed capability the module provides,
+# which the command line names, so that only a module that provides it can answer (decision
+# ``2026-12-22-rendered-module-entries-name-their-capability-and-stop-only-the-helper``, point 1).
+ModuleEntry = collections.namedtuple("ModuleEntry", "module kind event matcher timeout command argument capability",
+                                     defaults=(None,))
+MODULE_ENTRY_KINDS = ("hook", "status_line")
+LAUNCH = "env -u CLAUDE_ENV_FILE wb run --provides %s %s %s"
+_ENTRY_CAPABILITY = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}\Z")  # an unprefixed capability (``commands._CAPABILITY``, no ``:``)
+_ENTRY_COMMAND = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}\Z")  # a declared command name (``declarations._HELPER``)
+_ENTRY_ARGUMENT = re.compile(r"^[a-z][a-z0-9-]{0,63}\Z")  # a declared argument (``declarations._ARGUMENT``)
+
+
+def _token(item):
+    return "%s/%s" % (item.package, item.name)
+
+
+def _capability(item):
+    """The first, in sorted order, of the capabilities `item` provides that carry no package prefix, or ``PlanError``."""
+    plain = sorted(cap for cap in getattr(item.module, "provides", ()) if isinstance(cap, str) and ":" not in cap)
+    if not plain:
+        raise PlanError("the module %s declares a hook or a status line, and provides no capability without a package "
+                        "prefix, which its entry must name" % shown_token(_token(item)))
+    return plain[0]
+
+
+def shown_token(text):
+    """`text` as it may be printed: printable ASCII, at most 129 characters."""
+    return "".join(c if " " <= c <= "~" else "?" for c in str(text))[:129]
+
+
+def module_entries(harness_name, harness_layout, provides, modules, first_party, opt_in):
+    """``(entries, notes)``: the ``ModuleEntry`` items the harness named `harness_name` receives from the declarations of
+    `modules` (verified modules, each with ``package``, ``name``, ``type`` and ``module``), and the notes to print.
+
+    Hooks come first, from the modules in the order of their names, each module's in the order it declares them; the status
+    line is the one of the module that `opt_in` (the owner's ``<package>/<module>``, or None) names, last. An entry declared
+    for another harness is not read, and neither is a harness module's own declaration.
+
+    A harness that does not provide ``hooks``, or whose layout takes no module entry (neither ``module_events`` nor
+    ``status_line``), receives none, with a note naming the modules whose entries are left out. Otherwise a declared hook
+    whose event the layout does not list, and a declared status line when the layout names no key for one, are refused
+    (``PlanError``). So is an entry of a module whose package is not in `first_party`, whatever the harness. An opt-in naming
+    a module that this project lacks, or one that declares no status line for this harness, is a note. A declaring module that provides no capability without a package
+    prefix is refused (``PlanError``): the entry's command names the first of them."""
+    declared = []
+    for item in sorted(modules, key=lambda m: (m.name, m.package)):
+        if item.type == "harness":
+            continue
+        hooks = [hook for hook in item.module.hooks if hook.harness == harness_name]
+        lines = [line for line in item.module.status_line if line.harness == harness_name]
+        if hooks or lines:
+            declared.append((item, hooks, lines))
+    for item, _, _ in declared:
+        if item.package not in first_party:
+            raise PlanError("the module %s declares a hook or a status line, and only a first-party module may"
+                            % shown_token(_token(item)))
+    facts = layout.module_hook_facts(harness_layout)
+    notes = []
+    if not ("hooks" in provides and (facts["module_events"] or facts["status_line"])):
+        if declared:
+            notes.append("this harness takes no hook or status line from a module, so what %s declare%s is not rendered"
+                         % (", ".join(shown_token(_token(item)) for item, _, _ in declared),
+                            "s" if len(declared) == 1 else ""))
+        if opt_in is not None:
+            notes.append("the settings choose the status line of %s, and this harness takes none from a module; no status "
+                         "line is rendered" % shown_token(opt_in))
+        return [], notes
+    entries = []
+    for item, hooks, lines in declared:
+        for hook in hooks:
+            if hook.event not in facts["module_events"]:
+                raise PlanError("the module %s declares a hook for the event %s, which this harness does not take from a "
+                                "module (it takes %s)" % (shown_token(_token(item)), shown_token(hook.event),
+                                                          ", ".join(facts["module_events"]) or "none"))
+            entries.append(ModuleEntry(_token(item), "hook", hook.event, hook.matcher, hook.timeout, hook.command,
+                                       hook.argument, _capability(item)))
+        if lines and not facts["status_line"]:
+            raise PlanError("the module %s declares a status line, and this harness names no settings key for one"
+                            % shown_token(_token(item)))
+    if opt_in is not None:
+        chosen = [(item, lines) for item, _, lines in declared if _token(item) == opt_in and lines]
+        if chosen:
+            item, lines = chosen[0]
+            entries.append(ModuleEntry(_token(item), "status_line", None, None, None, lines[0].command, lines[0].argument,
+                                       _capability(item)))
+        else:
+            notes.append("the settings choose the status line of %s, which this project does not have or which declares "
+                         "none for this harness; no status line is rendered" % shown_token(opt_in))
+    # What the rendering record can hold, so that an attach never writes a record its reader refuses.
+    for entry in entries:
+        if not rendering.module_token(entry.module):
+            raise PlanError("the module %s declares a hook or a status line, and only a module whose package and name are "
+                            "each at most 64 characters may" % shown_token(entry.module))
+    if len(entries) > rendering.MAX_MODULE_ENTRIES:
+        raise PlanError("the modules declare %d hooks and status lines for this harness, and at most %d are rendered"
+                        % (len(entries), rendering.MAX_MODULE_ENTRIES))
+    return entries, notes
+
+
+def _entry_command(entry):
+    """The command line an entry runs, after its parts are checked again, since they reach a shell."""
+    if not (isinstance(entry, ModuleEntry) and entry.kind in MODULE_ENTRY_KINDS
+            and isinstance(entry.command, str) and _ENTRY_COMMAND.match(entry.command)
+            and isinstance(entry.argument, str) and _ENTRY_ARGUMENT.match(entry.argument)
+            and isinstance(entry.capability, str) and _ENTRY_CAPABILITY.match(entry.capability)):
+        raise PlanError("not a module entry that can be rendered: %r" % (entry,))
+    if entry.kind == "hook":
+        if not (isinstance(entry.event, str) and entry.event in layout.ADVISORY_EVENTS):
+            raise PlanError("a module hook's event must be one of %s" % ", ".join(layout.ADVISORY_EVENTS))
+        if entry.matcher is not None and not (isinstance(entry.matcher, str) and declarations._MATCHER.match(entry.matcher)):
+            raise PlanError("a module hook's matcher is not one that can be rendered: %r" % (entry.matcher,))
+        if type(entry.timeout) is not int or not 1 <= entry.timeout <= declarations.MAX_MODULE_HOOK_TIMEOUT:
+            raise PlanError("a module hook's timeout must be 1 to %d seconds" % declarations.MAX_MODULE_HOOK_TIMEOUT)
+    return LAUNCH % (entry.capability, entry.command, entry.argument)
+
+
+def _render_entries(harness_layout, entries):
+    """``(settings key, {event: [entry, ...]})`` of the hooks among `entries`, or None, and ``(key, value)`` of the status
+    line, or None. Raises ``PlanError``."""
+    facts = layout.module_hook_facts(harness_layout)
+    hooks, status = {}, None
+    for entry in entries:
+        command = _entry_command(entry)
+        if entry.kind == "hook":
+            if entry.event not in facts["module_events"]:
+                raise PlanError("this layout takes no module hook for the event %s" % entry.event)
+            item = {"hooks": [{"type": "command", "command": command, "timeout": entry.timeout}]}
+            if entry.matcher is not None:
+                item["matcher"] = entry.matcher
+            hooks.setdefault(entry.event, []).append(item)
+        else:
+            if not facts["status_line"]:
+                raise PlanError("this layout names no settings key for a status line")
+            if status is not None:
+                raise PlanError("only one status line can be rendered")
+            status = (facts["status_line"], {"type": "command", "command": command})
+    return ((harness_layout["hooks"]["settings_key"], hooks) if hooks else None), status
+
+
 def _spelled(paths, root):
     """The patterns of the files at `paths`, relative to the project: from the directory the harness starts in, from
     any directory below it, and by the absolute path in the project at `root`."""
@@ -546,7 +687,7 @@ def _plain_root(root):
 
 
 def render_permissions(rules, harness_layout, store_root, home, hook_for=None, root=None, protect=(),
-                       ask_patterns=(), open_patterns=(), command_gate_for=None):
+                       ask_patterns=(), open_patterns=(), command_gate_for=None, module_entries=()):
     """Return the bytes of the local settings file for ``rules`` plus what is always rendered.
 
     Always rendered: a deny for writes to the guarded store at ``store_root``, a deny for every
@@ -568,6 +709,10 @@ def render_permissions(rules, harness_layout, store_root, home, hook_for=None, r
     store's own ``bin/wb`` (a path-qualified spelling no other pattern names). ``command_gate_for`` is the name of the
     harness to render the command gate's hook for (``render_command_gate``), or None; with either hook the files the hooks
     are kept in are protected. Nothing here builds an ``allow``.
+
+    ``module_entries`` are the ``ModuleEntry`` items that ``module_entries`` selected: a hook goes under its event in the
+    layout's hooks key, after the gates' entries, and the status line under the layout's status-line key. Any entry protects
+    the files the hooks are kept in, as a gate does. With none, the bytes are the ones rendered without them.
     """
     found = layout.problems(harness_layout)
     if found:
@@ -622,7 +767,8 @@ def render_permissions(rules, harness_layout, store_root, home, hook_for=None, r
         wanted[rule.action].add(render(rule.tool, rule.pattern))
     hook = render_hook(harness_layout, hook_for) if hook_for is not None else None
     gate = render_command_gate(harness_layout, command_gate_for) if command_gate_for is not None else None
-    if hook or gate:
+    declared, status = _render_entries(harness_layout, module_entries) if module_entries else (None, None)
+    if hook or gate or declared or status:
         if root is None:
             raise PlanError("the project directory is needed to render a hook")
         wanted["deny"].update(render("write", pattern) for pattern in _protected(settings, _plain_root(root)))
@@ -630,6 +776,12 @@ def render_permissions(rules, harness_layout, store_root, home, hook_for=None, r
         hook = (hook[0], {event: hook[1].get(event, []) + gate[1].get(event, []) for event in {*hook[1], *gate[1]}})
     elif gate:
         hook = gate
+    if declared:
+        if hook:
+            hook = (hook[0], {event: hook[1].get(event, []) + declared[1].get(event, [])
+                              for event in {*hook[1], *declared[1]}})
+        else:
+            hook = declared
     if protect:
         if root is None:
             raise PlanError("the project directory is needed to protect the files that carry a hook")
@@ -645,4 +797,8 @@ def render_permissions(rules, harness_layout, store_root, home, hook_for=None, r
         node[last] = sorted(wanted[action])
     if hook:
         document[hook[0]] = hook[1]
+    if status:
+        if status[0] in document:
+            raise PlanError("the status line's settings key %s is already used in this file" % status[0])
+        document[status[0]] = status[1]
     return (json.dumps(document, indent=2, sort_keys=True) + "\n").encode("utf-8")

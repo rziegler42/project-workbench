@@ -389,7 +389,7 @@ class Profiles(Base):
 
     def test_settings_that_cannot_be_used_are_refused_and_never_read_as_any(self):
         self.report(last_requested=None)
-        for data in (b"{", b"", b"[]", b'{"version": 5}', b'{"version": true}'):
+        for data in (b"{", b"", b"[]", b'{"version": 6}', b'{"version": true}'):
             with self.subTest(data=data):
                 self.guarded.write("settings", data)
                 with unittest.mock.patch.object(settings, "read_profiles", side_effect=AssertionError("looked at profiles")):

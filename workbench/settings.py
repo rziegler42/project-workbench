@@ -5,10 +5,10 @@ The document is strict JSON::
     {"caps": {"<name>": <integer>}, "checkpoints": {"<name>": "stop" | "delegate"},
      "floor": ["<id>", ...], "levels": {"<key>": "block" | "ask" | "delegated" | "none"},
      "profile": "cautious" | "balanced" | "trusting", "delegate_profiles": "any" | ["<profile name>", ...],
-     "version": 1 | 2 | 3 | 4}
+     "status_line": "<package>/<module>", "version": 1 | 2 | 3 | 4 | 5}
 
-``levels`` exists in versions 2, 3 and 4, ``profile`` in versions 3 and 4 and ``delegate_profiles`` only in version 4
-(``docs/specs/command-permissions.md``). The reader accepts versions 1 to 4; a new file is seeded at version 3 as ``{"floor": [...], "levels": {}, "version": 3}``, with no ``checkpoints``
+``levels`` exists in versions 2 to 5, ``profile`` in versions 3 to 5, ``delegate_profiles`` in versions 4 and 5 and
+``status_line`` only in version 5 (``docs/specs/command-permissions.md``). The reader accepts versions 1 to 5; a new file is seeded at version 3 as ``{"floor": [...], "levels": {}, "version": 3}``, with no ``checkpoints``
 object and no ``profile`` (no profile reads as ``cautious``). A ``checkpoints`` object is read for a file seeded earlier and is never
 written.
 
@@ -27,11 +27,15 @@ written.
   ``2026-11-03-delegated-for-an-action-key-and-named-risk-profiles``): ``profile_level`` says what it sets for a key. A key's
   entry in ``levels`` wins over it in either direction. A name that is not one of ``PROFILES`` reads every key as ``block``, like a
   damaged table, and is reported.
-* ``delegate_profiles`` is optional (version 4 only). It limits a delegated plan approval to a review whose last round asked for the
+* ``delegate_profiles`` is optional (versions 4 and 5). It limits a delegated plan approval to a review whose last round asked for the
   request of a listed profile of the owner's ``review-profiles.json`` (decision
   ``2026-11-04-delegated-approval-checks-the-profile-of-the-last-round``). Absent, or ``"any"``, it limits nothing. Otherwise it is a
   list of 1 to 8 distinct names. Every other value, and the entry in a file of an older version, is ``INVALID``: a delegated approval
   is refused and the entry is reported, and it is never read as ``any``.
+* ``status_line`` is optional (version 5 only). It names, as ``<package>/<module>``, the module whose declared status line a
+  clone receives at attach and at a rerender (decision ``2026-12-22-modules-declare-advisory-hooks-and-a-status-line``, point
+  7). Absent, no status line is rendered. Any other value is reported and ignored, so no status line is rendered, and it sets
+  no level. In a file of an older version it is an unknown entry, ignored with a note. It is not in the table digest.
 * ``caps`` is optional. It holds the owner's value for each loop cap a process module declares.
   The loader keeps a valid name with an integer value; ``effective`` judges the value against
   the module's ceiling and falls back to the module's default with a note.
@@ -56,11 +60,15 @@ from .wbkit import jsonstrict, profiles, safefs
 
 SETTINGS = "settings"
 VERSION = 3  # the version written at seeding: the table and the profile, not the version 1 checkpoints object
-VERSIONS = (1, 2, 3, 4)  # the versions the reader accepts
-LEVELS_VERSIONS = (2, 3, 4)  # the versions that hold a ``levels`` table
-PROFILE_VERSIONS = (3, 4)  # the versions that hold a risk ``profile``
-DELEGATE_PROFILES_VERSION = 4  # the one version that holds ``delegate_profiles``
+VERSIONS = (1, 2, 3, 4, 5)  # the versions the reader accepts
+LEVELS_VERSIONS = (2, 3, 4, 5)  # the versions that hold a ``levels`` table
+PROFILE_VERSIONS = (3, 4, 5)  # the versions that hold a risk ``profile``
+DELEGATE_PROFILES_VERSION = 4  # the first version that holds ``delegate_profiles``
+DELEGATE_PROFILES_VERSIONS = (4, 5)  # the versions that hold it
 DELEGATE_PROFILES = "delegate_profiles"
+STATUS_LINE_VERSION = 5  # the one version that holds ``status_line``
+STATUS_LINE = "status_line"
+_STATUS_LINE_RE = re.compile(r"([a-z][a-z0-9-]{0,63})/([a-z][a-z0-9-]{0,63})\Z")
 MAX_DELEGATE_PROFILES = 8
 ANY = "any"
 INVALID = "invalid"  # what ``Settings.delegate_profiles`` holds for an entry that is damaged: not ``None``, and never ``any``
@@ -85,8 +93,10 @@ INCREMENT_VERDICT = keyset.INCREMENT_VERDICT
 DELEGABLE = (APPROVE_PLAN, INCREMENT_VERDICT)
 
 # `delegate_profiles` is ``None`` (no entry: reads as ``any``), ``ANY``, a tuple of names, or ``INVALID``.
-_Settings = collections.namedtuple("_Settings", "checkpoints problems caps levels levels_blocked profile delegate_profiles",
-                                   defaults=(None, None))
+# `status_line` is ``None`` (no opt-in, or one that is not valid) or ``"<package>/<module>"``.
+_Settings = collections.namedtuple("_Settings",
+                                   "checkpoints problems caps levels levels_blocked profile delegate_profiles status_line",
+                                   defaults=(None, None, None))
 # `profiled` is ``(key, level)`` for each key the profile moved from its shipped default, in registry order.
 Effective = collections.namedtuple("Effective", "checkpoints caps notes levels translated profiled", defaults=((), ()))
 
@@ -150,7 +160,8 @@ def load(store):
         return _default("settings have an unsupported version; every checkpoint stops")
     known = ("caps", "checkpoints", "floor", "version") + (("levels",) if version in LEVELS_VERSIONS else ()) \
         + (("profile",) if version in PROFILE_VERSIONS else ()) \
-        + ((DELEGATE_PROFILES,) if version == DELEGATE_PROFILES_VERSION else ())
+        + ((DELEGATE_PROFILES,) if version in DELEGATE_PROFILES_VERSIONS else ()) \
+        + ((STATUS_LINE,) if version == STATUS_LINE_VERSION else ())
     for key in sorted(document):
         if key not in known and key != DELEGATE_PROFILES:  # in an older file that entry has its own, stronger problem (below)
             problems.append("settings have an unknown entry %s, which is ignored"
@@ -216,14 +227,22 @@ def load(store):
     delegate = None
     if DELEGATE_PROFILES in document:
         delegate = _delegate_profiles(document[DELEGATE_PROFILES], version, problems)
-    return Settings(checkpoints, problems, caps, levels, levels_blocked, profile, delegate)
+    status_line = None
+    if version == STATUS_LINE_VERSION and STATUS_LINE in document:
+        given = document[STATUS_LINE]
+        if isinstance(given, str) and _STATUS_LINE_RE.match(given):
+            status_line = given
+        else:
+            problems.append("settings hold a status_line that is not <package>/<module>; it is ignored and no status line "
+                            "is rendered")
+    return Settings(checkpoints, problems, caps, levels, levels_blocked, profile, delegate, status_line)
 
 
 def _delegate_profiles(given, version, problems):
     """The reading of the ``delegate_profiles`` entry: ``ANY``, a tuple of 1 to 8 distinct profile names, or ``INVALID`` with one problem
     added. An entry in a file older than version 4 is invalid and not ignored, so that a list written into the wrong file does not read
     as ``any``."""
-    if version != DELEGATE_PROFILES_VERSION:
+    if version not in DELEGATE_PROFILES_VERSIONS:
         problems.append("settings hold delegate_profiles in a file of version %d; it needs version 4, so a delegated approval is "
                         "refused until it is fixed" % version)
         return INVALID

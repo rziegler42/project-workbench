@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R3-F1",
+      "location": "docs/specs/harness-modules.md:958",
+      "problem": "The acceptance criterion still says a hook appears only when a module ships it under `harness/<name>/`. Increment C now renders declared first-party module hooks from the manifest; the new renderer and `test_rerender.py` demonstrate this path. This leaves the current specification contradicting the built behavior it is meant to describe.",
+      "severity": "major",
+      "suggestion": "Replace the obsolete override-only criterion with one that distinguishes legacy shipped harness hooks from declared advisory hooks, and states the declaration, first-party, layout, and rendering conditions for the latter."
+    }
+  ],
+  "format": 1,
+  "round": 3,
+  "summary": "The implementation and regression coverage are aligned with Increment C, but the harness-modules specification retains an incompatible override-only acceptance criterion.",
+  "verdict": "changes_needed"
+}

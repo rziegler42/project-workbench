@@ -108,7 +108,9 @@ class RunsThroughTheKitRunner(Run):
         self.ready()
         self.pin(kit=1)
         done = unittest.mock.Mock(returncode=0)
-        with unittest.mock.patch("subprocess.run", return_value=done) as spawned:
+        done.wait.return_value = 0
+        done.poll.return_value = 0
+        with unittest.mock.patch("subprocess.Popen", return_value=done) as spawned:
             code = commands.run(self.guarded, ["tool", "check"], io.StringIO(), cwd=self.real)
         self.assertEqual(0, code)
         argv = spawned.call_args.args[0]

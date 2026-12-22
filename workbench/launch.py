@@ -11,6 +11,19 @@ the pin (``pins.py``), never from the caller:
    no shell. What runs is what was hashed, so a file swapped after the check changes nothing.
 4. It removes the copy afterwards, also when the run fails or is interrupted.
 
+A run stopped by ``SIGTERM``, ``SIGINT`` or ``SIGHUP`` stops its helper and removes the copy, and ``launch`` returns 128
+plus the signal's number (decision ``2026-12-22-rendered-module-entries-name-their-capability-and-stop-only-the-helper``, point
+2). The helper stays in the caller's process group, so a caller that kills that group kills the helper too, and a
+helper at a terminal can read it; only the helper itself is signalled, while it is not yet reaped. A helper still
+running ``STOP_GRACE`` seconds after the ``SIGTERM`` is killed. A signal that was ignored when the run began stays
+ignored, and the handlers are set only on the main thread and put back afterwards. A signal noted before the helper
+started is sent again only after the copy is removed. ``launch_captured`` starts its helper in a session of its own
+and signals that group only while its leader is not reaped, so that the group is still the one this run created; a stop
+signal stops that group, removes the copy and is then sent again to this process, so the caller stops as it would
+have without the launcher. Where ``os.waitid`` is missing (macOS before Python 3.13) an exit is seen by reaping the
+leader, and no group is signalled after that, so what the helper left running in its group is not stopped. A
+``SIGKILL`` still leaves the copy.
+
 A Python helper whose pin records a kit API number is run through the fixed runner (``runner.py``) in
 an isolated interpreter instead of being run directly; the runner checks the number and loads the kit
 (``docs/specs/module-boundary.md``). Without a number the copy is run as it is. The number comes
@@ -43,6 +56,7 @@ import signal
 import stat
 import subprocess
 import sys
+import threading
 import time
 import uuid
 
@@ -58,6 +72,155 @@ RUNNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runner.py")
 
 class LaunchError(Exception):
     """Nothing was run; the message says why."""
+
+
+STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
+STOP_GRACE = 2.0
+
+
+class _Stopped(BaseException):
+    """Raised inside a run by one of ``STOP_SIGNALS``."""
+
+    def __init__(self, signum):
+        super().__init__(signum)
+        self.signum = signum
+
+
+class _Stoppable:
+    """While the block runs, the stop signals are caught; the block covers the run from before the private copy is
+    written until after it is removed. Until ``arm`` is called with the started helper, a signal is only noted; ``arm``
+    raises ``_Stopped`` for a noted one, and from then the first signal raises it, until ``quiet`` is called for the
+    cleanup. Later signals are noted and dropped, so the stopping itself is not interrupted. A signal noted and never
+    raised is sent again to this process by ``resend``, which the caller calls once the handlers are put back, so it is
+    not lost."""
+
+    def __init__(self):
+        self.previous = {}
+        self.ready = self.raised = False
+        self.pending = None
+
+    def _handler(self, signum, frame):
+        if self.ready and not self.raised:
+            self.raised = True
+            raise _Stopped(signum)
+        if self.pending is None:
+            self.pending = signum
+
+    def __enter__(self):
+        if threading.current_thread() is threading.main_thread():
+            for signum in STOP_SIGNALS:
+                old = signal.getsignal(signum)
+                if old == signal.SIG_IGN:
+                    continue
+                self.previous[signum] = old
+                signal.signal(signum, self._handler)
+        return self
+
+    def arm(self):
+        self.ready = True
+        if self.pending is not None and not self.raised:
+            self.raised = True
+            raise _Stopped(self.pending)
+
+    def quiet(self):
+        self.ready = False
+
+    def pass_on(self, signum):
+        """Have ``resend`` send `signum`, which was raised and handled, again to this process."""
+        self.pending, self.raised = signum, False
+        self.ready = False
+
+    def __exit__(self, kind, value, trace):
+        for signum, old in self.previous.items():
+            signal.signal(signum, old if old is not None else signal.SIG_DFL)
+        self.previous = {}
+        return False
+
+    def resend(self):
+        if self.pending is not None and not self.raised:
+            self.raised = True
+            os.kill(os.getpid(), self.pending)
+
+
+def _signal(process, signum):
+    """Send `signum` to the helper alone, only while it is not reaped, so that its process ID is still this run's."""
+    if process.poll() is not None:
+        return
+    try:
+        process.send_signal(signum)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def _end(process):
+    """Stop the helper: ``SIGTERM``, then ``SIGKILL`` after ``STOP_GRACE`` seconds, and reap it."""
+    _signal(process, signal.SIGTERM)
+    try:
+        process.wait(timeout=STOP_GRACE)
+    except subprocess.TimeoutExpired:
+        _signal(process, signal.SIGKILL)
+        process.wait()
+
+
+_waitid = getattr(os, "waitid", None)
+
+
+def _unreaped(process):
+    """True while the helper is running, or has exited and is not yet reaped: its process ID, and the group it leads,
+    are still this run's. Without ``os.waitid`` only a running helper counts."""
+    if process.returncode is not None:
+        return False
+    if _waitid is None:
+        return process.poll() is None
+    try:
+        _waitid(os.P_PID, process.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+    except ChildProcessError:
+        return False
+    return True
+
+
+def _exited(process):
+    """True once the helper has exited, without reaping it where ``os.waitid`` is there."""
+    if process.returncode is not None:
+        return True
+    if _waitid is None:
+        return process.poll() is not None
+    try:
+        return _waitid(os.P_PID, process.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
+    except ChildProcessError:
+        return True
+
+
+def _signal_group(process, signum):
+    """Send `signum` to the process group the helper leads, only while the helper is not reaped."""
+    if not _unreaped(process):
+        return
+    try:
+        os.killpg(process.pid, signum)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def _wait_exited(process, seconds):
+    """Wait up to `seconds` for the helper to exit, without reaping it."""
+    deadline = time.monotonic() + seconds
+    while not _exited(process) and time.monotonic() < deadline:
+        time.sleep(0.02)
+
+
+def _end_group(process, grace):
+    """Stop the helper's group: ``SIGTERM`` (when `grace` is given), then, after the leader exits or `grace` seconds,
+    ``SIGKILL`` while the leader still holds the group's ID, so that what outlives it in its group is stopped too; then
+    reap the leader."""
+    if grace:
+        _signal_group(process, signal.SIGTERM)
+        _wait_exited(process, grace)
+    _signal_group(process, signal.SIGKILL)
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        _signal(process, signal.SIGKILL)
+        process.wait()
 
 
 def _make_copy(guarded, name, data):
@@ -159,37 +322,42 @@ def launch(guarded, project_id, name, root, args, *, stdin=None, stdout=None, st
     is written, and just before the helper starts: this is where ``wb run`` writes the attempt line of a run
     without a terminal (``ownerargs.py``). Whatever it raises stops the run, the copy is removed and the helper
     does not start."""
-    path, directory, kit = _prepare(guarded, project_id, name, root, kit)
+    stop = _Stoppable()
     try:
-        if before is not None:
-            before()
-        try:
-            done = subprocess.run(_command(path, args, kit), stdin=stdin, stdout=stdout,
-                                  stderr=stderr)
-        except (OSError, ValueError) as exc:
-            # ValueError: an argument holds a NUL byte, which no process can be given.
-            raise LaunchError("the helper could not be run: %s" % (getattr(exc, "strerror", None) or exc))
-        return done.returncode if done.returncode >= 0 else 128 - done.returncode
+        with stop:
+            directory = process = None
+            try:
+                path, directory, kit = _prepare(guarded, project_id, name, root, kit)
+                if before is not None:
+                    before()
+                try:
+                    process = subprocess.Popen(_command(path, args, kit), stdin=stdin, stdout=stdout,
+                                               stderr=stderr)
+                except (OSError, ValueError) as exc:
+                    # ValueError: an argument holds a NUL byte, which no process can be given.
+                    raise LaunchError("the helper could not be run: %s" % (getattr(exc, "strerror", None) or exc))
+                stop.arm()
+                code = process.wait()
+                stop.quiet()  # from here a signal is noted, so the return and the cleanup are not cut short
+                return code if code >= 0 else 128 - code
+            except _Stopped as caught:
+                if process is not None:
+                    _end(process)
+                return 128 + caught.signum
+            finally:
+                stop.quiet()  # a signal from here on is noted, and sent again once the copy is removed
+                if process is not None and process.poll() is None:  # another interrupt: do not leave the helper running
+                    _end(process)
+                if directory is not None:
+                    shutil.rmtree(directory, ignore_errors=True)
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        stop.resend()
 
 
 # What `launch_captured` keeps of the end of the helper's standard error: enough to say why it failed.
 STDERR_KEPT = 4096
 
 Captured = collections.namedtuple("Captured", "code stdout stderr over timed_out")
-
-
-def _kill(process):
-    """Stop the helper and anything it started in its own process group."""
-    try:
-        os.killpg(process.pid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError):
-        pass
-    try:
-        process.kill()
-    except ProcessLookupError:
-        pass
 
 
 def launch_captured(guarded, project_id, name, root, args, *, limit, timeout, kit=None, cwd=None, before=None):
@@ -199,62 +367,70 @@ def launch_captured(guarded, project_id, name, root, args, *, limit, timeout, ki
     is true, and `stderr` is the last ``STDERR_KEPT`` bytes of what it wrote there. Standard input is
     closed. Raises LaunchError if the helper was not run. `before` is called as in ``launch``: after the
     checks and just before the helper starts, and whatever it raises stops the run."""
-    path, directory, kit = _prepare(guarded, project_id, name, root, kit)
-    process = None
+    out, err = bytearray(), bytearray()
+    stop = _Stoppable()
     try:
-        if before is not None:
-            before()
-        try:
-            process = subprocess.Popen(_command(path, args, kit), stdin=subprocess.DEVNULL,
-                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=cwd,
-                                       start_new_session=True)
-        except (OSError, ValueError) as exc:
-            raise LaunchError("the helper could not be run: %s" % (getattr(exc, "strerror", None) or exc))
-        out, err = bytearray(), bytearray()
-        over = timed_out = False
-        deadline = time.monotonic() + timeout
-        exited = False
-        with selectors.DefaultSelector() as pipes:
-            pipes.register(process.stdout, selectors.EVENT_READ, out)
-            pipes.register(process.stderr, selectors.EVENT_READ, err)
-            while pipes.get_map() and not over:
-                left = deadline - time.monotonic()
-                if left <= 0:
-                    timed_out = True
-                    break
-                ready = pipes.select(min(left, 0.2))
-                for key, _ in ready:
-                    chunk = os.read(key.fileobj.fileno(), 65536)
-                    if not chunk:
-                        pipes.unregister(key.fileobj)
-                    elif key.data is out:
-                        out += chunk
-                        over = len(out) > limit
-                    else:
-                        err += chunk
-                        del err[:-STDERR_KEPT]
-                if ready:
-                    exited = False
-                elif process.poll() is not None:
-                    if exited:
-                        break
-                    exited = True  # it may have written and exited after the wait: look once more
-        _kill(process)  # also what a helper that has exited left running in its group
-        try:
-            process.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            _kill(process)
-            process.wait()
-        code = process.returncode
-        return Captured(code if code >= 0 else 128 - code, bytes(out[:limit]), bytes(err), over, timed_out)
+        with stop:
+            directory = process = None
+            try:
+                path, directory, kit = _prepare(guarded, project_id, name, root, kit)
+                if before is not None:
+                    before()
+                try:
+                    process = subprocess.Popen(_command(path, args, kit), stdin=subprocess.DEVNULL,
+                                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=cwd,
+                                               start_new_session=True)
+                except (OSError, ValueError) as exc:
+                    raise LaunchError("the helper could not be run: %s" % (getattr(exc, "strerror", None) or exc))
+                stop.arm()
+                over = timed_out = False
+                deadline = time.monotonic() + timeout
+                exited = False
+                with selectors.DefaultSelector() as pipes:
+                    pipes.register(process.stdout, selectors.EVENT_READ, out)
+                    pipes.register(process.stderr, selectors.EVENT_READ, err)
+                    while pipes.get_map() and not over:
+                        left = deadline - time.monotonic()
+                        if left <= 0:
+                            timed_out = True
+                            break
+                        ready = pipes.select(min(left, 0.2))
+                        for key, _ in ready:
+                            chunk = os.read(key.fileobj.fileno(), 65536)
+                            if not chunk:
+                                pipes.unregister(key.fileobj)
+                            elif key.data is out:
+                                out += chunk
+                                over = len(out) > limit
+                            else:
+                                err += chunk
+                                del err[:-STDERR_KEPT]
+                        if ready:
+                            exited = False
+                        elif _exited(process):
+                            if exited:
+                                break
+                            exited = True  # it may have written and exited after the wait: look once more
+                stop.quiet()
+                _end_group(process, None)  # also what a helper that has exited left running in its group
+                code = process.returncode
+                return Captured(code if code >= 0 else 128 - code, bytes(out[:limit]), bytes(err), over, timed_out)
+            except _Stopped as caught:
+                if process is not None:
+                    _end_group(process, STOP_GRACE)
+                stop.pass_on(caught.signum)  # sent again once the copy is removed: the caller is stopped too
+                return Captured(128 + caught.signum, bytes(out[:limit]), bytes(err), False, False)
+            finally:
+                stop.quiet()  # a signal from here on is noted, and sent again once the copy is removed
+                if process is not None:
+                    if process.returncode is None:  # an interrupt: the helper is in its own session, so it would run on
+                        _end_group(process, None)
+                    for pipe in (process.stdout, process.stderr):
+                        pipe.close()
+                if directory is not None:
+                    shutil.rmtree(directory, ignore_errors=True)
     finally:
-        if process is not None:
-            if process.poll() is None:  # an interrupt: the helper is in its own session, so it would run on
-                _kill(process)
-                process.wait()
-            for pipe in (process.stdout, process.stderr):
-                pipe.close()
-        shutil.rmtree(directory, ignore_errors=True)
+        stop.resend()
 
 
 def run(guarded, project_id, name, root, args, err):

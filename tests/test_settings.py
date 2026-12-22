@@ -125,7 +125,7 @@ class CheckpointTest(SettingsBase):
 
     def test_the_wrong_shape_makes_everything_stop(self):
         for document in ({"version": 1, "checkpoints": []}, {"version": 1, "checkpoints": "delegate"},
-                         {"version": 5, "checkpoints": {"a": "delegate"}},
+                         {"version": 6, "checkpoints": {"a": "delegate"}},
                          {"checkpoints": {"a": "delegate"}},
                          {"version": True, "checkpoints": {"a": "delegate"}},
                          {"version": "1", "checkpoints": {"a": "delegate"}}):
@@ -234,7 +234,7 @@ class CapsTest(SettingsBase):
                 self.assertEqual(1, len(loaded.problems))
 
     def test_a_damaged_file_uses_every_default_and_the_existing_note(self):
-        for data in (b"{", b"[]", {"version": 5, "caps": {"review-rounds": 4}}):
+        for data in (b"{", b"[]", {"version": 6, "caps": {"review-rounds": 4}}):
             with self.subTest(data=data):
                 loaded, got = self.effective(data)
                 self.assertEqual({"review-rounds": 3, "same-failure-retries": 1}, got.caps)
@@ -377,7 +377,7 @@ class LevelsTest(SettingsBase):
                 agent = set(levels.agent_keys())
                 self.assertEqual({"none"}, {got.levels[name] for name in agent})
                 self.assertEqual({"block"}, self.owner_run_levels(got))
-        for data in (b"{", b"[]", b'{"version": 5}', b'{"version": 2, "levels": {"a": "block", "a": "block"}}'):
+        for data in (b"{", b"[]", b'{"version": 6}', b'{"version": 2, "levels": {"a": "block", "a": "block"}}'):
             with self.subTest(data=data):
                 self.put(data)
                 got = settings.effective(settings.load(self.store), ("approve-plan",), ())
@@ -401,7 +401,7 @@ class LevelsTest(SettingsBase):
                 self.assertIn("damaged", loaded.problems[0])
 
     def test_a_damaged_file_and_an_unsupported_version_read_every_key_as_block(self):
-        for data in (b"{ not json", {"version": 5, "levels": {"approve-plan": "delegated"}},
+        for data in (b"{ not json", {"version": 6, "levels": {"approve-plan": "delegated"}},
                      {"version": True, "levels": {"approve-plan": "delegated"}}):
             with self.subTest(data=data):
                 loaded, got = self.effective(data)
@@ -747,7 +747,7 @@ class FloorIsNotInTheFileTest(SettingsBase):
     def test_the_loaded_settings_expose_no_stops(self):
         settings.initialize(self.store)
         loaded = settings.load(self.store)
-        self.assertEqual(set(loaded._fields), {"checkpoints", "problems", "caps", "levels", "levels_blocked", "profile", "delegate_profiles"})
+        self.assertEqual(set(loaded._fields), {"checkpoints", "problems", "caps", "levels", "levels_blocked", "profile", "delegate_profiles", "status_line"})
         self.assertFalse(any("stop" in name.lower() and name != "checkpoint"
                              for name in dir(loaded) if not name.startswith("_")))
         self.assertNotIn("floor", loaded.checkpoints)
@@ -941,7 +941,7 @@ class DelegateProfilesTest(SettingsBase):
         self.assertIsNone(self.load().delegate_profiles)
         self.assertIsNone(self.load(version=3).delegate_profiles)
         self.assertEqual(3, settings.VERSION)
-        self.assertEqual((1, 2, 3, 4), settings.VERSIONS)
+        self.assertEqual((1, 2, 3, 4, 5), settings.VERSIONS)
 
     def test_any_and_a_list_of_names_are_read(self):
         self.assertEqual("any", self.load("any").delegate_profiles)
@@ -975,8 +975,13 @@ class DelegateProfilesTest(SettingsBase):
                          (four.profile, four.levels, four.caps, four.checkpoints, four.problems))
         self.assertEqual("balanced", four.profile)
 
-    def test_a_version_after_4_is_still_unsupported_and_stops_everything(self):
-        loaded = self.load(["quick"], version=5)
+    def test_version_5_reads_it_as_version_4_does(self):
+        self.assertEqual(("quick",), self.load(["quick"], version=5).delegate_profiles)
+        self.assertEqual("any", self.load("any", version=5).delegate_profiles)
+        self.assertEqual(settings.INVALID, self.load([], version=5).delegate_profiles)
+
+    def test_a_version_after_5_is_still_unsupported_and_stops_everything(self):
+        loaded = self.load(["quick"], version=6)
         self.assertTrue(loaded.problems and loaded.problems[0].startswith("settings have an unsupported version"))
         self.assertIsNone(loaded.delegate_profiles)
 
@@ -987,6 +992,58 @@ class DelegateProfilesTest(SettingsBase):
     def test_a_damaged_file_leaves_it_unset(self):
         self.put(b"{ not json")
         self.assertIsNone(settings.load(self.store).delegate_profiles)
+
+
+class StatusLineOptInTest(SettingsBase):
+    """``status_line``: version 5 of the file, the owner's opt-in to one module's status line (decision
+    ``2026-12-22-modules-declare-advisory-hooks-and-a-status-line``, point 7)."""
+
+    def load(self, value="absent", version=5, **more):
+        document = {"version": version, "floor": []}
+        if value != "absent":
+            document["status_line"] = value
+        document.update(more)
+        self.put(document)
+        return settings.load(self.store)
+
+    def test_it_is_absent_by_default(self):
+        loaded = self.load()
+        self.assertIsNone(loaded.status_line)
+        self.assertEqual([], loaded.problems)
+
+    def test_a_package_and_module_name_is_read(self):
+        loaded = self.load("workbench/safe-git")
+        self.assertEqual("workbench/safe-git", loaded.status_line)
+        self.assertEqual([], loaded.problems)
+
+    def test_any_other_value_is_ignored_with_a_note(self):
+        for value in ("", "safe-git", "workbench/", "/safe-git", "workbench/safe-git/x", "Workbench/safe-git", "a b/c",
+                      "workbench/" + "x" * 65, 1, None, True, ["workbench/safe-git"], {}):
+            with self.subTest(value=value):
+                loaded = self.load(value)
+                self.assertIsNone(loaded.status_line)
+                self.assertEqual(1, sum("status_line" in text for text in loaded.problems), loaded.problems)
+                self.assertFalse(loaded.levels_blocked)
+
+    def test_in_a_file_of_version_4_or_older_it_is_an_unknown_entry(self):
+        for version in (1, 2, 3, 4):
+            with self.subTest(version=version):
+                loaded = self.load("workbench/safe-git", version=version)
+                self.assertIsNone(loaded.status_line)
+                self.assertEqual(["settings have an unknown entry status_line, which is ignored"], loaded.problems)
+
+    def test_version_5_reads_everything_version_4_holds_the_same_way(self):
+        extra = {"profile": "balanced", "levels": {"approve-plan": "ask"}, "caps": {"rounds": 4},
+                 "checkpoints": {"approve-plan": "delegate"}, "delegate_profiles": ["quick"]}
+        four, five = self.load(version=4, **extra), self.load(version=5, **extra)
+        self.assertEqual((four.profile, four.levels, four.caps, four.checkpoints, four.problems, four.delegate_profiles,
+                          four.levels_blocked),
+                         (five.profile, five.levels, five.caps, five.checkpoints, five.problems, five.delegate_profiles,
+                          five.levels_blocked))
+        self.assertEqual(("quick",), five.delegate_profiles)
+
+    def test_a_new_file_is_still_seeded_at_version_3(self):
+        self.assertEqual(3, settings.VERSION)
 
 
 class ProfilesFileTest(SettingsBase):

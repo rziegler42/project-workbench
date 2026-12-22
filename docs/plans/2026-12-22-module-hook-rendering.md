@@ -10,7 +10,8 @@ Specs: module-contract, module-boundary, harness-modules, harness-rerender, inst
 A first-party module that ships an advisory hook, or a status line, declares it, and the installer writes the entry into the harness's
 per-clone settings file. The owner then no longer pastes hook entries by hand on each machine.
 
-The entry runs one of the module's declared commands through the launcher, as `env -u CLAUDE_ENV_FILE wb run <command> <argument>`, so the bytes that run
+The entry runs one of the module's declared commands through the launcher, as `env -u CLAUDE_ENV_FILE wb run --provides <capability> <command> <argument>`
+(decision `2026-12-22-rendered-module-entries-name-their-capability-and-stop-only-the-helper`), so the bytes that run
 are the ones the owner pinned. It is shown in plain terms when the module is approved, and previewed before it is written. A rerender
 writes, replaces or removes it.
 
@@ -118,7 +119,8 @@ When the plan is done, two entries are declared and rendered for Claude:
      gives a note, not a refusal;
    - **an event the harness layout does not list** is refused at attach;
    - **the deny** that protects the settings file is rendered whenever an entry is;
-   - **each rendered command** is `env -u CLAUDE_ENV_FILE wb run <command> <argument>`;
+   - **each rendered command** is `env -u CLAUDE_ENV_FILE wb run --provides <capability> <command> <argument>`, the capability the
+     first unprefixed one the declaring module provides, and a declaring module that provides none is refused at attach;
    - **a change to the opt-in** leaves every key's level as it was, and shows as the rendering being behind;
    - **a rerender** after a change to the opt-in, or to the declarations, rewrites the file and its record;
    - **a rerender** after the declarations are gone removes the entries;
@@ -209,11 +211,19 @@ refused.
 **Dependencies:** B.
 **Affected areas:**
 - `workbench/harnessplan.py`, `workbench/harnessstage.py`, `workbench/rendering.py`, `workbench/attach.py`, `workbench/install.py`,
-  `workbench/rerender.py`, `workbench/settings.py`, `workbench/launch.py`;
+  `workbench/rerender.py`, `workbench/settings.py`, `workbench/launch.py`, and `workbench/preview.py`, which stages the harness for
+  `wb install` (the owner's word of 2026-12-22);
 - their tests: `tests/test_harnessplan.py`, `tests/test_hook_render.py`, `tests/test_rendering.py`, `tests/test_attach.py`,
   `tests/test_install_attach.py`, `tests/test_rerender.py`, `tests/test_settings.py`, `tests/test_launch.py`;
+- six more test files, on the owner's word of 2026-12-22: `tests/test_run.py`, `tests/test_runner.py` and
+  `tests/test_owner_argument_run.py`, whose mocks of the launcher's `subprocess.run` follow it to `subprocess.Popen`, and
+  `tests/test_incrementcheck.py`, `tests/test_settingscmd.py` and `tests/test_delegation.py`, whose example of an unsupported settings
+  version moves from 5 to 6;
 - `docs/specs/harness-modules.md`, `docs/specs/harness-rerender.md`, `docs/specs/command-permissions.md` and
-  `docs/specs/trust-and-approval.md` (the settings entry).
+  `docs/specs/trust-and-approval.md` (the settings entry), and `docs/specs/module-contract.md` (its `hooks` and `status_line`
+  rows say where the rendering is; the owner's word of 2026-12-22);
+- decision `2026-12-22-rendered-module-entries-name-their-capability-and-stop-only-the-helper`, accepted after the security review of
+  step 3, and the status line of the record it supersedes.
 **Steps:**
 1. Write the tests first, and see them fail, for completion criterion 3, on fixture packages and a temporary store. Cover these
    cases:
@@ -226,17 +236,22 @@ refused.
    - the gates' entries and the permission rules, byte for byte as before when no module declares an entry.
 
    Also write tests in `test_launch.py`: a launched helper reads the caller's standard input, and a `wb run` stopped by `SIGTERM`,
-   `SIGINT` or `SIGHUP` stops its helper's process group and removes its private copy. The handling never signals a process group
-   that `wb run` did not create, and a helper run at a terminal stays in the terminal's foreground group and can still read the
-   terminal; a test pins each. Then make `launch.py` do so.
+   `SIGINT` or `SIGHUP` stops its helper and removes its private copy, as decision
+   `2026-12-22-rendered-module-entries-name-their-capability-and-stop-only-the-helper` says. The helper stays in the caller's process
+   group, so a caller that kills that group kills the helper too, and only the helper is signalled; a helper run at a terminal stays in
+   the terminal's foreground group and can still read the terminal; a signal noted before the helper starts leaves no private copy;
+   and `launch_captured` signals its helper's group only while the leader is not reaped. A test pins each. Then make `launch.py` do
+   so. A rendered entry names the declaring module's first unprefixed capability with `--provides`, and a test pins that a module
+   that provides none is refused.
 2. Build the rendering, the settings entry and the record entries. No level changes.
 3. **The security review.** Ask the owner once whether to run it on a copy before this commit. Its surfaces are the installer's new
    write into the harness file, the reading of a module's declaration, the opt-in entry, and the signal handling of `wb run`. If the owner says so, run it with the
    `security-reviewer` agent, and give each fix a regression test that fails first.
 4. Write the specs' rendering as built.
 **Verification:**
-- the eight test files above, each as `python3 -B -m unittest discover -s tests -p <file>`;
+- the eight test files above and the six more, each as `python3 -B -m unittest discover -s tests -p <file>`;
 - `test_permissions.py` and `test_command_gate.py`, because the permission rules and the gate's entry share the file;
+- `test_preview.py` and `test_doctor.py`, because staging and the rendering record changed;
 - `wb check`.
 **Evidence:** the one local commit, with the trailer `Plan: 2026-12-22-module-hook-rendering#C`.
 
@@ -497,4 +512,97 @@ At the end, the confirmations are:
   - **Reviewer agent, exchange 2 of 6:** no blocking findings. Its F8, that the harness-module test could pass under the old refusal,
     is applied, and the test fails against the old code. Its F9, the note for the narrowing restrictions, is this record.
   - **Engine round 3 of 3,** on the final files: converged, no findings.
+  - **Committed** under `delegated`, after `wb increment-check`, with the plan file and the review files.
+- **Increment C, in progress:**
+  - **Built in a scratch clone at `a0980a3`, tests first.** The new tests failed without the code: in `test_launch.py`, the stop
+    tests; the selection, render and record tests; and, in `test_rerender.py`, 9 of its 10 attach and rerender tests.
+    - **Signals:** `launch.py` starts the helper with `subprocess.Popen` so that it can stop it.
+    - **Settings:** version 5 with `status_line`.
+    - **Rendering:** `harnessplan.module_entries`, and `render_permissions` with `module_entries`.
+    - **The record:** `module_entries` is written only when there is an entry.
+    - **Staging:** `harnessstage.stage` reads the opt-in, and takes the first-party package names from `attach.py` and
+      `preview.py`. `install.py` needed no change.
+  - **Outside the plan's list.** The owner said yes on 2026-12-22 to `preview.py` and six test files, and the amendment lists them.
+  - **Verification in scratch,** before the security review's fixes:
+    - all eight files C names, the six more, `test_permissions.py`, `test_command_gate.py`, `test_preview.py` and
+      `test_doctor.py` pass;
+    - `test_run.py` has one failure, which is also there at `a0980a3`: `reviewrecords.py` names a module command. It is on the
+      owner's todo list.
+  - **The security review.**
+    - **Asked, and agreed:** the owner said on 2026-12-22 to run it on a copy before C's commit.
+    - **The run:** the `security-reviewer` agent ran it on a copy, run `hook-rendering-c`. Its first start stopped without a run name
+      and did nothing.
+    - **Findings:** no Critical or High.
+      - Medium 1: away from a terminal the helper ran in a session of its own, so a kill of the caller's group did not reach it.
+      - Medium 2: a rendered entry found its command by name alone when it ran.
+      - Three Low ones: a copy left by a signal noted before the helper starts; a group member that outlives the leader; and
+        `launch_captured` signalling a group after its leader is reaped.
+    - **The owner's choices, on 2026-12-22:** keep the helper in the caller's group, and add `--provides` to the rendered command.
+    - **The decision:** decision `2026-12-22-rendered-module-entries-name-their-capability-and-stop-only-the-helper` was written and
+      accepted at `ask`, with digest `e4cef0f83e0ff9eef11f7ec7cff6da8d`. The record it supersedes has its status line changed.
+    - **The plan:** amended to match, for the owner's approval again.
+  - **Approved again:** the owner approved the amended plan on 2026-12-22 at `ask`, region `8e934e84…`.
+  - **The fixes, tests first,** each test failing before its fix:
+    - **Launch:**
+      - the helper now stays in the caller's process group, and only the helper is signalled;
+      - a kill of the caller's group kills the helper;
+      - a signal noted before the helper starts leaves no copy.
+    - **`launch_captured`:**
+      - it signals its group only while the leader is unreaped, waiting with `os.waitid` and `WNOWAIT`;
+      - it kills a child that ignores `SIGTERM`.
+    - **The rendered command** is `wb run --provides <capability> <command> <argument>`, and a declaring module with no unprefixed
+      capability is refused.
+    - The non-reaping wait was checked on macOS only. Linux is on the owner's todo list.
+  - **The files** were copied into the tree, each atomically. `wb run` was run once after `launch.py` landed, and it worked. The
+    tree's diff equals the tested scratch diff.
+  - **Engine round 1 of 3:** one major finding, R1-F1, applied. The stop handlers did not cover the writing and the removal of the
+    copy. They now cover the run from before the copy is written until it is removed, and a signal during the cleanup is only noted,
+    then sent again. Four tests failed first.
+  - **Reviewer agent, exchange 1 of 6:** recommendation "blocking findings".
+    - F1 (blocking), applied: `launch_captured` swallowed a stop signal, so `wb check` went on to the next check. It now passes the
+      signal on to itself after the cleanup. The test failed first.
+    - F2, applied: `os.waitid` is missing on macOS Pythons before 3.13, and the project supports 3.11. There is now a fallback
+      that reaps to see an exit and signals no group after that. Its test failed first, and the limit is in
+      `trust-and-approval.md`.
+    - F3, applied: R1-F1 had already closed these windows. The docstring now says that a `SIGKILL` leaves the copy.
+    - F4, applied: attach now refuses more than 32 entries, or a module name over 64 characters, instead of writing a record its
+      reader refuses. Two tests failed first.
+    - F5, applied on the owner's word of 2026-12-22: `docs/specs/module-contract.md`, whose two rows say "rendered by increment
+      C", is added to C's affected areas, and the amended plan is approved again.
+    - F6, part applied:
+      - applied: the `StopTest` docstring citation, and the note for a version-4 opt-in now checked at attach;
+      - rejected: two "same bytes" tests, because the exact-byte gate rendering tests from before C still pass unchanged and pin the
+        file without entries.
+    - F7, applied: the spec now says that the opt-in never refuses an attach by itself.
+    - Its question, no change: killing the group without a grace once both pipes close was already the behaviour at `a0980a3`.
+  - **Engine round 2 of 3:** no meaningful changes. R2-F1 (minor), applied: the profile paragraph of `command-permissions.md` now
+    names versions 3, 4 and 5.
+  - **Reviewer agent, exchange 2 of 6:** no blocking findings.
+    - N1, applied: `launch` now quiets the handlers before its return, so the cleanup cannot be cut short. No test: the window is a
+      few bytecodes wide and timing-dependent.
+    - N2, applied: the `SIGTERM`-ignoring captured-run test is skipped without `os.waitid`.
+    - N3, kept as built: a checked `wb run` stopped by `SIGTERM` or `SIGHUP` leaves its attempt line without an outcome, as a killed
+      process did at `a0980a3`. The level log already reads such a line as unfinished.
+  - **Reviewer agent, exchange 3 of 6:** no findings.
+  - **Engine round 3:** refused twice, with no round spent. The bridge reported `reply_too_large`: codex returned more than the
+    bridge accepts. The first refusal came before round 2, and its retry ran that round. The second came on the final files, which
+    reached the cap on retries of one failure, so the run stopped for the owner.
+    - The owner said on 2026-12-22 to retry once more, and to add `module-contract.md` to C's affected areas (F5).
+    - The retry ran round 3 of 3, with one major finding. R3-F1, applied: the hook acceptance criterion of `harness-modules.md` named
+      only a hook shipped under `harness/<name>/`. It now also names the declared first-party hook and the opted-in status line.
+  - **The bound:** extended from 3 to 4 at `ask`, which the owner confirmed (digest `ef0ab8bf7a919a84ee4f93b6fadf6645`).
+  - **Reviewer agent, exchange 4 of 6,** on that fix: no blocking findings. Its note, kept as built: the criterion leaves out the
+    installer's own gate hooks. That gap was there before C, and it is on the owner's todo list.
+  - **Engine round 4 of 4,** on the final files: no meaningful changes. The review has converged.
+  - **Verification as run,** on files byte-identical to the tree's:
+    - `test_launch` 101 OK, `test_harnessplan` 93, `test_rendering` 88, `test_hook_render` 53, `test_rerender` 92, `test_attach` 76,
+      `test_install_attach` 21, `test_settings` 130, `test_runner` 37, `test_owner_argument_run` 25, `test_incrementcheck` 45,
+      `test_settingscmd` 46, `test_delegation` 121, `test_permissions` 30, `test_command_gate` 201, `test_preview` 17,
+      `test_doctor` 98, all OK.
+    - Beyond the plan's line, for the changed `launch_captured` and its callers: `test_checks` 29 OK and `test_approvalcmd` 50 OK.
+    - `test_run` 27 with the one failure that is also there at `a0980a3`.
+    - `test_settings` and the six version-change files ran before the last launcher fixes, which do not touch them.
+    - `wb check` and `wb run code-work check`: no problems.
+  - **A misstep, no effect:** one `decide` ran with the scratch clone as its working directory. It was refused there, before any
+    write, and the clone was checked unchanged. It was then run from the project.
   - **Committed** under `delegated`, after `wb increment-check`, with the plan file and the review files.

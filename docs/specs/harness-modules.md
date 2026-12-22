@@ -146,8 +146,7 @@ Hooks have no neutral form. They are code that runs, so they ship as files under
 `harness/<name>/`, are listed under `ships` in the declaration, and are shown in
 plain terms when the module is approved. Since decision `2026-12-22-modules-declare-advisory-hooks-and-a-status-line`, a first-party
 module may also declare an advisory hook, or a status line, as one of its own plain commands (`module-boundary.md`, "Declaration
-schema"); the installer renders it from plan `2026-12-22-module-hook-rendering`, increment C, and until then a declaration is read
-and verified but writes nothing. A harness that declares `hooks: none` simply
+schema"), which the installer renders into the per-clone settings file ("A module's hooks and status line", below). A harness that declares `hooks: none` simply
 does not receive them.
 
 The hooks the installer itself renders are the edit gate, for a harness whose layout carries a `hooks` key
@@ -648,7 +647,35 @@ hook. The rendered entry is fixed by the layout and not chosen by any module. Th
   and `Edit(//<root>/.git/info/exclude)`), because the relative patterns do not resolve from a subdirectory (see "As
   built, and its limits" below). A project path that is not plain and absolute, or holds a character outside the allowed
   set (a quote, brackets, `*`, a backslash, a colon, non-ASCII), refuses the attach; a space is allowed. It is one
-  function in the renderer and rendered only with a hook, so it can be dropped alone.
+  function in the renderer and rendered only with a hook or a module's entry (below), so it can be dropped alone.
+- **A module's hooks and status line** *(built by increment C of the plan `2026-12-22-module-hook-rendering`; decision
+  `2026-12-22-modules-declare-advisory-hooks-and-a-status-line`, with points 4 and 10 superseded by decision
+  `2026-12-22-rendered-module-entries-name-their-capability-and-stop-only-the-helper`; `harnessplan.module_entries`,
+  `harnessplan.render_permissions`)*.
+  Attach (also through `wb install`) and `wb rerender` render, into the same per-clone file, the hooks that installed first-party
+  modules declare for this harness (`module-boundary.md`, "Declaration schema") and the status line of the module the owner's settings
+  opt in to (`command-permissions.md`, "`status_line`"). Each runs `env -u CLAUDE_ENV_FILE wb run --provides <capability> <command>
+  <argument>`, so the helper that runs is the pinned one and a `SessionStart` hook cannot set the environment of later shell commands.
+  `<capability>` is the first, in sorted order, of the capabilities without a package prefix that the declaring module provides, and
+  only a first-party module may provide one, so an entry left behind after an upgrade dropped its module runs only a first-party
+  module that provides it, or is refused and runs nothing. A declaring module that provides none refuses the attach.
+  - **Where.** A hook goes under its event in the layout's `settings_key` object, after the gates' entries, which are unchanged:
+    `{"SessionStart": [{"matcher": "compact", "hooks": [{"type": "command", "command": "env -u CLAUDE_ENV_FILE wb run --provides
+    plans code-work resume", "timeout": 30}]}]}`. Several modules' entries for one event are in the order of the modules' names; an entry with no
+    matcher has no `matcher` key. The status line is the layout's top-level `status_line` key: `{"statusLine": {"type": "command",
+    "command": "env -u CLAUDE_ENV_FILE wb run --provides <capability> <command> <argument>"}}`.
+  - **When.** Only for a harness module that provides `hooks` and whose layout carries `module_events` or `status_line`; another
+    harness receives none, with a note naming the modules whose entries are left out. A harness with no permissions file also
+    receives none, with a note. For a harness that takes them, a declared event the layout's `module_events` does not list, and a
+    declared status line when the layout names no `status_line` key, refuse the attach. An entry of a module outside the
+    first-party package refuses it too: `wb verify` refuses the declaration, and the renderer checks the package again. The
+    capability, the command and the argument are checked again against their character sets before they are put in the command
+    line.
+  - **The record.** The rendering record lists each rendered entry under `module_entries` (its module, `hook` or `status_line`, its
+    event and its matcher), only when there is one, so a record written before them reads as one with none
+    (`harness-rerender.md`). The file's hash in the record covers the entries, so an edit to them is a difference, as for the gates.
+  - **The deny.** Any rendered entry turns on the deny above, as a gate does.
+  - **No entry, the same bytes.** With no module entry the file is byte for byte what it was before.
 - **As built, and its limits.** The gate is in `trust-and-approval.md`, "Checkpoint and cap settings, and the edit
   gate". **The relative `Edit(...)` deny did not hold from a subdirectory** (live check, 2026-10-22): the patterns are matched
   from the directory Claude started in, so a session started below the root and aimed at
@@ -929,7 +956,11 @@ area, therefore does not get a shell. It is given a **dedicated tool**.
 - After attach, the rendered local settings deny writes to the guarded store and deny
   the command that records an approval, for a harness that provides `permissions`.
 - A hook appears only if the module ships it under `harness/<name>/`, and it is listed
-  at approval.
+  at approval, or if a first-party module declares it in `hooks` for that harness, for an
+  event the harness layout lists in `module_events`. A status line appears only if a
+  first-party module declares one in `status_line` for that harness, the owner's settings
+  opt in to that module, and the layout names a `status_line` key ("A module's hooks and
+  status line" above).
 - The Claude root file contains the pointer only. The opencode harness writes no
   root file.
 - A generated file edited after attach is reported by the check.

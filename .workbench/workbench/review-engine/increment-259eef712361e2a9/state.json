@@ -1,0 +1,576 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-22T22:15:49Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "Correct: the handlers now cover the run from before the copy is written until it is removed, signals during cleanup are only noted and sent again after the removal; four regression tests failed before the fix."
+    },
+    {
+      "at": "2026-12-22T22:31:03Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R2-F1",
+      "reason": "Correct: the profile paragraph now names settings versions 3, 4 and 5, as the loader reads them."
+    },
+    {
+      "at": "2026-12-22T23:00:33Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R3-F1",
+      "reason": "Correct: the acceptance criterion now names both routes, a hook shipped under the harness directory and a hook or status line a first-party module declares, with the layout and opt-in conditions."
+    }
+  ],
+  "format": 1,
+  "generation": 8,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-22-module-hook-rendering.md#C",
+  "rounds": [
+    {
+      "at": "2026-12-22T22:12:58Z",
+      "bridge": "ask-codex",
+      "document_sha256": "781a4d43b1cfdc7aac065cba689615204427b9cb396a27a51db185bfc6bd15ac",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "a0980a384ecfdb71adde915c56e8560a8ce018c8",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "docs/decisions/2026-12-22-modules-declare-advisory-hooks-and-a-status-line.md",
+          "828d32b8a954b4f0a5374ae495ae16a7757f6b15fb4285af0980e32b3640c85b"
+        ],
+        [
+          "docs/decisions/2026-12-22-rendered-module-entries-name-their-capability-and-stop-only-the-helper.md",
+          "124196aa8c41d23eb8ac00f0423f0aa4c5501cd828071f844498d8af1f5b543c"
+        ],
+        [
+          "docs/specs/command-permissions.md",
+          "85deee8e0bdc94421c73bbfea339f9094bebc0230fd9c799b5c08e10724ad304"
+        ],
+        [
+          "docs/specs/harness-modules.md",
+          "ba136c484aacc106dce81b8a0c04d306fcffbd1f6098598f1f5d02ba1cfe85d6"
+        ],
+        [
+          "docs/specs/harness-rerender.md",
+          "0295a94b6c78f10f252d248472951cbfe21bad6e8509baa50160658b1b6e2d53"
+        ],
+        [
+          "docs/specs/module-contract.md",
+          "00dd86e920bbfac3833c585d2baaccee054fac6464b6f9bb34749f5898bbad72"
+        ],
+        [
+          "docs/specs/trust-and-approval.md",
+          "e38d75927b64373fe7766a8401965f706f28ed133c22868b947e7faf065bff74"
+        ],
+        [
+          "tests/test_delegation.py",
+          "d336f90b9f1d0bb7432d22854ea252e4a2a80a2d131485c235c1145d13ed03d8"
+        ],
+        [
+          "tests/test_harnessplan.py",
+          "4c1746c4ae59d532257131e0cedfb2307e6c3122b1f5d23d909a6efbc6706d88"
+        ],
+        [
+          "tests/test_hook_render.py",
+          "2426e786def0ce52a318639a235d62c19eafd632edfea2dac6e7a7b6bcdbc884"
+        ],
+        [
+          "tests/test_incrementcheck.py",
+          "e87f7c04133f85eb2f8a9a40056d3905be7f740e5dbbe16df66fa17cc31ecc0b"
+        ],
+        [
+          "tests/test_launch.py",
+          "4d6dfcae34e7313363bae0d59d7ab33814a2095245028833ede090c42e793fda"
+        ],
+        [
+          "tests/test_owner_argument_run.py",
+          "031f1e6a25f95eb98a9e39a1adc772fbee8a38ddffe711045165d362ff76e095"
+        ],
+        [
+          "tests/test_rendering.py",
+          "7078c3412eef920438942d612fef41e60d9d1b2f09c660903e427f25dbeba8ef"
+        ],
+        [
+          "tests/test_rerender.py",
+          "a4acbb6a1c62ab52f39395f31bc2c7cbfd3f277c1b8ece262c394915878fbadd"
+        ],
+        [
+          "tests/test_run.py",
+          "240e4bcc4d8673739a1cf56061357487b56094ad325cdd8d3af5194cac2028d6"
+        ],
+        [
+          "tests/test_runner.py",
+          "0007782f1554f4a26c6b38811f279499390e681995232f98ca755ac4f6d50d0b"
+        ],
+        [
+          "tests/test_settings.py",
+          "8a2b540b8e5970a1b4dedf4698ae10a9f344451d5940db5597115505b76b0664"
+        ],
+        [
+          "tests/test_settingscmd.py",
+          "a5d3384390a146eb91406dc6eee1c0fc5d8c919e42b968168e8b483626415146"
+        ],
+        [
+          "workbench/attach.py",
+          "2cacf9b43e230004773b8757712f86e8148e351a8582a3244db9801453011ff5"
+        ],
+        [
+          "workbench/harnessplan.py",
+          "52ed9f91cd8f396e229dfa5e60f69a5d2a2ef2202d42ae75a3a15b7e71328bdd"
+        ],
+        [
+          "workbench/harnessstage.py",
+          "f55f93f87232b60c92f7e267357ebd883acd2ea665b3f3404add64aa02456a30"
+        ],
+        [
+          "workbench/launch.py",
+          "caf8c6ae54260b2afb3400f245575ef6dee9800c0e6069f1d64059380312718a"
+        ],
+        [
+          "workbench/preview.py",
+          "6924fca942159d778c9ddd00861e10abeb3930170d6380760d4ab07aae445737"
+        ],
+        [
+          "workbench/rendering.py",
+          "7a3064ec80da7a13e1a86122a9a7d57cb155479e4325f4ea0290b5bcedc0ed09"
+        ],
+        [
+          "workbench/settings.py",
+          "3a59d77ca44387610ad643720b73c8ce06ed5a14ff6f095a7252287ea2596e95"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "a4272e285348fb98a456b3e2034487caad85b7e3c1b85632729138d37b349455",
+      "usage": {
+        "input_tokens": 1027877,
+        "output_tokens": 6093,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-22T22:29:00Z",
+      "bridge": "ask-codex",
+      "document_sha256": "781a4d43b1cfdc7aac065cba689615204427b9cb396a27a51db185bfc6bd15ac",
+      "file": "round-2.json",
+      "findings": [
+        {
+          "id": "R2-F1",
+          "severity": "minor"
+        }
+      ],
+      "head": "a0980a384ecfdb71adde915c56e8560a8ce018c8",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "paths": [
+        [
+          "docs/decisions/2026-12-22-modules-declare-advisory-hooks-and-a-status-line.md",
+          "828d32b8a954b4f0a5374ae495ae16a7757f6b15fb4285af0980e32b3640c85b"
+        ],
+        [
+          "docs/decisions/2026-12-22-rendered-module-entries-name-their-capability-and-stop-only-the-helper.md",
+          "124196aa8c41d23eb8ac00f0423f0aa4c5501cd828071f844498d8af1f5b543c"
+        ],
+        [
+          "docs/specs/command-permissions.md",
+          "65c1ebeaa4de721bf79b0cec9786695bfc6335b38e3657c4ddfb2e14b548e976"
+        ],
+        [
+          "docs/specs/harness-modules.md",
+          "ba136c484aacc106dce81b8a0c04d306fcffbd1f6098598f1f5d02ba1cfe85d6"
+        ],
+        [
+          "docs/specs/harness-rerender.md",
+          "0295a94b6c78f10f252d248472951cbfe21bad6e8509baa50160658b1b6e2d53"
+        ],
+        [
+          "docs/specs/module-contract.md",
+          "00dd86e920bbfac3833c585d2baaccee054fac6464b6f9bb34749f5898bbad72"
+        ],
+        [
+          "docs/specs/trust-and-approval.md",
+          "1bcdab867728b2f1948e45983373ac1810218de958c079e5b591abdb808a0cbd"
+        ],
+        [
+          "tests/test_delegation.py",
+          "d336f90b9f1d0bb7432d22854ea252e4a2a80a2d131485c235c1145d13ed03d8"
+        ],
+        [
+          "tests/test_harnessplan.py",
+          "7def1295bed1952512b5df570c2a074fa9439485d00096747c7120c15f9ef182"
+        ],
+        [
+          "tests/test_hook_render.py",
+          "2426e786def0ce52a318639a235d62c19eafd632edfea2dac6e7a7b6bcdbc884"
+        ],
+        [
+          "tests/test_incrementcheck.py",
+          "e87f7c04133f85eb2f8a9a40056d3905be7f740e5dbbe16df66fa17cc31ecc0b"
+        ],
+        [
+          "tests/test_launch.py",
+          "b60d01797dafbc2c6dc3886f229d54ca7fe2e61422d4326ecd4fba2d2ad2e5a3"
+        ],
+        [
+          "tests/test_owner_argument_run.py",
+          "031f1e6a25f95eb98a9e39a1adc772fbee8a38ddffe711045165d362ff76e095"
+        ],
+        [
+          "tests/test_rendering.py",
+          "7078c3412eef920438942d612fef41e60d9d1b2f09c660903e427f25dbeba8ef"
+        ],
+        [
+          "tests/test_rerender.py",
+          "236f6c21c4e841b6de0d4d94c753cfd1ce831f4c9a047e2b5798bef85c03e497"
+        ],
+        [
+          "tests/test_run.py",
+          "240e4bcc4d8673739a1cf56061357487b56094ad325cdd8d3af5194cac2028d6"
+        ],
+        [
+          "tests/test_runner.py",
+          "0007782f1554f4a26c6b38811f279499390e681995232f98ca755ac4f6d50d0b"
+        ],
+        [
+          "tests/test_settings.py",
+          "8a2b540b8e5970a1b4dedf4698ae10a9f344451d5940db5597115505b76b0664"
+        ],
+        [
+          "tests/test_settingscmd.py",
+          "a5d3384390a146eb91406dc6eee1c0fc5d8c919e42b968168e8b483626415146"
+        ],
+        [
+          "workbench/attach.py",
+          "2cacf9b43e230004773b8757712f86e8148e351a8582a3244db9801453011ff5"
+        ],
+        [
+          "workbench/harnessplan.py",
+          "28186461c668c8c0ee856da5287595b3cfbbadab1373b1ba4fecadefd7f16df2"
+        ],
+        [
+          "workbench/harnessstage.py",
+          "f55f93f87232b60c92f7e267357ebd883acd2ea665b3f3404add64aa02456a30"
+        ],
+        [
+          "workbench/launch.py",
+          "7272779a65e4ca11ffc7bcce73f32fb3ead54b6147d95e5ff54949db8b22444b"
+        ],
+        [
+          "workbench/preview.py",
+          "6924fca942159d778c9ddd00861e10abeb3930170d6380760d4ab07aae445737"
+        ],
+        [
+          "workbench/rendering.py",
+          "de342dfeb29ffebf596570eb23f1c63509c4f24b6bdc7f622215d2a2be3060bb"
+        ],
+        [
+          "workbench/settings.py",
+          "3a59d77ca44387610ad643720b73c8ce06ed5a14ff6f095a7252287ea2596e95"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "fcd6428cefdf6ad1ae5a8f16f27aad972572ab1f74dfb265b57b3e63e0dac148",
+      "usage": {
+        "input_tokens": 1005035,
+        "output_tokens": 4288,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    },
+    {
+      "at": "2026-12-22T23:00:14Z",
+      "bridge": "ask-codex",
+      "document_sha256": "76df462e485f4f9cc0e6888e040418f5ac4c84f829acfd609b04d6d0c53b8628",
+      "file": "round-3.json",
+      "findings": [
+        {
+          "id": "R3-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "a0980a384ecfdb71adde915c56e8560a8ce018c8",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 3,
+      "paths": [
+        [
+          "docs/decisions/2026-12-22-modules-declare-advisory-hooks-and-a-status-line.md",
+          "828d32b8a954b4f0a5374ae495ae16a7757f6b15fb4285af0980e32b3640c85b"
+        ],
+        [
+          "docs/decisions/2026-12-22-rendered-module-entries-name-their-capability-and-stop-only-the-helper.md",
+          "124196aa8c41d23eb8ac00f0423f0aa4c5501cd828071f844498d8af1f5b543c"
+        ],
+        [
+          "docs/specs/command-permissions.md",
+          "3f0658fd51d93a3801ce3fbbab59f270445873aa1d5c2dd9ee22bff30755850a"
+        ],
+        [
+          "docs/specs/harness-modules.md",
+          "ba136c484aacc106dce81b8a0c04d306fcffbd1f6098598f1f5d02ba1cfe85d6"
+        ],
+        [
+          "docs/specs/harness-rerender.md",
+          "0295a94b6c78f10f252d248472951cbfe21bad6e8509baa50160658b1b6e2d53"
+        ],
+        [
+          "docs/specs/module-contract.md",
+          "00dd86e920bbfac3833c585d2baaccee054fac6464b6f9bb34749f5898bbad72"
+        ],
+        [
+          "docs/specs/trust-and-approval.md",
+          "1bcdab867728b2f1948e45983373ac1810218de958c079e5b591abdb808a0cbd"
+        ],
+        [
+          "tests/test_delegation.py",
+          "d336f90b9f1d0bb7432d22854ea252e4a2a80a2d131485c235c1145d13ed03d8"
+        ],
+        [
+          "tests/test_harnessplan.py",
+          "7def1295bed1952512b5df570c2a074fa9439485d00096747c7120c15f9ef182"
+        ],
+        [
+          "tests/test_hook_render.py",
+          "2426e786def0ce52a318639a235d62c19eafd632edfea2dac6e7a7b6bcdbc884"
+        ],
+        [
+          "tests/test_incrementcheck.py",
+          "e87f7c04133f85eb2f8a9a40056d3905be7f740e5dbbe16df66fa17cc31ecc0b"
+        ],
+        [
+          "tests/test_launch.py",
+          "7d241818309367808f41da0c4475fc431881d1b927851b1089148b874531b64b"
+        ],
+        [
+          "tests/test_owner_argument_run.py",
+          "031f1e6a25f95eb98a9e39a1adc772fbee8a38ddffe711045165d362ff76e095"
+        ],
+        [
+          "tests/test_rendering.py",
+          "7078c3412eef920438942d612fef41e60d9d1b2f09c660903e427f25dbeba8ef"
+        ],
+        [
+          "tests/test_rerender.py",
+          "236f6c21c4e841b6de0d4d94c753cfd1ce831f4c9a047e2b5798bef85c03e497"
+        ],
+        [
+          "tests/test_run.py",
+          "240e4bcc4d8673739a1cf56061357487b56094ad325cdd8d3af5194cac2028d6"
+        ],
+        [
+          "tests/test_runner.py",
+          "0007782f1554f4a26c6b38811f279499390e681995232f98ca755ac4f6d50d0b"
+        ],
+        [
+          "tests/test_settings.py",
+          "8a2b540b8e5970a1b4dedf4698ae10a9f344451d5940db5597115505b76b0664"
+        ],
+        [
+          "tests/test_settingscmd.py",
+          "a5d3384390a146eb91406dc6eee1c0fc5d8c919e42b968168e8b483626415146"
+        ],
+        [
+          "workbench/attach.py",
+          "2cacf9b43e230004773b8757712f86e8148e351a8582a3244db9801453011ff5"
+        ],
+        [
+          "workbench/harnessplan.py",
+          "28186461c668c8c0ee856da5287595b3cfbbadab1373b1ba4fecadefd7f16df2"
+        ],
+        [
+          "workbench/harnessstage.py",
+          "f55f93f87232b60c92f7e267357ebd883acd2ea665b3f3404add64aa02456a30"
+        ],
+        [
+          "workbench/launch.py",
+          "da85fdc649235370bcdfc63a771f00fdfbdedfcc451a852d8087e52ad589d3ca"
+        ],
+        [
+          "workbench/preview.py",
+          "6924fca942159d778c9ddd00861e10abeb3930170d6380760d4ab07aae445737"
+        ],
+        [
+          "workbench/rendering.py",
+          "de342dfeb29ffebf596570eb23f1c63509c4f24b6bdc7f622215d2a2be3060bb"
+        ],
+        [
+          "workbench/settings.py",
+          "3a59d77ca44387610ad643720b73c8ce06ed5a14ff6f095a7252287ea2596e95"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "b92f1631ea9f27265aac110dccee0135624e1b281d4a5cdf5f7daa1e4713bd07",
+      "usage": {
+        "input_tokens": 1099296,
+        "output_tokens": 5926,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-22T23:26:06Z",
+      "bridge": "ask-codex",
+      "document_sha256": "76df462e485f4f9cc0e6888e040418f5ac4c84f829acfd609b04d6d0c53b8628",
+      "file": "round-4.json",
+      "findings": [],
+      "head": "a0980a384ecfdb71adde915c56e8560a8ce018c8",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 4,
+      "paths": [
+        [
+          "docs/decisions/2026-12-22-modules-declare-advisory-hooks-and-a-status-line.md",
+          "828d32b8a954b4f0a5374ae495ae16a7757f6b15fb4285af0980e32b3640c85b"
+        ],
+        [
+          "docs/decisions/2026-12-22-rendered-module-entries-name-their-capability-and-stop-only-the-helper.md",
+          "124196aa8c41d23eb8ac00f0423f0aa4c5501cd828071f844498d8af1f5b543c"
+        ],
+        [
+          "docs/specs/command-permissions.md",
+          "3f0658fd51d93a3801ce3fbbab59f270445873aa1d5c2dd9ee22bff30755850a"
+        ],
+        [
+          "docs/specs/harness-modules.md",
+          "437e72bce25dd750c86d819fd4b43510f56212c1f1f13170be22a229bea3cde7"
+        ],
+        [
+          "docs/specs/harness-rerender.md",
+          "0295a94b6c78f10f252d248472951cbfe21bad6e8509baa50160658b1b6e2d53"
+        ],
+        [
+          "docs/specs/module-contract.md",
+          "00dd86e920bbfac3833c585d2baaccee054fac6464b6f9bb34749f5898bbad72"
+        ],
+        [
+          "docs/specs/trust-and-approval.md",
+          "1bcdab867728b2f1948e45983373ac1810218de958c079e5b591abdb808a0cbd"
+        ],
+        [
+          "tests/test_delegation.py",
+          "d336f90b9f1d0bb7432d22854ea252e4a2a80a2d131485c235c1145d13ed03d8"
+        ],
+        [
+          "tests/test_harnessplan.py",
+          "7def1295bed1952512b5df570c2a074fa9439485d00096747c7120c15f9ef182"
+        ],
+        [
+          "tests/test_hook_render.py",
+          "2426e786def0ce52a318639a235d62c19eafd632edfea2dac6e7a7b6bcdbc884"
+        ],
+        [
+          "tests/test_incrementcheck.py",
+          "e87f7c04133f85eb2f8a9a40056d3905be7f740e5dbbe16df66fa17cc31ecc0b"
+        ],
+        [
+          "tests/test_launch.py",
+          "7d241818309367808f41da0c4475fc431881d1b927851b1089148b874531b64b"
+        ],
+        [
+          "tests/test_owner_argument_run.py",
+          "031f1e6a25f95eb98a9e39a1adc772fbee8a38ddffe711045165d362ff76e095"
+        ],
+        [
+          "tests/test_rendering.py",
+          "7078c3412eef920438942d612fef41e60d9d1b2f09c660903e427f25dbeba8ef"
+        ],
+        [
+          "tests/test_rerender.py",
+          "236f6c21c4e841b6de0d4d94c753cfd1ce831f4c9a047e2b5798bef85c03e497"
+        ],
+        [
+          "tests/test_run.py",
+          "240e4bcc4d8673739a1cf56061357487b56094ad325cdd8d3af5194cac2028d6"
+        ],
+        [
+          "tests/test_runner.py",
+          "0007782f1554f4a26c6b38811f279499390e681995232f98ca755ac4f6d50d0b"
+        ],
+        [
+          "tests/test_settings.py",
+          "8a2b540b8e5970a1b4dedf4698ae10a9f344451d5940db5597115505b76b0664"
+        ],
+        [
+          "tests/test_settingscmd.py",
+          "a5d3384390a146eb91406dc6eee1c0fc5d8c919e42b968168e8b483626415146"
+        ],
+        [
+          "workbench/attach.py",
+          "2cacf9b43e230004773b8757712f86e8148e351a8582a3244db9801453011ff5"
+        ],
+        [
+          "workbench/harnessplan.py",
+          "28186461c668c8c0ee856da5287595b3cfbbadab1373b1ba4fecadefd7f16df2"
+        ],
+        [
+          "workbench/harnessstage.py",
+          "f55f93f87232b60c92f7e267357ebd883acd2ea665b3f3404add64aa02456a30"
+        ],
+        [
+          "workbench/launch.py",
+          "da85fdc649235370bcdfc63a771f00fdfbdedfcc451a852d8087e52ad589d3ca"
+        ],
+        [
+          "workbench/preview.py",
+          "6924fca942159d778c9ddd00861e10abeb3930170d6380760d4ab07aae445737"
+        ],
+        [
+          "workbench/rendering.py",
+          "de342dfeb29ffebf596570eb23f1c63509c4f24b6bdc7f622215d2a2be3060bb"
+        ],
+        [
+          "workbench/settings.py",
+          "3a59d77ca44387610ad643720b73c8ce06ed5a14ff6f095a7252287ea2596e95"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "30710fe8058eb8c613ae465bb912a5f70b12d7f31ff993587b48a4a9cc1c9b82",
+      "usage": {
+        "input_tokens": 1141491,
+        "output_tokens": 4664,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "2b2f1aa137052a8263e889fa9a72c7e1c711c75afe8401d98de67e8ad96c0712",
+  "window": {
+    "bound": 4,
+    "first": 1
+  }
+}

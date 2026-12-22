@@ -417,8 +417,9 @@ prose above and this section differ in precision, this section is what the code 
   names another workbench, which only the commands that set up a project move.
 - **Settings.** The file `settings` is strict JSON:
   `{"floor": ["<id>", ...], "levels": {"<key>": "<level>"}, "version": 3}` when seeded (`command-permissions.md`), with an
-  optional `"profile"` in a version 3 or 4 file ("Named risk profiles" there) and an optional `"delegate_profiles"` in a version 4 file
-  only (`command-permissions.md`). The reader also accepts `"version": 2` and
+  optional `"profile"` in a version 3, 4 or 5 file ("Named risk profiles" there), an optional `"delegate_profiles"` in a version 4 or 5
+  file, and an optional `"status_line"`, the owner's opt-in to one module's status line, in a version 5 file only
+  (`command-permissions.md`). The reader also accepts `"version": 2` and
   `"version": 1` with an object `"checkpoints": {"<name>": "stop" | "delegate"}`, which a file seeded earlier
   holds; its words are read as levels for a key the table does not name. A
   checkpoint name is lowercase kebab-case, at most 64 characters; the names themselves are defined
@@ -911,6 +912,15 @@ A package is brought into `cache/<id>/` as data only: the files under `package/`
   under `bin/run/` and runs that copy with no shell, then removes it. A missing pin, damaged pins
   file, missing or unreadable helper, symbolic link or hash difference runs nothing and exits 1 with
   a reason; otherwise the helper's own exit code is returned. This is a pin check and not a sandbox.
+  The helper stays in the caller's process group, so a caller that kills that group kills it too. A run stopped by `SIGTERM`,
+  `SIGINT` or `SIGHUP` sends `SIGTERM` to the helper alone, `SIGKILL` after 2 seconds if it still runs, removes the copy and
+  returns 128 plus the signal's number; what the helper started and left running is not stopped unless the helper stops it. A
+  signal ignored when the run began stays ignored, and one that arrives before the helper starts is sent again only after the copy
+  is removed; a `SIGKILL` still leaves it. A captured run (a module check) starts its helper in a session of its own and stops that
+  whole group at the end and on a stop signal, while its leader is not yet reaped, and then passes the stop signal on to itself, so
+  `wb check` stops as it did before; where Python has no `os.waitid` (macOS before 3.13) it signals no group once the leader has
+  exited *(decision
+  `2026-12-22-rendered-module-entries-name-their-capability-and-stop-only-the-helper`, points 2 and 3)*.
 - **`wb`.** `bin/wb` is a short script that runs the workbench under `python3 -I` with the workbench
   directory added by hand. It is fixed text apart from that path. The script names one workbench
   directory for every project on the machine, and which commands may change it is a rule:

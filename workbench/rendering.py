@@ -13,7 +13,11 @@ the harness file all agree, and as ``block`` otherwise. ``block`` does not depen
 The record: ``{"format": 2, "harness": "<module name>", "permissions": true|false, "gate": true|false,
 "table_digest": <sha-256>, "file": "<path of the permissions file>" | null, "file_hash": <sha-256> | null,
 "shared": {"path": <the shared project settings file> | null, "hash": <sha-256> | null}, "keys": {<every key>:
-"deny" | "ask" | "none" | "unruled"}}``. ``gate`` says the command gate's Bash hook was rendered (``command_gate.py``);
+"deny" | "ask" | "none" | "unruled"}, "module_entries": [{"module": "<package>/<module>", "kind": "hook" | "status_line",
+"event": <event> | null, "matcher": <matcher> | null}, ...]}``. ``module_entries`` lists the hooks and the status line that
+modules declared and attach rendered into the file (decision ``2026-12-22-modules-declare-advisory-hooks-and-a-status-line``);
+it is there only when there is one, so a record written before it reads as one with none and does not go stale. The owner's
+opt-in to a status line is not in the table digest: changing it makes no key read ``block``, only the rendering behind. ``gate`` says the command gate's Bash hook was rendered (``command_gate.py``);
 without it a key reads ``block``, because at ``ask`` and ``none`` the rule alone is a text match the classifier can walk around.
 ``shared`` is the shared settings file the layout names: its hash is taken at attach (``null`` when it did not exist), and
 a file that is created, changed or removed later makes ``ask`` and ``none`` read ``block``. ``unruled`` is a key with no command to match (a checkpoint that is not a command): it renders
@@ -35,6 +39,16 @@ FORMAT = 2
 LOCAL_MANIFEST = localmanifest.PATH
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 RULES = ("deny", "ask", "none", "unruled")
+MODULE_ENTRIES = "module_entries"
+MAX_MODULE_ENTRIES = 32
+_MODULE_TOKEN = re.compile(r"[a-z][a-z0-9-]{0,63}/[a-z][a-z0-9-]{0,63}\Z")
+
+
+def module_token(text):
+    """True when `text` is a ``<package>/<module>`` the record's ``module_entries`` can hold."""
+    return isinstance(text, str) and _MODULE_TOKEN.match(text) is not None
+_WORD = re.compile(r"[A-Za-z]{1,64}\Z")
+_MATCHER = re.compile(r"[A-Za-z0-9_|-]{1,64}\Z")
 
 Plan = collections.namedtuple("Plan", "keys ask open deny", defaults=((),))
 
@@ -146,13 +160,50 @@ def current_table(guarded, start):
     return table, root, ident
 
 
-def record_of(harness, provides_permissions, table, built, path, file_hash, gate=False, shared=None):
+def record_of(harness, provides_permissions, table, built, path, file_hash, gate=False, shared=None, module_entries=()):
     """The record body for a harness `harness` (the module name) that wrote `path` with hash `file_hash`, with the
     command gate rendered or not, and `shared` the path of the shared settings file or None. The shared file's hash is
-    filled in by ``attach`` when it writes the record (``with_shared_hash``)."""
-    return {"format": FORMAT, "harness": harness, "permissions": bool(provides_permissions), "gate": bool(gate),
-            "table_digest": digest(table), "file": path, "file_hash": file_hash,
-            "shared": {"path": shared, "hash": None}, "keys": dict(built.keys)}
+    filled in by ``attach`` when it writes the record (``with_shared_hash``). `module_entries` are the
+    ``harnessplan.ModuleEntry`` items rendered into the file: listed under ``module_entries`` only when there are any, so a
+    record of a clone with none is the one written before them."""
+    record = {"format": FORMAT, "harness": harness, "permissions": bool(provides_permissions), "gate": bool(gate),
+              "table_digest": digest(table), "file": path, "file_hash": file_hash,
+              "shared": {"path": shared, "hash": None}, "keys": dict(built.keys)}
+    if module_entries:
+        record[MODULE_ENTRIES] = [{"module": entry.module, "kind": entry.kind, "event": entry.event,
+                                   "matcher": entry.matcher} for entry in module_entries]
+    return record
+
+
+def module_entries(record):
+    """The ``module_entries`` of a valid record, as a tuple of dicts; a record written before them has none."""
+    return tuple(record.get(MODULE_ENTRIES, ()))
+
+
+def _valid_entries(value):
+    if not isinstance(value, list) or not 1 <= len(value) <= MAX_MODULE_ENTRIES:
+        return False
+    seen = set()
+    for item in value:
+        if not isinstance(item, dict) or set(item) != {"module", "kind", "event", "matcher"}:
+            return False
+        if not isinstance(item["module"], str) or not _MODULE_TOKEN.match(item["module"]):
+            return False
+        if item["kind"] == "hook":
+            if not isinstance(item["event"], str) or not _WORD.match(item["event"]):
+                return False
+            if item["matcher"] is not None and (not isinstance(item["matcher"], str) or not _MATCHER.match(item["matcher"])):
+                return False
+        elif item["kind"] == "status_line":
+            if item["event"] is not None or item["matcher"] is not None:
+                return False
+        else:
+            return False
+        key = (item["module"], item["kind"], item["event"], item["matcher"])
+        if key in seen:
+            return False
+        seen.add(key)
+    return True
 
 
 UNREADABLE = "unreadable"
@@ -199,6 +250,8 @@ def _valid(record):
     if path is not None and (not isinstance(path, str) or not safefs.relpath_ok(path)):
         return False
     if file_hash is not None and (not isinstance(file_hash, str) or not _SHA.match(file_hash)):
+        return False
+    if MODULE_ENTRIES in record and not _valid_entries(record[MODULE_ENTRIES]):
         return False
     keys = record.get("keys")
     return isinstance(keys, dict) and all(isinstance(k, str) and v in RULES for k, v in keys.items())

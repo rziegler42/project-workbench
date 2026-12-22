@@ -29,6 +29,12 @@ command changes.
   relaxed keys read `block`. Loosening therefore does nothing until a re-render, and it fails safe.
 - Tightening an owner-run key is immediate (it reads `block`). Tightening an agent-safe key to `block` renders its `deny`
   only at the next attach or re-render, and the old rules stay until then.
+- **A module's hooks and status line** *(plan `2026-12-22-module-hook-rendering`, increment C)* are rendered into the same file
+  (`harness-modules.md`, "A module's hooks and status line"), and the record lists them under `module_entries`. They are not
+  part of the table: the owner's opt-in to a status line is not in the table digest, so changing it, or a module's
+  declarations after an upgrade, makes no key read `block`. `wb preview rerender` then shows the permissions file changing, and
+  `wb rerender` writes, replaces or removes the entries with the rest of the file. A record written before `module_entries`
+  reads as one with none, so it does not show a change by itself.
 
 ## Goals
 
