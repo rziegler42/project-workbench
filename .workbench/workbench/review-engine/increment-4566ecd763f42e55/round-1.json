@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "docs/decisions/2026-12-22-command-gate-reads-a-literal-agent-safe-call-as-data.md:3",
+      "problem": "The record remains `Status: Proposed`, but Increment A's stated outcome requires that the owner has accepted it at the `accept-decision` checkpoint.",
+      "severity": "blocker",
+      "suggestion": "Complete the required acceptance checkpoint and update the status line to the repository's accepted-record form before committing Increment A."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The record otherwise covers the required rule, exclusions, dependency rationale, refusals, alternatives, consequences, and probe evidence, but Increment A is incomplete without owner acceptance.",
+  "verdict": "changes_needed"
+}

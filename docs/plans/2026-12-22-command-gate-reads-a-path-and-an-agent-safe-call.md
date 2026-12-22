@@ -239,4 +239,28 @@ None.
 
 ## Result
 
-Empty until work starts.
+- **Approval:** approved on 2026-12-22 at `ask`, region `2aee9670…`. The plan was committed as `89522e2`.
+- **Security review:** on 2026-12-22 the owner agreed to the author's recommendation to run a security review of B on a copy before B
+  is committed.
+- **Increment A:**
+  - **The record:** `docs/decisions/2026-12-22-command-gate-reads-a-literal-agent-safe-call-as-data.md`, written from the template.
+    Before writing it, the author read:
+    - the four records that Scope names, and decision 3 of `2026-11-06`;
+    - `verify.py`, which starts no subprocess, and `cli._settings`, which refuses any argument.
+  - **A correction to the approved text:** the plan's Assumptions say that `doctor` launches check helpers. It does not: it starts no
+    helper. The record states this rightly, and the Assumptions are left as approved.
+  - **Reviewer agent, exchange 1 of 6:** no blocking findings. Six claims were wrong or unclear, and all six were applied:
+    - the command-position record is refined for these calls;
+    - `doctor` starts no helper;
+    - the Context names the gate's other freed forms;
+    - the gap rule is skipped too, with the single-quoted pattern characters noted for the security review;
+    - the evidence has a commit;
+    - the owner's agreement to the review is stated.
+  - **Engine round 1 of 3:** one finding, R1-F1: the record was still `Proposed`. Applied: the owner accepts it before the commit.
+  - **Reviewer agent, exchange 2 of 6:** no blocking findings. It confirmed the six fixes against the code. One wording point, N1, was
+    applied.
+  - **Verification:** `wb check` found no problems. `wb run groundwork preview` on the record reported no problem, with digest
+    `df13fad2…`.
+  - **Accepted:** the owner accepted the record at `ask` with `wb run groundwork accept`, which recorded sha256 `8de2cbfa…`.
+  - **Engine round 2 of 3,** on the accepted record: converged, no findings.
+  - **Committed** under `delegated`, after `wb increment-check`, with the plan file and the review files.

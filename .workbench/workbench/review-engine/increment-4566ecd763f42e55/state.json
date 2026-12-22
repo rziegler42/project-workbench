@@ -1,0 +1,90 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-22T18:46:57Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The owner accepts the record at the accept-decision checkpoint before the commit, and the next round reads the accepted status line"
+    }
+  ],
+  "format": 1,
+  "generation": 3,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-22-command-gate-reads-a-path-and-an-agent-safe-call.md#A",
+  "rounds": [
+    {
+      "at": "2026-12-22T18:39:29Z",
+      "bridge": "ask-codex",
+      "document_sha256": "2bf36b84931aa3b796276fa7493165ecbff8f52ec1cf07347cfb40fb2183aff2",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "blocker"
+        }
+      ],
+      "head": "89522e2977b016383e47f2dddbcc51a1e8650637",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "docs/decisions/2026-12-22-command-gate-reads-a-literal-agent-safe-call-as-data.md",
+          "a61790d30c3da0a22b32032a00540148084f44579bac3c1e8d55c53cbe2b714f"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "3b381c0fb27fbb985d65e231f4127c87b828be7b136c3bf18261d64fb3c25612",
+      "usage": {
+        "input_tokens": 108690,
+        "output_tokens": 1593,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-22T18:49:40Z",
+      "bridge": "ask-codex",
+      "document_sha256": "aa772dc5086125ff66c67cdaf931402acf2bff9328dca48be95dc6642dbe487b",
+      "file": "round-2.json",
+      "findings": [],
+      "head": "89522e2977b016383e47f2dddbcc51a1e8650637",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "paths": [
+        [
+          "docs/decisions/2026-12-22-command-gate-reads-a-literal-agent-safe-call-as-data.md",
+          "820170866227c2b29d2c84f1c577c2c1a51c8646ccfec3ec7095810a117f7d3d"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "c524e2d0b2a312f64a5c7a8ec703a93920072986ddddab3f3ec49f9e9d2b3530",
+      "usage": {
+        "input_tokens": 375711,
+        "output_tokens": 1923,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "c6406b11751abcece95ad641312cc8b7815e33738556ba3ca1d8eb4b625fe882",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}
