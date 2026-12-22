@@ -272,7 +272,8 @@ def stage(guarded, held, writer, packages, harness, distribution=None, version=N
     where = home if home is not None else default_home()
     origin = dict(resolved)[package_name]
     staged = harnessstage.stage(guarded.root, chosen, modules, snaps,
-                                preview._recorded_source(origin, package_name), version, where, held.path)
+                                preview._recorded_source(origin, package_name), version, where, held.path,
+                                project=project)
     warnings.extend(staged.warnings)
     inputs = (tuple(sorted(("package", info.name, info.tree_hash) for info in result.packages))
               + tuple(sorted(("module", m.package, m.name, m.declaration_hash, m.tree_hash) for m in result.modules))

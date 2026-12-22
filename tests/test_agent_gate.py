@@ -25,7 +25,7 @@ AGENTS = {"checker": CHECKER, "writer": WRITER, "runner": RUNNER, "plain": PLAIN
 AGENT_PATH = ".workbench/p/tool/harness/neutral/agents/%s.md"
 SESSION = "sess-1"
 NAME = "fixture"
-TEMPLATE = "/s-{uid}/{agent}"
+TEMPLATE = "/s-{uid}/{project}/{agent}"
 
 
 def module():
@@ -47,7 +47,10 @@ class Guarded(support_project.Project):
         layout["kinds"]["agent"]["hook"] = {"key": "hooks", "event": "PreToolUse", "timeout": 20, "block_code": 2}
         layout["kinds"]["agent"]["scratch"] = self.top + TEMPLATE
         self.gdist = support_harness.distribution(os.path.join(self.root, "guarded"), layout)
-        self.mine = os.path.join(self.top, "s-%d" % os.getuid())
+        # The user's level, then the project's: `mine` is the folder that holds this project's agent directories.
+        self.user = os.path.join(self.top, "s-%d" % os.getuid())
+        self.key = self.project_id[:16]
+        self.mine = os.path.join(self.user, self.key)
         self.pad = self.pad_of("checker")
 
     # --- the scratch directory
@@ -55,8 +58,14 @@ class Guarded(support_project.Project):
         return os.path.join(self.mine, agent)
 
     def mkpad(self, agent="checker"):
-        """Make the two levels the template adds, owner-only, as the gate would."""
-        for level in (self.mine, self.pad_of(agent)):
+        """Make the three levels the template adds, owner-only, as the gate would."""
+        for level in (self.user, self.mine, self.pad_of(agent)):
+            os.makedirs(level, exist_ok=True)
+            os.chmod(level, stat.S_IRWXU)
+
+    def mkmine(self):
+        """Make the user's and the project's levels, owner-only, and not the agent's."""
+        for level in (self.user, self.mine):
             os.makedirs(level, exist_ok=True)
             os.chmod(level, stat.S_IRWXU)
 
@@ -111,7 +120,7 @@ class Guarded(support_project.Project):
 
 class Writes(Guarded):
     def test_a_new_file_in_a_scratch_directory_that_does_not_exist_yet(self):
-        self.assertFalse(os.path.exists(self.mine))
+        self.assertFalse(os.path.exists(self.user))
         self.allowed(self.write(self.inside("notes.txt")))
         self.allowed(self.write(self.inside("deep/er/notes.txt")))
 
@@ -125,12 +134,13 @@ class Writes(Guarded):
         text = self.payload("Write", file_path=self.inside("big.txt"), content="y" * (1024 * 1024))
         self.allowed(self.call(text))
 
-    def test_the_guard_writes_only_the_two_levels_of_the_scratch_directory(self):
+    def test_the_guard_writes_only_the_three_levels_of_the_scratch_directory(self):
         before = (self.content(), self.content(self.store_root))
         self.allowed(self.write(self.inside("notes.txt")))
         self.refused(self.write(self.real + "/x.txt"))
         self.assertEqual(before, (self.content(), self.content(self.store_root)))
         self.assertEqual(["s-%d" % os.getuid()], os.listdir(self.top))
+        self.assertEqual([self.key], os.listdir(self.user))
         self.assertEqual(["checker"], os.listdir(self.mine))
         self.assertEqual([], os.listdir(self.pad))
 
@@ -176,7 +186,9 @@ class Writes(Guarded):
     def test_another_spelling_of_the_scratch_directory(self):
         self.mkpad()
         self.refused(self.write(os.path.join(self.mine, "CHECKER", "x")), "another way")
-        self.refused(self.write(os.path.join(self.top, "S-%d" % os.getuid(), "checker", "x")), "another way")
+        self.refused(self.write(os.path.join(self.top, "S-%d" % os.getuid(), self.key, "checker", "x")), "another way")
+        if self.key != self.key.upper():
+            self.refused(self.write(os.path.join(self.user, self.key.upper(), "checker", "x")), "another way")
         self.refused(self.write(os.path.join(self.mine, "ch\u0435cker", "x")), "not below")
 
     def test_another_spelling_is_refused_even_when_the_directory_does_not_exist(self):
@@ -198,8 +210,7 @@ class Writes(Guarded):
             self.assertEqual("keep", handle.read())
 
     def test_the_scratch_directory_or_an_ancestor_is_a_link(self):
-        os.makedirs(self.mine)
-        os.chmod(self.mine, stat.S_IRWXU)
+        self.mkmine()
         mine_too = os.path.join(self.outside, "mine")
         os.makedirs(mine_too)
         os.chmod(mine_too, stat.S_IRWXU)
@@ -234,7 +245,15 @@ class Writes(Guarded):
 
 
 class Scratch(Guarded):
-    """The directory is keyed by the user and the agent only, and the gate creates and checks its two levels."""
+    """The directory is keyed by the user, the project and the agent, and the gate creates and checks its three levels."""
+
+    def test_the_directory_is_keyed_by_the_project_that_holds_the_working_directory(self):
+        self.assertEqual(64, len(self.project_id))
+        self.assertEqual(os.path.join(self.top, "s-%d" % os.getuid(), self.project_id[:16], "checker"), self.pad)
+        self.allowed(self.write(self.inside("x")))
+        other = os.path.join(self.user, "0" * 16 if self.key != "0" * 16 else "1" * 16, "checker", "x")
+        err = self.refused(self.write(other), "not below the scratch directory")
+        self.assertIn(self.pad, err)
 
     def test_any_session_and_working_directory_name_the_same_directory(self):
         worktree = os.path.join(self.real, ".claude", "worktrees", "wt")
@@ -256,7 +275,7 @@ class Scratch(Guarded):
             with self.subTest(path):
                 self.refused(self.write(path), "not below the scratch directory")
 
-    def test_the_two_levels_are_created_owner_only_whatever_the_umask(self):
+    def test_the_three_levels_are_created_owner_only_whatever_the_umask(self):
         for umask in (0, 0o022, 0o077):
             with self.subTest(oct(umask)):
                 old = os.umask(umask)
@@ -264,10 +283,12 @@ class Scratch(Guarded):
                     self.allowed(self.write(self.inside("x")))
                 finally:
                     os.umask(old)
+                self.assertEqual(stat.S_IRWXU, self.mode(self.user))
                 self.assertEqual(stat.S_IRWXU, self.mode(self.mine))
                 self.assertEqual(stat.S_IRWXU, self.mode(self.pad))
                 os.rmdir(self.pad)
                 os.rmdir(self.mine)
+                os.rmdir(self.user)
 
     def test_nothing_is_created_for_an_agent_the_project_does_not_declare_as_confined(self):
         self.refused(self.write(self.inside("x", agent="nobody"), agent="nobody"), "exactly one is needed")
@@ -280,7 +301,7 @@ class Scratch(Guarded):
         self.assertEqual([], os.listdir(self.top))
 
     def test_a_level_with_any_group_or_other_bit(self):
-        for level in ("mine", "pad"):
+        for level in ("user", "mine", "pad"):
             for mode in (0o750, 0o705, 0o770, 0o707, 0o755, 0o710, 0o701):
                 with self.subTest((level, oct(mode))):
                     self.mkpad()
@@ -292,7 +313,7 @@ class Scratch(Guarded):
     def test_a_level_owned_by_another_user(self):
         self.mkpad()
         real_lstat = os.lstat
-        for level in (self.mine, self.pad):
+        for level in (self.user, self.mine, self.pad):
             def fake(path, *args, **kwargs):
                 found = real_lstat(path, *args, **kwargs)
                 if os.fspath(path) != level:
@@ -306,8 +327,7 @@ class Scratch(Guarded):
                     self.refused(self.write(self.inside("x")), "owned by another user")
 
     def test_a_level_that_is_a_file(self):
-        os.makedirs(self.mine)
-        os.chmod(self.mine, stat.S_IRWXU)
+        self.mkmine()
         with open(self.pad, "w") as handle:
             handle.write("x")
         os.chmod(self.pad, stat.S_IRUSR | stat.S_IWUSR)
@@ -327,16 +347,24 @@ class Scratch(Guarded):
         self.refused(self.write(self.inside("x")), "symbolic link")
         self.assertEqual([], os.listdir(moved))
 
-    def test_the_template_is_filled_from_the_uid_and_the_agent(self):
-        self.assertEqual(["a", "5", "x"], agent_gate.scratch_parts("/a/{uid}/{agent}", 5, "x"))
-        self.assertEqual(["tmp", "wb-agent-5", "a_b-c"],
-                         agent_gate.scratch_parts("/tmp/wb-agent-{uid}/{agent}", 5, "a_b-c"))
+    def test_the_template_is_filled_from_the_uid_the_project_and_the_agent(self):
+        ident = "0123456789abcdef" + "e" * 48
+        self.assertEqual(["a", "5", "0123456789abcdef", "x"],
+                         agent_gate.scratch_parts("/a/{uid}/{project}/{agent}", 5, ident, "x"))
+        self.assertEqual(["tmp", "wb-agent-5", "0123456789abcdef", "a_b-c"],
+                         agent_gate.scratch_parts("/tmp/wb-agent-{uid}/{project}/{agent}", 5, ident, "a_b-c"))
+
+    def test_a_project_id_that_is_not_sixty_four_hex_digits_fills_nothing(self):
+        for ident in ("", "0123456789abcdef", "A" * 64, "0" * 63 + "/", None):
+            with self.subTest(repr(ident)):
+                with self.assertRaises(gate_hook.Refusal):
+                    agent_gate.scratch_parts("/a/{uid}/{project}/{agent}", 5, ident, "x")
 
     def test_an_agent_name_the_renderer_would_refuse_fills_nothing(self):
         for agent in ("", "Checker", "a/b", "..", "-x", "a" * 65, "{uid}", "a b", "\u00e9"):
             with self.subTest(repr(agent)):
                 with self.assertRaises(gate_hook.Refusal):
-                    agent_gate.scratch_parts("/a/{uid}/{agent}", 5, agent)
+                    agent_gate.scratch_parts("/a/{uid}/{project}/{agent}", 5, "0" * 64, agent)
 
 
 class Commands(Guarded):
@@ -419,8 +447,7 @@ class Commands(Guarded):
         self.allowed(self.run_command(self.check()))
 
     def test_a_link_in_the_scratch_directory_on_the_way(self):
-        os.makedirs(self.mine)
-        os.chmod(self.mine, stat.S_IRWXU)
+        self.mkmine()
         os.symlink(self.outside, self.pad)
         self.refused(self.run_command(self.check()), "symbolic link")
 
@@ -513,7 +540,7 @@ class Forged(Guarded):
         self.assertFalse(os.path.exists(self.mine))
 
     def test_the_claude_template_keeps_out_every_project_below_the_temporary_folder(self):
-        template = "/private/tmp/wb-agent-{uid}/{agent}"
+        template = "/private/tmp/wb-agent-{uid}/{project}/{agent}"
         for path in ("/private/tmp/project", "/private/tmp", "/private/tmp/wb-agent-501/x", "/PRIVATE/TMP/p"):
             with self.subTest(path):
                 with self.assertRaises(gate_hook.Refusal):

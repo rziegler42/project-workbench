@@ -12,8 +12,8 @@ import unittest.mock
 
 from tests import support_harness, test_install
 from tests.test_preview import NOTES
-from workbench import (__version__, attach, cli, fetch, harnessstage, install, localmanifest,
-                       preview, projectfs, sources)
+from workbench import (__version__, attach, cli, fetch, harnessstage, install, layout, localmanifest,
+                       manifest, preview, projectfs, sources)
 
 MARKER = test_install.MARKER
 
@@ -49,6 +49,54 @@ class Base(test_install.InstallBase):
 
     def lines(self, place, *parts):
         return self.read(place, *parts).decode("utf-8").splitlines()
+
+
+
+class ConfinedAgent(Base):
+    """A confined agent installed by ``wb install`` names the scratch directory of the project the install creates: the
+    key is cut from the ID of the seed the install writes into the manifest, by the function the gate uses (plan
+    ``2026-12-21-agent-scratch-keyed-by-project-and-run``, A)."""
+
+    CHECKER = (b"---\nname: checker\ndescription: Runs a check\ntools: read, edit, shell\nwrites: scratch\n"
+               b"run: python3 {scratch}/check.py\n---\nCheck in {scratch}.\n")
+
+    def setUp(self):
+        Base.setUp(self)
+        confining = json.loads(json.dumps(support_harness.SYNTHETIC))
+        confining["kinds"]["agent"]["hook"] = {"key": "hooks", "event": "PreToolUse", "timeout": 20, "block_code": 2}
+        confining["kinds"]["agent"]["scratch"] = "/private/tmp/wb-test-{uid}/{project}/{agent}"
+        self.dist = support_harness.distribution(os.path.join(self.root, "confining"), confining)
+        self.synth = os.path.join(self.dist, "packages", support_harness.PACKAGE)
+
+    def confined(self):
+        files = dict(NOTES[1], **{"harness/neutral/agents/checker.md": self.CHECKER})
+        return self.notes(files=files)
+
+    def preview_with(self, place, path, seed):
+        out, err = io.StringIO(), io.StringIO()
+        code = preview.run(self.guarded, self.command(place, path), out, err, seed=seed, home=self.home,
+                           distribution=self.dist)
+        self.assertEqual(0, code, err.getvalue())
+        return out.getvalue()
+
+    def test_the_installed_agent_names_the_key_of_the_seed_in_the_manifest(self):
+        place = self.place()
+        code, out, err = self.install(place, self.confined())
+        self.assertEqual(0, code, err)
+        seed = json.loads(self.read(place, ".workbench", "manifest.json"))["seed"]
+        self.assertEqual(test_install.SEED, seed)
+        key = layout.project_key(manifest.project_id(seed))
+        text = self.read(place, ".fixture", "agents", "checker.md").decode()
+        self.assertIn("Check in /private/tmp/wb-test-%d/%s/checker.\n" % (os.getuid(), key), text)
+
+    def test_the_ask_digest_does_not_depend_on_the_seed_the_run_draws(self):
+        path = self.confined()
+        digests = []
+        for seed in ("11111111-2222-4333-8444-555555555555", "99999999-2222-4333-8444-555555555555"):
+            out = self.preview_with(self.place(), path, seed)
+            digests.append([line for line in out.splitlines() if line.startswith("digest: ")])
+        self.assertEqual(1, len(digests[0]), digests)
+        self.assertEqual(digests[0], digests[1])
 
 
 class Preview(Base):
@@ -114,8 +162,8 @@ class Preview(Base):
                 real = harnessstage.stage
                 calls = []
 
-                def changing(*args):
-                    staged = real(*args)
+                def changing(*args, **kwargs):
+                    staged = real(*args, **kwargs)
                     calls.append(1)
                     return staged if len(calls) < 2 else change(staged)
 

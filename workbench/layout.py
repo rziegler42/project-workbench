@@ -18,8 +18,9 @@ Keys, all optional (an absent key means ``none`` or empty):
     neutral tool to a list of the harness tool names that grant it. A neutral field or tool the
     layout does not map cannot be expressed by this harness, and the translation fails closed.
     An agent may also carry ``hook`` and ``scratch``, together, which describe a per-agent hook and the
-    template of the confined agent's scratch directory, keyed by the user and the agent (``_confinement``;
-    decision ``2026-12-07-workbench-names-the-agent-scratch-directory``). An agent that declares ``writes`` or ``run`` is
+    template of the confined agent's scratch directory, keyed by the user, the project and the agent (``_confinement``;
+    decisions ``2026-12-07-workbench-names-the-agent-scratch-directory`` and
+    ``2026-12-21-agent-scratch-keyed-by-project-and-run``). An agent that declares ``writes`` or ``run`` is
     installed only where both are present.
 ``local_settings``
     ``"none"``, or ``{"path", "format": "json", "actions", "rules", "absolute"}``: the per-clone
@@ -96,23 +97,40 @@ RULE_NAMES = {"shell": ("Bash",), "read": ("Read",), "write": ("Edit",), "web": 
 SETTINGS_KEYS = ("permissions",)
 AGENT_TOOLS_FIELD = "tools"
 MAX_SCRATCH_CHARS = 200
-SCRATCH_PLACEHOLDERS = ("uid", "agent")
-_SCRATCH_PART = re.compile(r"(?:[A-Za-z0-9._-]|\{(?:uid|agent)\})+\Z")
-_SCRATCH_PLACEHOLDER = re.compile(r"\{(uid|agent)\}")
+SCRATCH_PLACEHOLDERS = ("uid", "project", "agent")
+_SCRATCH_PART = re.compile(r"(?:[A-Za-z0-9._-]|\{(?:uid|project|agent)\})+\Z")
+_SCRATCH_PLACEHOLDER = re.compile(r"\{(uid|project|agent)\}")
+# The project's key in the scratch directory: the first 16 hex digits of the project ID, the SHA-256 of the
+# manifest's seed (decision ``2026-12-21-agent-scratch-keyed-by-project-and-run``, item 2).
+PROJECT_KEY_DIGITS = 16
+_PROJECT_ID = re.compile(r"[0-9a-f]{64}\Z")
+_PROJECT_KEY = re.compile(r"[0-9a-f]{%d}\Z" % PROJECT_KEY_DIGITS)
 # The name of a harness, and of a skill, agent or command rendered for one: the renderer and the agent gate both hold
 # a name to it, so the scratch directory a name fills is one the renderer would write for.
 NAME_PATTERN = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}\Z")
 
 
-def fill_scratch(template, uid, agent):
-    """The components of the scratch directory a valid layout `template` names for the user id `uid` and the agent
-    `agent`. ``ValueError`` for a uid that is not a whole number or an agent name outside ``NAME_PATTERN``. A
+def project_key(project_id):
+    """The key of the project whose ID is `project_id` (64 lower-case hex digits) in a scratch directory: its first
+    ``PROJECT_KEY_DIGITS`` digits. The renderer and the agent gate both cut the ID here, so they name the same
+    directory. ``ValueError`` for anything else."""
+    if not isinstance(project_id, str) or not _PROJECT_ID.match(project_id):
+        raise ValueError("the project ID is not 64 lower-case hex digits")
+    return project_id[:PROJECT_KEY_DIGITS]
+
+
+def fill_scratch(template, uid, project, agent):
+    """The components of the scratch directory a valid layout `template` names for the user id `uid`, the project key
+    `project` (``project_key``) and the agent `agent`. ``ValueError`` for a uid that is not a whole number, a key
+    that is not ``PROJECT_KEY_DIGITS`` lower-case hex digits, or an agent name outside ``NAME_PATTERN``. A
     placeholder spelled inside a filled value is never filled again."""
     if isinstance(uid, bool) or not isinstance(uid, int) or uid < 0:
         raise ValueError("the user id is not a whole number")
+    if not isinstance(project, str) or not _PROJECT_KEY.match(project):
+        raise ValueError("the project key is not %d lower-case hex digits" % PROJECT_KEY_DIGITS)
     if not isinstance(agent, str) or not NAME_PATTERN.match(agent):
         raise ValueError("the agent name is not one the renderer writes")
-    values = {"uid": str(uid), "agent": agent}
+    values = {"uid": str(uid), "project": project, "agent": agent}
     filled = _SCRATCH_PLACEHOLDER.sub(lambda match: values[match.group(1)], template)
     return [piece for piece in filled.split("/") if piece]
 
@@ -370,9 +388,11 @@ def _confinement(entry, where, out):
 
 
 def _scratch(template, where, out):
-    """An absolute path whose first segment is literal, with ``{uid}`` and ``{agent}`` each exactly once and no
-    other placeholder; every other character is a letter, digit, ``.``, ``_`` or ``-``. The directory is keyed
-    by the user and the agent only, never by anything the harness chooses at run time."""
+    """An absolute path whose first segment is literal, with ``{uid}``, ``{project}`` and ``{agent}`` each exactly
+    once and no other placeholder, and ``{uid}`` alone among the placeholders of the first segment that holds one, so
+    the user's own level comes first below the shared literal part; every other character is a letter, digit, ``.``, ``_`` or
+    ``-``. The directory is keyed by the user, the project and the agent, never by anything the harness chooses at
+    run time."""
     if not isinstance(template, str) or not template.startswith("/") or len(template) > MAX_SCRATCH_CHARS:
         out.add(where, "must be an absolute path of at most %d characters" % MAX_SCRATCH_CHARS)
         return
@@ -380,11 +400,16 @@ def _scratch(template, where, out):
     if len(parts) < 2 or any(part in ("", ".", "..") or not _SCRATCH_PART.match(part) for part in parts) \
             or "{" in parts[0]:
         out.add(where, "must be at least two plain segments (letters, digits, . _ - and the placeholders "
-                       "{uid} and {agent}), the first of them literal")
+                       "{uid}, {project} and {agent}), the first of them literal")
         return
     for name in SCRATCH_PLACEHOLDERS:
         if template.count("{%s}" % name) != 1:
             out.add(where, "{%s} must appear exactly once" % name)
+    first = next((part for part in parts if "{" in part), "")
+    if "{uid}" not in first:
+        out.add(where, "{uid} must be in the first segment that holds a placeholder")
+    elif len(_SCRATCH_PLACEHOLDER.findall(first)) != 1:
+        out.add(where, "{uid} must be alone among the placeholders of its segment, so that segment is the user's own level")
 
 
 def _kind_path(kind, path, where, out):

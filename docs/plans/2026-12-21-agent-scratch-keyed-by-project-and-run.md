@@ -79,8 +79,8 @@ When the plan is done:
 ## Completion criteria
 
 1. The Claude layout declares `/private/tmp/wb-agent-{uid}/{project}/{agent}`. The layout check refuses a template in which
-   `{uid}`, `{project}` or `{agent}` is missing or repeated, or in which the first segment that holds a placeholder does not
-   hold `{uid}`.
+   `{uid}`, `{project}` or `{agent}` is missing or repeated, in which the first segment that holds a placeholder does not
+   hold `{uid}`, or in which the segment that holds `{uid}` holds another placeholder.
 2. Two projects with different seeds get different directories, both in the rendered agent text and at the gate. A worktree
    nested in a main checkout gets the main checkout's directory.
 3. At install, a pinned token `{scratch}/<name>` is refused and `{scratch}/{run}/<name>` is admitted. The rendered text
@@ -129,7 +129,7 @@ commands are not changed yet.
      the same digest twice;
    - the gate fills the directory of the project that holds `cwd`, the same for a nested worktree.
 2. In `layout.py`, add `project` to the placeholders and the patterns. Add the rule that the first segment holding a placeholder
-   holds `{uid}`. Add `project_key(project_id)`, the one place the ID is cut to 16 digits. Make
+   holds `{uid}` and no other placeholder. Add `project_key(project_id)`, the one place the ID is cut to 16 digits. Make
    `fill_scratch(template, uid, project, agent)` check the key. Update the module and `_scratch` docstrings.
 3. In `harnessplan.translate`, take `project=None`, the full project ID, and cut it with `project_key`. Treat it as the uid is
    treated: a body that names `{scratch}` is skipped, with a report, when either is missing. Update its docstring.
@@ -223,6 +223,9 @@ its stated limits); `docs/specs/security-review.md` (the agent's fields, its bod
      within a project is cooperative; it is not a read boundary; the agent depends on its prompt; every project is refused
      until it is re-rendered; not every worktree; shared project keys, a copied seed included; leftovers grow; the gate
      writes two more levels;
+   - state the limit the security review of A and B found: the gate checks the run folder's path and then creates it by
+     path, so a process of the same user that swaps a level for a link between the two can have it create one empty,
+     owner-only folder outside the scratch directory; the write that follows goes by path as before;
    - state the one upgrade and re-render a project needs, and the two refusals of that window, the second naming no
      directory.
 3. State the same limits in `harness-modules.md`'s own list of limits.
@@ -266,6 +269,9 @@ No wider run is named.
   filesystem call, and the form is lower-case ASCII, so no case or Unicode spelling of another folder passes. Nothing caps
   how many run folders an agent makes, and they stay, so an agent steered by the reviewed tree could fill the user's own
   area with empty folders. It gains no access beyond what its writes already have.
+- **The run folder is created by path** after its path is checked, so a same-user link swap between the two can place
+  one empty folder outside the scratch directory (the security review of A and B, Low). It is recorded as a limit in C,
+  not narrowed in code: a re-check before the creation narrows the window but cannot close it.
 - **Package writes** in A and B need the owner's release of the approvals, and stale records it reports are deleted only on
   the owner's word.
 - **The upgrade overwrites this project's installed copies,** which hold uncommitted changes from the owner's earlier
@@ -307,4 +313,56 @@ No wider run is named.
 
 ## Result
 
-Empty until work starts.
+### Increments A and B — built in a scratch clone, stopped at the security review
+
+- **Built in a scratch clone** of `c56bbf9`: A changes 17 paths, B 9. Nothing is copied into the tree yet, and no `wb`
+  command was run in the clone.
+- **Tests first:** A's tests failed before its code (layout 7, harnessplan 29, gate 70, render 20, security-review 11,
+  claude 3); B's failed before its code (neutral 5, gate 162, render 20, harnessplan 30, install-attach 2,
+  security-review 10).
+- **Verification in the clone, after B:** `test_layout` 87, `test_module_asks` 25, `test_neutral` 52, `test_harnessplan`
+  78, `test_agent_gate` 79, `test_agent_render` 20, `test_install_attach` 21, `test_skill_names` 8, claude package 34
+  (12 skipped), security-review package 29: all OK. Not run: `wb verify`, which waits for the copy and the release.
+- **Security review** (Claude Code `security-reviewer`, model Opus 5.5), from the clone, of both increments. No Critical,
+  High or Medium finding. Two Low findings, which stop the run for the owner:
+  - **Path-based run folder creation:** a same-user link swap between the path check and the run folder's creation
+    can make one empty owner-only folder outside the scratch directory. A re-walk just before the creation narrows the
+    window but cannot close it; only the agent's own probes or another session of the user can make the swap.
+  - **The uid rule is looser than decision item 3:** a segment may hold `{uid}` beside another placeholder. Nothing reaches
+    it, because the template comes from the distribution.
+  - An incident during the review: the agent's first probe ran a script that an earlier review of another project had
+    left in the shared scratch directory. That script read that project's tree and ran its tests. It is the collision this
+    plan removes.
+- **The owner's decision on the findings,** 2026-12-21: as recommended. The uid rule is tightened in A (criterion 1, step
+  A.2) and the run-folder race is recorded as a limit in C. The plan was re-approved with those two changes (region
+  `d7722608`).
+- **The fix:** a second commit on A in the clone, `8910f77`. Its test refused the old rule first (1 failure), then
+  passed. B was replayed on top as `3ec7898`.
+- **Verification in the clone after the fix:** the ten runs listed above passed again, with the same counts.
+- **Reviewer agent on A** (Claude Code `reviewer`, Opus 5.5), 1 exchange. No blocking findings.
+  - Applied F1: this record now names the fix.
+  - Applied F2: the gate's usage line and commands-table row did not mention the run folder. They are corrected in B,
+    within the plan's Scope.
+- **Reviewer agent on B,** 1 exchange. No blocking findings.
+  - Applied F1: the skill's leftover "no directory to write in" is gone.
+  - Applied F3: the direct guard tests now assert they make nothing on the real path.
+  - Rejected F2, which said the fixed levels are made before the run name is checked. The run name has no bearing on
+    which levels are made, the order predates this plan, and the run name is checked before any filesystem call that
+    concerns the run, as criterion 4 states.
+  - The fixes are commit `ccc890f` in the clone. The security-review package (29), `test_skill_names` (8) and
+    `test_agent_gate` (79) were rerun and passed.
+### Increment A — done
+
+- **Copied into the tree** at the clone's `8910f77`, in one step. The owner released the approvals: 15 written, with 3
+  records of the earlier release left stale. Those stay until the owner says to delete them.
+- **Verification in the tree,** as A names it:
+  - `test_layout` 87, `test_harnessplan` 78, `test_agent_gate` 70, `test_agent_render` 20, `test_install_attach` 21 and
+    `test_module_asks` 25, all OK;
+  - claude package 34, OK, none skipped after the release;
+  - security-review package 27, OK;
+  - `wb verify packages/workbench --select claude security-review`: accepted, install order `claude`, `security-review`.
+- **Engine review,** `review-increment` at head `c56bbf9` (`gpt-5.6-terra`): converged in round 1 with no findings.
+- **Committed** under the owner's level `delegated`, after `wb increment-check`. The commit holds the reviewed list, this
+  plan and the engine's record. The release's three new approval records are left out, because the check admits only
+  paths the round read. They are committed on their own once the owner decides on the stale ones.
+- **From this commit on, the security reviewer is refused** in every project not yet upgraded and re-rendered.

@@ -69,7 +69,7 @@ def _item_id(kind, name):
 
 
 def translate(items, harness_layout, overrides, excludes, provides=declarations.HARNESS_CAPABILITIES,
-              harness_name=None, uid=None):
+              harness_name=None, uid=None, project=None):
     """Plan the files for ``items``.
 
     ``overrides`` maps ``(kind, name)`` to ``{relative path: bytes}``: for a skill the files below
@@ -79,11 +79,18 @@ def translate(items, harness_layout, overrides, excludes, provides=declarations.
     needs hooks is skipped even when the harness provides the installer's own hook. A confined agent
     (``writes`` or ``run``) is rendered with the hook that runs the agent gate, which names
     `harness_name`; without a name the command can take, it is skipped. Where a confined agent's body writes
-    ``{scratch}``, it is given the directory the gate fills for `uid` and the agent (``layout.fill_scratch``); with no
-    uid, such an agent is skipped. `uid` is passed in, never read here. Raises ``PlanError``.
+    ``{scratch}``, it is given the directory the gate fills for `uid`, the project whose ID is `project` and the agent
+    (``layout.project_key``, ``layout.fill_scratch``); with no uid or no project ID, such an agent is skipped. `uid` and
+    `project` are passed in, never read here. Raises ``PlanError``.
     """
     if uid is not None and (isinstance(uid, bool) or not isinstance(uid, int) or uid < 0):
         raise PlanError("the user id is not a whole number")
+    scratch_key = None
+    if project is not None:
+        try:
+            scratch_key = layout.project_key(project)
+        except ValueError as exc:
+            raise PlanError(str(exc))
     provides = tuple(name for name in provides if name != "hooks")
     found = layout.problems(harness_layout)
     if found:
@@ -128,12 +135,13 @@ def translate(items, harness_layout, overrides, excludes, provides=declarations.
                 continue
             hook = _agent_hook(spec, harness_name, item.name)
             if SCRATCH_TOKEN in item.body:
-                if uid is None:
-                    reports.append(Report("skipped", ident, "its text names its scratch directory, and no user id was "
-                                                            "given to fill it, so it is not installed"))
+                if uid is None or scratch_key is None:
+                    reports.append(Report("skipped", ident, "its text names its scratch directory, and no %s was "
+                                                            "given to fill it, so it is not installed"
+                                          % ("user id" if uid is None else "project ID")))
                     continue
                 item = item._replace(body=item.body.replace(
-                    SCRATCH_TOKEN, "/" + "/".join(layout.fill_scratch(spec["scratch"], uid, item.name))))
+                    SCRATCH_TOKEN, "/" + "/".join(layout.fill_scratch(spec["scratch"], uid, scratch_key, item.name))))
         if key in overrides:
             made = _override(item, spec, overrides[key])
             problem = _unrestricted(spec, made[0][1]) if item.kind == "agent" else None

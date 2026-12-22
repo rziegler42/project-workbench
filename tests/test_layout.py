@@ -575,7 +575,7 @@ class AgentAndSettingsTables(unittest.TestCase):
 
 
 HOOK = {"key": "hooks", "event": "PreToolUse", "timeout": 20, "block_code": 2}
-SCRATCH = "/private/tmp/fixture-{uid}/{agent}"
+SCRATCH = "/private/tmp/fixture-{uid}/{project}/{agent}"
 
 
 def confining(hook=HOOK, scratch=SCRATCH):
@@ -642,13 +642,46 @@ class ConfinementEntries(unittest.TestCase):
                         "/tmp/{UID}/{agent}", "/tmp/{uid}/{agent}/{agent}", "/tmp/{uid}/{uid}/{agent}",
                         "/tmp/{agent}", "/tmp/{uid}", "/tmp/s-{uid}",
                         "/tmp/{uid}/{session_id}/{agent}", "/tmp/{cwd_key}/{uid}/{agent}",
-                        "/private/tmp/claude-{uid}/{cwd_key}/{session_id}/scratchpad"):
+                        "/private/tmp/claude-{uid}/{cwd_key}/{session_id}/scratchpad",
+                        "/tmp/s-{uid}/{agent}", "/private/tmp/wb-agent-{uid}/{agent}",
+                        "/tmp/s-{uid}/{project}/{project}/{agent}", "/tmp/s-{uid}/{project}/{agent}/{uid}",
+                        "/tmp/{project}/{uid}/{agent}", "/tmp/p-{project}/s-{uid}/{agent}",
+                        "/tmp/{agent}/{uid}/{project}", "/tmp/s-{uid}/{PROJECT}/{agent}"):
             self.bad(confining(scratch=scratch), "layout.kinds.agent.scratch")
 
+    def test_the_users_level_comes_first_below_the_literal_part(self):
+        for scratch in ("/tmp/{project}/{uid}/{agent}", "/tmp/{agent}/{project}/{uid}"):
+            self.bad(confining(scratch=scratch), "first segment that holds a placeholder")
+        for scratch in ("/tmp/s-{uid}{project}/{agent}", "/tmp/{project}{uid}/{agent}", "/tmp/{uid}-{project}/{agent}",
+                        "/tmp/{uid}{project}{agent}", "/tmp/s-{uid}-{agent}/{project}"):
+            self.bad(confining(scratch=scratch), "{uid} must be alone among the placeholders of its segment")
+        self.bad(confining(scratch="/tmp/s-{uid}/{agent}"), "{project} must appear exactly once")
+        self.bad(confining(scratch="/tmp/s-{uid}/{project}/{project}/{agent}"), "{project} must appear exactly once")
+
     def test_the_scratch_template_forms_that_are_accepted(self):
-        for scratch in ("/var/tmp/s-{uid}/{agent}", "/private/tmp/wb-agent-{uid}/{agent}",
-                        "/tmp/fixture-{uid}/{agent}/pad", "/tmp/{uid}-{agent}"):
+        for scratch in ("/var/tmp/s-{uid}/{project}/{agent}", "/private/tmp/wb-agent-{uid}/{project}/{agent}",
+                        "/tmp/fixture-{uid}/{project}/{agent}/pad", "/tmp/{uid}/{project}-{agent}",
+                        "/tmp/u-{uid}-x/{project}/{agent}"):
             self.assertEqual(layout.problems(confining(scratch=scratch)), [], scratch)
+
+    def test_the_project_key_is_the_first_sixteen_digits_of_the_id(self):
+        ident = "0123456789abcdef" + "f" * 48
+        self.assertEqual("0123456789abcdef", layout.project_key(ident))
+        for bad in ("", "0" * 63, "0" * 65, "A" * 64, "g" * 64, "0" * 16, None, 5, b"0" * 64, " " + "0" * 63):
+            with self.subTest(repr(bad)):
+                with self.assertRaises(ValueError):
+                    layout.project_key(bad)
+
+    def test_the_template_is_filled_with_the_user_the_project_key_and_the_agent(self):
+        self.assertEqual(["private", "tmp", "fixture-5", "0123456789abcdef", "x"],
+                         layout.fill_scratch(SCRATCH, 5, "0123456789abcdef", "x"))
+        self.assertNotEqual(layout.fill_scratch(SCRATCH, 5, "0123456789abcdef", "x"),
+                            layout.fill_scratch(SCRATCH, 5, "0123456789abcdee", "x"))
+        for key in ("", "0123456789ABCDEF", "0123456789abcde", "0123456789abcdef0", "{agent}", "../../x" + "0" * 9,
+                    "0" * 64, None):
+            with self.subTest(repr(key)):
+                with self.assertRaises(ValueError):
+                    layout.fill_scratch(SCRATCH, 5, key, "x")
 
     def test_the_limits_are_never_a_harness_field(self):
         for field in neutral.CONFINED_FIELDS:

@@ -50,7 +50,7 @@ class Rendered(Attaches):
         text = self.read(AGENTS % "checker").decode()
         self.assertIn("Check in %s.\n" % self.pad_of("checker"), text)
         self.assertNotIn("{scratch}", text)
-        self.assertIn("/s-%d/checker" % os.getuid(), self.pad_of("checker"))
+        self.assertIn("/s-%d/%s/checker" % (os.getuid(), self.project_id[:16]), self.pad_of("checker"))
         self.assertTrue(self.read(AGENTS % "writer").decode().endswith("---\nWrite.\n"))
 
     def test_an_agent_without_limits_is_written_as_before(self):

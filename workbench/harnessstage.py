@@ -178,12 +178,13 @@ def confinement_notes(done):
             "other folder the agent's edit and shell tools are not limited." % owners[path] for path in done.confined]
 
 
-def stage(store_root, harness, modules, snaps, source, version, home, root):
+def stage(store_root, harness, modules, snaps, source, version, home, root, project=None):
     """Translate and render for `harness` (a ``verify.Verified``), over `modules` in install
     order, whose snapshots are `snaps`. `source` is where the harness package came from and
     `home` the home directory the rendered rules name (None when it is not known) and `root` the project directory
-    the rendered rules may name (the edit gate's hook protects its settings file by that path). Returns a
-    ``Staged``; raises ``Refused``. Nothing is read from or written to a project."""
+    the rendered rules may name (the edit gate's hook protects its settings file by that path). `project` is the
+    project's ID, which keys a confined agent's scratch directory; the caller reads it from the manifest's seed.
+    Returns a ``Staged``; raises ``Refused``. Nothing is read from or written to a project."""
     layout = harness.module.layout
     tree, overrides, excludes = inputs(modules, snaps, harness.name)
     if sum(len(data) for files in overrides.values() for data in files.values()) \
@@ -193,7 +194,7 @@ def stage(store_root, harness, modules, snaps, source, version, home, root):
     try:
         done = harnessplan.translate(neutral.read_items(tree), layout, overrides, excludes,
                                      provides=harness.module.provides, harness_name=harness.name,
-                                     uid=os.getuid())
+                                     uid=os.getuid(), project=project)
         files = [harnessplan.render_root(layout)] + list(done.files)
         files = [item for item in files if item is not None]
         settings = None

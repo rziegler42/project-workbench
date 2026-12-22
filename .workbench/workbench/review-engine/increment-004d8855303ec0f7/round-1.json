@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 1,
+  "summary": "Increment A matches the plan: the project key is validated and applied consistently in layout rendering, installation/attachment staging, and the agent gate; the Claude template, documentation, and relevant tests are aligned. All supplied working-tree hashes matched.",
+  "verdict": "no_meaningful_changes"
+}

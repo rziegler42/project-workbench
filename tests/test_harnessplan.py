@@ -520,6 +520,8 @@ class ConfinedAgents(unittest.TestCase):
     # --- the scratch directory written into the body (plan 2026-12-07-agent-gate-owns-its-scratch-directory, D)
 
     SCRATCHED = CONFINED.replace(b"You check.\n", b"Write under {scratch} only; run {scratch}/check.py.\n")
+    PROJECT = "ab" * 32
+    KEY = "ab" * 8
 
     def scratched(self, **kw):
         from tests.test_layout import confining
@@ -527,19 +529,38 @@ class ConfinedAgents(unittest.TestCase):
         return run(layout=kw.pop("layout", confining()), found=items(**{"agents/checker.md": self.SCRATCHED}), **kw)
 
     def test_the_scratch_path_is_written_into_a_confined_agents_body(self):
-        data = by_path(self.scratched(uid=501))[".fixture/agents/checker.md"].data.decode()
-        self.assertIn("Write under /private/tmp/fixture-501/checker only; run /private/tmp/fixture-501/checker/check.py.\n",
-                      data)
+        data = by_path(self.scratched(uid=501, project=self.PROJECT))[".fixture/agents/checker.md"].data.decode()
+        here = "/private/tmp/fixture-501/%s/checker" % self.KEY
+        self.assertIn("Write under %s only; run %s/check.py.\n" % (here, here), data)
         self.assertNotIn("{scratch}", data)
 
     def test_the_path_is_the_one_the_gate_fills_for_the_same_uid_and_agent(self):
         from tests.test_layout import SCRATCH
         from workbench import agent_gate
-        data = by_path(self.scratched(uid=7))[".fixture/agents/checker.md"].data.decode()
-        self.assertIn("/" + "/".join(agent_gate.scratch_parts(SCRATCH, 7, "checker")) + " only", data)
+        data = by_path(self.scratched(uid=7, project=self.PROJECT))[".fixture/agents/checker.md"].data.decode()
+        self.assertIn("/" + "/".join(agent_gate.scratch_parts(SCRATCH, 7, self.PROJECT, "checker")) + " only", data)
+
+    def test_two_projects_get_two_directories(self):
+        first = by_path(self.scratched(uid=7, project="ab" * 32))[".fixture/agents/checker.md"].data
+        second = by_path(self.scratched(uid=7, project="ac" * 32))[".fixture/agents/checker.md"].data
+        self.assertNotEqual(first, second)
+        self.assertIn(b"/fixture-7/acacacacacacacac/checker ", second)
+
+    def test_a_body_that_names_its_scratch_directory_without_a_project_id_skips_the_agent(self):
+        result = self.scratched(uid=501)
+        self.assertNotIn(".fixture/agents/checker.md", by_path(result))
+        reported = [r for r in levels(result, "skipped") if r.item == "agent/checker"]
+        self.assertEqual(len(reported), 1)
+        self.assertIn("project ID", reported[0].message)
+
+    def test_a_project_id_that_is_not_sixty_four_hex_digits_is_refused(self):
+        for project in ("ab" * 8, "AB" * 32, "", 5, "ab" * 31 + "a/"):
+            with self.subTest(repr(project)):
+                with self.assertRaises(harnessplan.PlanError):
+                    self.scratched(uid=501, project=project)
 
     def test_a_body_that_names_its_scratch_directory_without_a_uid_skips_the_agent(self):
-        result = self.scratched()
+        result = self.scratched(project=self.PROJECT)
         self.assertNotIn(".fixture/agents/checker.md", by_path(result))
         reported = [r for r in levels(result, "skipped") if r.item == "agent/checker"]
         self.assertEqual(len(reported), 1)
@@ -560,9 +581,9 @@ class ConfinedAgents(unittest.TestCase):
         for uid in (True, -1, "501", 5.0):
             with self.subTest(repr(uid)):
                 with self.assertRaises(harnessplan.PlanError):
-                    self.scratched(uid=uid)
+                    self.scratched(uid=uid, project=self.PROJECT)
 
     def test_translate_reads_no_uid_of_its_own(self):
         with mock.patch("os.getuid", side_effect=AssertionError("translate read the process's uid")):
-            self.scratched(uid=501)
+            self.scratched(uid=501, project=self.PROJECT)
             self.scratched()

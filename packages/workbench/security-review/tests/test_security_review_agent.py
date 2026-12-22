@@ -52,9 +52,14 @@ def agent_text():
     return neutral_tree()[PATH].decode()
 
 
+# A project ID for the tests that do not install a project: the key is its first 16 digits.
+PROJECT = "0123456789abcdef" + "0" * 48
+KEY = PROJECT[:16]
+
+
 def scratch():
     template = layout.facts(claude()["layout"])["agent_gate"][2]
-    return agent_gate.scratch_parts(template, os.getuid(), AGENT)
+    return agent_gate.scratch_parts(template, os.getuid(), PROJECT, AGENT)
 
 
 class Declared(unittest.TestCase):
@@ -102,11 +107,12 @@ class Rendered(unittest.TestCase):
     def plan(self, document=None):
         document = document or claude()
         return harnessplan.translate(neutral.read_items(neutral_tree()), document["layout"], {}, {},
-                                     provides=document["provides"], harness_name="claude", uid=os.getuid())
+                                     provides=document["provides"], harness_name="claude", uid=os.getuid(),
+                                     project=PROJECT)
 
     def test_the_rendered_agent_names_the_directory_the_gate_fills_and_no_placeholder(self):
         text = {f.path: f.data.decode() for f in self.plan().files}[".claude/agents/%s.md" % AGENT]
-        here = "/private/tmp/wb-agent-%d/%s" % (os.getuid(), AGENT)
+        here = "/private/tmp/wb-agent-%d/%s/%s" % (os.getuid(), KEY, AGENT)
         self.assertEqual(here, "/" + "/".join(scratch()))
         self.assertIn("Your scratch directory is `%s`" % here, text)
         self.assertIn("python3 -I -B %s/probe1.py" % here, text)
@@ -156,8 +162,8 @@ class Guarded(unittest.TestCase):
     def command(self, text):
         agent_gate.command_allowed(text, item().run, self.scratch)
 
-    def test_the_scratch_directory_is_the_one_the_layout_names_for_the_user_and_the_agent(self):
-        self.assertEqual(["private", "tmp", "wb-agent-%d" % os.getuid(), AGENT], self.scratch)
+    def test_the_scratch_directory_is_the_one_the_layout_names_for_the_user_the_project_and_the_agent(self):
+        self.assertEqual(["private", "tmp", "wb-agent-%d" % os.getuid(), KEY, AGENT], self.scratch)
 
     def test_a_write_below_the_scratch_directory_is_let_through(self):
         for name in ("probe1.py", "notes/result.txt", "copy/pkg/module.py"):

@@ -13,11 +13,13 @@ write or run and the template of the scratch directory. In order, for every call
 
 1. The input is one JSON object of at most ``gate_hook.MAX_TRANSPORT`` bytes with a string ``cwd``, a string
    ``session_id``, a string ``tool_name`` and an object ``tool_input``. The session id is not used.
-2. The scratch directory is filled from the layout's template, the user id and the agent name, and from nothing the
-   harness chooses at run time (decision ``2026-12-07-workbench-names-the-agent-scratch-directory``). ``cwd`` must be a
-   plain absolute path. A working directory or project root at or below the template's literal leading part (the part
-   before its first placeholder) is a refusal, since the agent can build a project there.
-3. The agent is declared by exactly one installed module, and declares ``writes`` or ``run``.
+2. ``cwd`` must be a plain absolute path. A working directory or project root at or below the scratch template's
+   literal leading part (the part before its first placeholder) is a refusal, since the agent can build a project
+   there.
+3. The agent is declared by exactly one installed module, and declares ``writes`` or ``run``. The scratch directory
+   is then filled from the layout's template, the user id, the key of the project that holds ``cwd`` (the first 16
+   hex digits of its ID) and the agent name, and from nothing the harness chooses at run time (decisions
+   ``2026-12-07-workbench-names-the-agent-scratch-directory`` and ``2026-12-21-agent-scratch-keyed-by-project-and-run``).
 4. Only then, the levels the template adds below its literal part are made owner-only where they are missing, and
    checked: the literal part must be a real directory with the sticky bit, and each added level a real directory owned by
    the user that grants no group or other permission. A link at any of them is a refusal.
@@ -31,7 +33,7 @@ write or run and the template of the scratch directory. In order, for every call
    to ``<name>`` by the rules of step 6. Nothing is run, expanded or parsed by a shell here.
 
 A refusal of a path or a command names the scratch directory. Nothing is written in the project or the store; the only
-writes are the levels of step 4, at most two for the Claude layout's template.
+writes are the levels of step 4, at most three for the Claude layout's template.
 """
 
 import errno
@@ -58,11 +60,11 @@ OWNER_ONLY = stat.S_IRWXU
 
 
 def declared(cwd, agent):
-    """``(project root, neutral.Item)`` of the confined agent `agent` that exactly one installed module of the project holding
-    `cwd` declares, or ``Refusal``. The module's ``module.json`` and the agent's file must each equal the hash the
+    """``(project root, project ID, neutral.Item)`` of the confined agent `agent` that exactly one installed module of the
+    project holding `cwd` declares, or ``Refusal``. The module's ``module.json`` and the agent's file must each equal the hash the
     manifest records."""
     try:
-        root, _, installed = approvalcmd.installed_modules(cwd)
+        root, ident, installed = approvalcmd.installed_modules(cwd)
     except approvalcmd.ApprovalError as exc:
         raise Refusal(str(exc))
     found = []
@@ -90,17 +92,17 @@ def declared(cwd, agent):
     if not (item.writes or item.run):
         raise Refusal("the agent %s declares no writes and no run, so it is not a confined agent"
                       % display.ascii_text(agent)[:64])
-    return root, item
+    return root, ident, item
 
 
 # --- the scratch directory and the paths below it ----------------------------------------------
 
 
-def scratch_parts(template, uid, agent):
-    """The components of the scratch directory the layout's `template` names for the user `uid` and the agent `agent`,
-    or ``Refusal``. It reads and writes nothing."""
+def scratch_parts(template, uid, project, agent):
+    """The components of the scratch directory the layout's `template` names for the user `uid`, the project whose ID
+    is `project` and the agent `agent`, or ``Refusal``. It reads and writes nothing."""
     try:
-        return layout.fill_scratch(template, uid, agent)
+        return layout.fill_scratch(template, uid, layout.project_key(project), agent)
     except ValueError as exc:
         raise Refusal(str(exc))
 
@@ -251,11 +253,11 @@ def decide(facts, agent, document):
         raise Refusal("the hook input needs a string cwd, a string session_id, a string tool_name and an object "
                       "tool_input")
     edits, shells, template = facts
-    scratch = scratch_parts(template, os.getuid(), agent)
     gate_hook.check_cwd(cwd)
     keep_out(template, cwd)
-    root, item = declared(cwd, agent)
+    root, ident, item = declared(cwd, agent)
     keep_out(template, root)
+    scratch = scratch_parts(template, os.getuid(), ident, agent)
     prepare(template, scratch)
     if tool in edits and item.writes:
         place(given.get(EDIT_FIELD), scratch)
