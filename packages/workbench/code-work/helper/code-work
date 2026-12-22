@@ -981,7 +981,8 @@ def command_resume(root, out, err):
             too_long += 1
         else:
             listed.append(_resume_line(path, status_of(values[0]), labels))
-    if len(listed) > MAX_RESUME:
+    # The bound counts every plan under way, shown or not.
+    if len(listed) + unnamed + too_long > MAX_RESUME:
         problems.append("%s: more than %d plans are under way" % (PLANS, MAX_RESUME))
     if problems:
         raise Refused("; ".join(problems[:3]) + ("; more problems are not listed" if len(problems) > 3 else ""))

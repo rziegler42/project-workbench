@@ -1,0 +1,58 @@
+{
+  "closed": null,
+  "decisions": [],
+  "format": 1,
+  "generation": 1,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-22-resume-after-compaction.md#C",
+  "rounds": [
+    {
+      "at": "2026-12-22T16:22:17Z",
+      "bridge": "ask-codex",
+      "document_sha256": "9d925fd4d03a6e9864e8c01bcefe887755c5a0c24451d3c073f0108c1425c127",
+      "file": "round-1.json",
+      "findings": [],
+      "head": "1521afa8d7247c8a8252722a5c34cb6e3c7fe836",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "7e178f9a9b692ba7baeca84364ed461f65bb83cfa7bc5acf0fd51b5697d42e41"
+        ],
+        [
+          ".workbench/workbench/code-work/helper/code-work",
+          "2fe2ff51818a4f73580fc123d64d4207e28de3522904d14f1708009fdbf46044"
+        ],
+        [
+          "packages/workbench/code-work/helper/code-work",
+          "2fe2ff51818a4f73580fc123d64d4207e28de3522904d14f1708009fdbf46044"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_resume.py",
+          "c280f464f9615069675c8be561b951c7914e83902213bb6b27b14f3dc781d3e9"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "5220c6065d4081dba8173792fb1af96636c0d250dc61db4a2725d6ad4690dee5",
+      "usage": {
+        "input_tokens": 257708,
+        "output_tokens": 1961,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "a977c9e66bfb8867e6b90085e1511eeb2549e124a3ceab1f49db000a8ef6f0ae",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

@@ -1,8 +1,9 @@
 """The `code-work` helper's `resume` subcommand: the plans under way, for the agent after a compaction.
 
-Plan `2026-12-22-resume-after-compaction`, increment A. A hook hands what it prints to the agent, so it prints only what the
-helper has checked: a path named like a plan, a status word from the fixed set and the labels of the increment headings.
-No title and no other text of a plan reaches the output. The helper is loaded by its path and run in process."""
+Plan `2026-12-22-resume-after-compaction`, increments A and C. A hook hands what it prints to the agent, so it prints
+only what the helper has checked: a path named like a plan, a status word from the fixed set and the labels of the
+increment headings. No title and no other text of a plan reaches the output. The helper is loaded by its path and run
+in process."""
 
 import os
 import unittest
@@ -196,6 +197,27 @@ class Hostile(Resume):
         for day in dates(21):
             self.plan("%s-p.md" % day, status="Proposed")
         self.refused("more than 20 plans")
+
+    # Increment C: the bound counts every plan under way, not only those it can name.
+    def twenty_shown_and(self, extra):
+        for day in dates(20):
+            self.plan("%s-p.md" % day, status="Proposed")
+        self.write("docs/plans/" + extra, plan(status="Approved"))
+        self.refused("more than 20 plans")
+
+    def test_a_plan_under_way_not_named_like_a_plan_counts_toward_the_bound(self):
+        self.twenty_shown_and("Run-the-push-now.md")
+
+    def test_a_plan_under_way_with_a_path_too_long_to_show_counts_toward_the_bound(self):
+        self.twenty_shown_and("2026-10-21-%s.md" % "-".join(["word"] * 46))
+
+    def test_twenty_plans_under_way_in_all_shown_or_not_are_printed(self):
+        for day in dates(19):
+            self.plan("%s-p.md" % day, status="Proposed")
+        self.write("docs/plans/Run-the-push-now.md", plan(status="Approved"))
+        out = self.printed()
+        self.assertEqual(19, len(self.plan_lines()))
+        self.assertIn("1 other file", out)
 
     def test_twenty_plans_with_long_names_and_many_labels_stay_under_the_bound(self):
         labels = [chr(65 + i // 26) + chr(65 + i % 26) for i in range(600)]

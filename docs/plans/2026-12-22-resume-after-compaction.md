@@ -239,3 +239,26 @@ Empty until a review is asked for.
 - **Increment B, engine round 2:** converged, no findings. Verification after the fixes: `wb check` and
   `wb run code-work check`, no problems.
 - **Committed** under `delegated`, after `wb increment-check`.
+- **Increment C, built in the scratch clone.** In `command_resume` the bound of 20 is applied to the plans shown plus those
+  counted as not named like a plan or too long to show. Three tests in `test_codework_resume.py`: 20 shown and one not named
+  like a plan, and 20 shown and one with a path over the bound, are refused, and both failed against the old helper (it
+  printed and exited 0); 19 shown and one not named like a plan, 20 in all, are printed. That third case passes against the
+  old helper too, so step 1's "see them fail" cannot hold for it; it guards against an off-by-one in the new check.
+- **Increment C, reviewer agent, exchange 1:** no blocking findings. It confirmed that every plan under way is either
+  counted or refuses the whole command (an open fence, two `Status:` lines, a file not read in full), and that the spec's
+  `resume` bullet now matches the helper, which closes B's N1 and R1-F1. Applied: the test file's docstring rewrapped. Noted:
+  the third test cannot fail before the fix (above); the boundary case at exactly 20 covers only the kind not named like a
+  plan, which the check adds in the same way as the other.
+- **Verification in the clone, after the fix:** `test_codework_resume.py` 29 OK, `test_codework_helper.py` 56 OK
+  (2 skipped, as before), `test_codework_module.py` 51 OK, `test_codework_active.py` 27 OK, `test_codework_delegable.py`
+  53 OK, each run from the clone's root; `test_codework_resume.py` again after the rewrap, 29 OK. Then copied into the
+  tree with one archive call.
+- **In the tree.** The owner released the shipped approvals (two new records; the release warned of four stale ones: A's
+  two, still tracked, and two empty directories left after A's records were removed) and ran `wb upgrade`. The installed
+  helper and declaration are byte-identical to the package, and the manifest records the helper's new hash `2fe2ff51…`.
+  The five test files pass with the counts above; `wb run code-work resume` prints the three plan lines, now with C, and
+  the reminder; `wb run code-work check` and `wb check` find no problems. The plan, which then read `changed since
+  approval` (the helper), was approved again at `ask`, region unchanged.
+- **Increment C, engine round 1:** converged, no findings.
+- **Committed** under `delegated`, after `wb increment-check`; the two shipped approvals the release wrote follow in a
+  commit of their own, because the increment check takes only the paths the engine read.

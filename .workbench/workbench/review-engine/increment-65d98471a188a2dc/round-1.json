@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 1,
+  "summary": "Increment C correctly counts listed, misnamed, and overlong active plan files toward the 20-plan resume bound. The shipped helper matches the package source and the manifest hash is updated consistently.",
+  "verdict": "no_meaningful_changes"
+}
