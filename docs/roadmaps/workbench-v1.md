@@ -1039,18 +1039,20 @@ the next user).
 
 ### module-hook-rendering — Hooks that a module declares, rendered by the installer
 
-**Outcome:** a module that ships a hook for a harness declares it (the event, the matcher, the timeout and the shipped file), and
-`wb install` writes the entry into the harness's per-clone settings file when that harness is in use, so that the owner does not paste it
-by hand. The hook runs through the launcher, so its bytes are pinned, and it is shown in plain terms when the module is approved,
-previewed before it is written, and removed or replaced on upgrade. A harness that carries no hooks receives none. It also carries the
-status-line advisor moved from `compaction-support`: a script shipped under a module's `harness/claude/`, which shows the `/compact`
-line when the context is above 60% of the automatic compaction window and the working tree is clean.
+**Outcome:** a first-party module that ships an advisory hook for a harness, or a status line, declares it (the event, the matcher, the
+timeout and one of its own declared commands), and the installer writes the entry into the harness's per-clone settings file when that
+harness is in use, so that the owner does not paste it by hand. The hook runs through the launcher as `wb run <command> <argument>`, so
+its bytes are pinned, and it is shown in plain terms when the module is approved, previewed before it is written, and written, replaced
+or removed by a rerender. A harness that carries no hooks receives none. It also carries the status-line advisor moved from
+`compaction-support`: a read-only command of `safe-git`, which shows the `/compact` line when the context is above 60% of the automatic
+compaction window and the working tree is clean.
 **Dependencies:** `claude-harness` complete, and `compaction-support` complete with its hook proven in use, or a second module that
 declares a hook.
-**Boundary:** the generic hook declaration in the module manifest, the harness layout fields that say which events and keys a harness
-accepts, the launcher form for a shipped hook, the approval display and the preview, the removal on upgrade, `wb doctor`, and the specs
-that describe them; a security review of the installer's new write is part of it. Not part of it: a hook that decides or records for the
-owner (those stay in the user-level configuration, outside a project's reach), a status-line entry written without the owner's choice
+**Boundary:** the generic hook and status-line declaration in the module manifest, the harness layout fields that say which events and
+keys a harness accepts, the launcher form, the approval display and the preview, the rendering at attach and rerender, `wb doctor`, and
+the specs that describe them; a security review of the installer's new write is part of it. Not part of it: a hook that decides or
+records for the owner (those stay in the user-level configuration, outside a project's reach), an entry declared by a module outside the
+first-party package (a later candidate), a status-line entry written without the owner's choice
 (it replaces a user-level one, so it is an opt-in), any change to the edit gate or the command gate, and a harness other than Claude.
 **Promotion trigger:** one of the two dependencies above is met and the owner chooses to begin.
 
