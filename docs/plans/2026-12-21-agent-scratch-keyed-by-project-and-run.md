@@ -410,3 +410,42 @@ No wider run is named.
   - Rejected R2-F1, minor: two unrelated seeds sharing the 64-bit key is negligible, and a copied seed is already a
     stated limit.
 - **Committed** under `delegated`, after `wb increment-check`.
+
+### Increment D — done
+
+- **The owner** upgraded and re-rendered this project and `~/projects/sc2bot`, as the second project. sc2bot's re-render
+  had nothing to change, and both rendered agents held the run form.
+- **First attempt:** two `security-reviewer` runs at once from this session (`main-b4342d81`, `main-8d5fbf4a`), and one
+  from a session in sc2bot that the owner started (`main-10f2d69c`). No worktree run was tried, on the owner's choice of
+  this session's recommendation; the reason given, that a worktree would hold no agent, was wrong. sc2bot's run came 3
+  minutes 42 seconds later. Each wrote and ran `probe1.py` with its own marker; none was refused.
+- **Engine review, round 1** (`gpt-5.6-terra`) of that record, at head `ce369e0`: two blocking findings, both applied.
+  R1-F1, the two projects' runs were not at once; R1-F2, no worktree session ran.
+- **Second attempt, on the owner's word:** a worktree at `.claude/worktrees/d` on a new local branch `scratch-d-probe`, and
+  a probe that prints its marker and the time, sleeps 60 seconds, and prints them again. The owner started sessions in
+  the worktree (`scratch-d-probe-7214d109`) and in sc2bot (`main-ef548485`); this session ran `main-ba133308`. All three
+  were running for the same 49 seconds, by their reported times, and none was refused.
+- **Verification:** each marker was reported only by its own run, and the folders differ: the main checkout's and the
+  worktree's under this project's key `72937f3ff8ad1e09`, and sc2bot's under `89cae77750c7bed7`. This session checked on
+  disk the folders, each `probe1.py`'s marker, the owner-only modes, and the worktree's clean `git status`.
+- **Recorded** in `harness-modules.md`, "Reviews in two projects, keyed by project and run", with a provenance line.
+- **Whole-plan checks after D:** `wb check` and `wb run code-work check` (145 plans) found no problems.
+- **Reviewer agent** (Claude Code `reviewer`, Opus 5.5), 1 exchange. No blocking findings. Applied all seven:
+  - what made sc2bot's agent file current is stated as not established, and the re-render's note is kept;
+  - the worktree reason is given as the owner's choice and the "no agent" reasoning as untested, since superseded by
+    the second attempt;
+  - the partial outcome was stated, since met by the second attempt;
+  - the conclusion claims only that each run wrote in its own folder, and no read boundary;
+  - the levels checked are named, the times read as last written, and the gap as 3 minutes 42 seconds;
+  - the unrecorded session modes and models, the assumed same binary, and the inferred skill use in sc2bot are stated;
+  - the whole-plan checks are recorded.
+- **Engine review, round 2,** on the second attempt's record: converged, no findings. **Round 3 of 3,** after the
+  reviewer's wording fixes: converged, no findings.
+- **Reviewer agent, second exchange,** on the final record: no blocking findings. Applied all five, as wording fixes: the
+  commands that were run, the folders that were checked, the second attempt's exact times, writes outside a run folder as
+  not established, and the worktree, the branch and the run folders as left in place.
+- **Reviewer agent, third exchange:** no blocking findings. Applied one: this list now names the run folders too.
+  Rejected two: the second attempt's folders were listed by `ls -laT` after its runs ended, so "after each attempt"
+  stands; and "prints only its own marker" describes the code `cat` showed in each file.
+- **Left in place, to remove on the owner's word:** the worktree `.claude/worktrees/d`, the local branch
+  `scratch-d-probe`, and every run folder of both attempts.

@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "docs/specs/harness-modules.md:521-528",
+      "problem": "The recorded evidence expressly says that the second project's run was not simultaneous with the two runs in this project. Increment D's outcome requires two reviews in two projects at once, and its verification requires markers from concurrent cross-project runs.",
+      "severity": "blocker",
+      "suggestion": "Run and record concurrent security-reviewer sessions in the two projects, then update the subsection with their folders, markers, timestamps, and verification."
+    },
+    {
+      "id": "R1-F2",
+      "location": "docs/specs/harness-modules.md:521-525",
+      "problem": "The required session from a worktree on another branch was not run. Increment D step 2 explicitly requires that third session, so the increment's prescribed live-run coverage is incomplete.",
+      "severity": "blocker",
+      "suggestion": "Start the required security-reviewer session from a worktree on another branch, record its result alongside the other runs, and verify that its marker and run folder are distinct."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The new record accurately identifies that the required cross-project concurrency and worktree session were not established; therefore it does not meet Increment D.",
+  "verdict": "changes_needed"
+}

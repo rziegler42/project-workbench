@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 2,
+  "summary": "Increment D’s record now documents overlapping main-checkout, worktree, and second-project runs with distinct folders and markers, plus stated limits and provenance.",
+  "verdict": "no_meaningful_changes"
+}

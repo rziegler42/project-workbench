@@ -491,6 +491,57 @@ background agent's report as the main session relayed it; neither main session c
   allows, and the gate, not the harness, refuses a write into the project. The prompt named no path (it said "your scratch"),
   so the agent took the path from its rendered body or its own reasoning; the body's text was not read.
 
+### Reviews in two projects, keyed by project and run (Claude Code 2.1.355, 2026-12-22)
+
+Recorded by increment D of plan `2026-12-21-agent-scratch-keyed-by-project-and-run`, with this repository at `ce369e0` and
+Python 3.15.0. The Claude Code version was read in this session; that sc2bot's session ran the same binary is assumed. The
+mode and the model of each session were not recorded. The working tree held uncommitted installed copies under
+`.workbench/` from the owner's upgrade. The owner upgraded and re-rendered this project and `~/projects/sc2bot`. The
+sc2bot re-render preview the owner pasted listed every file as left as it is, noted that the harness module differs from
+the one recorded at attach, and printed `nothing to change`; what had already made sc2bot's agent file current, an earlier
+re-render or another step, is not established. Both projects' rendered `security-reviewer.md` held the `{scratch}/{run}/`
+form, read by grep.
+
+- **How each run was started:** with a run name of the branch part and eight hex digits from `secrets.token_hex(4)`, and a
+  prompt to write `probe1.py` in its run folder, run it once with its pinned command, and report the run folder and the
+  output, touching nothing in the project tree. Runs this session started went in the background, as the skill says. The
+  owner started the others in sessions of their own and pasted back each reply; that those followed the skill is inferred
+  from the run name's form and the reply. Every report below is the agent's, relayed by its session.
+- **First attempt, 06:52 to 06:56,** with a probe that printed one marker. This session started two runs at once,
+  `main-b4342d81` and `main-8d5fbf4a`, in `/private/tmp/wb-agent-501/72937f3ff8ad1e09/security-reviewer/<run>/`; each printed
+  `marker workbench <run>`. A session in sc2bot ran `main-10f2d69c`, in
+  `/private/tmp/wb-agent-501/89cae77750c7bed7/security-reviewer/main-10f2d69c`, printing `marker sc2bot main-10f2d69c`. No run
+  was refused. The run folders were last written at 06:52:12, 06:52:13 and 06:55:55, so sc2bot's run came 3 minutes 42
+  seconds later and did not overlap. No worktree run was tried.
+- **Second attempt, 07:14:25 to 07:15:36,** with a probe that prints its marker and `time.time()`, sleeps 60 seconds,
+  and prints them again, so the overlap shows in the output. A worktree at `.claude/worktrees/d` on the local branch
+  `scratch-d-probe`, made by `git worktree add` from `ce369e0`, held no `.claude/` of its own. Its session found the agent
+  all the same, which matches the earlier run above.
+
+  | Session | Run | Run folder below `/private/tmp/wb-agent-501/` | Start | End |
+  |---|---|---|---|---|
+  | sc2bot | `main-ef548485` | `89cae77750c7bed7/security-reviewer/main-ef548485/` | 1797941665.19 | 1797941725.21 |
+  | worktree | `scratch-d-probe-7214d109` | `72937f3ff8ad1e09/security-reviewer/scratch-d-probe-7214d109` | 1797941665.89 | 1797941725.90 |
+  | main checkout | `main-ba133308` | `72937f3ff8ad1e09/security-reviewer/main-ba133308/` | 1797941676.31 | 1797941736.32 |
+
+  Each printed `marker sc2bot`, `marker worktree` or `marker workbench`, followed by its own run name, and no run was
+  refused. All three were running from 1797941676.31 to 1797941725.21, local time 07:14:36 to 07:15:25, 49 seconds.
+- **Checked on disk by this session** with `ls -laT` after each attempt, `ls -ldT` and `cat`: every run folder of both
+  attempts exists, and each `probe1.py` prints only its own run's marker. The user level `/private/tmp/wb-agent-501`,
+  both key folders, both agent levels and every run folder are `drwx------`. `git status --short` in the worktree printed
+  nothing. The flat folder of the earlier form, `/private/tmp/wb-agent-501/security-reviewer`, is still there and was
+  not touched.
+- **Not established:** any refusal case, which the security review of A and B tested on a copy; what each run read, since
+  reads were not logged; any write outside its run folder, since writes were not logged and only the worktree's
+  `git status` was read; and each run's output beyond its report.
+- **Left in place:** the worktree at `.claude/worktrees/d`, the local branch `scratch-d-probe`, and every run folder of both
+  attempts.
+- **Conclusion:** three runs at once, in the main checkout, in a worktree on another branch and in a second project, each
+  wrote and ran its probe in a folder of its own, by its report and the folders on disk. The worktree's run shares this
+  project's key, and sc2bot's run has a key of its own; no run's file was overwritten by another's. This shows
+  no read boundary, which the run folders are not (see the limits below). In the same project, the runs are told apart
+  by the branch part and the suffix of the run name; across projects, by the key.
+
 ### As built, and its limits
 
 Recorded by `claude-harness` (`docs/plans/2026-10-20-claude-harness.md`), each limit found in
