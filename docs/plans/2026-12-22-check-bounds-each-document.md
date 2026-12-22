@@ -1,6 +1,6 @@
 # The document check of `wb check` bounds each document, with a large total as a backstop
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-22
 Candidate: none (a bound in an existing check was crossed a second time by the ordinary growth of the tracked documents)
 Specs: harness-modules
