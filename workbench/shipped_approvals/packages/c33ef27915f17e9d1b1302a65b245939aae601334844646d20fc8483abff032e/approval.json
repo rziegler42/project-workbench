@@ -33,7 +33,7 @@
     {
       "declaration_hash": "1a990443a41cfc459566c65b9368a82946d39c240a4b7ca0ee162906d7c780aa",
       "name": "code-work",
-      "tree_hash": "ccd404a7850b436119a669ee8433ab981ee2364fa2731837df779ee10af72e91"
+      "tree_hash": "f7f3db2a4d3b146b2bacd084aa017869c9325f7f8a54b14f25cc4998f9507ec5"
     },
     {
       "declaration_hash": "aab082d93bc550753a71da234962ec7f8e1bcc6d866de92a386de8766dcf8724",
@@ -78,6 +78,6 @@
   ],
   "subject": "workbench",
   "time": "1970-01-01T00:00:00Z",
-  "tree_hash": "761f8642571f83e0fe37d1d31ab96a503258ff417e91dac1208db6ebe62ca1f1",
+  "tree_hash": "04c334f12a47a0794839fb69194b14de8c25208495708b459a2dd8da2033b198",
   "workbench_version": "0.1.0"
 }
