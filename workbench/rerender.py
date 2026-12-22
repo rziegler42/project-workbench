@@ -377,9 +377,8 @@ def run(guarded, command, stdin, out, err, distribution=None, version=None, whic
             out.write(render(plan))
             if not plan.changes:
                 return 0
-            out.write("\nTo re-render, type the first %d characters of the digest shown above and press Enter.\n"
-                      "Anything else cancels and writes nothing.\n> " % confirm.CONFIRM_CHARS)
-            out.flush()
+            out.write("\n")
+            confirm.prompt(out, plan.digest, "re-render", "the digest", "writes nothing")
             if not confirm.typed_matches(stdin, plan.digest):
                 out.write("cancelled: nothing was written\n")
                 return 1

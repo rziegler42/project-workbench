@@ -111,9 +111,8 @@ def _run(guarded, spelling, stdin, out, err, version, state):
         with target.open_target(spelling, guarded.root) as held:
             plan = enrollplan.examine(guarded, held, version)
             out.write(enrollplan.render(plan, held.path))
-            out.write("\nTo enroll this clone, type the first %d characters of the digest shown above and press Enter.\n"
-                      "Anything else cancels and writes nothing.\n> " % confirm.CONFIRM_CHARS)
-            out.flush()
+            out.write("\n")
+            confirm.prompt(out, plan.digest, "enroll this clone", "the digest", "writes nothing")
             if not confirm.typed_matches(stdin, plan.digest):
                 out.write("cancelled: nothing was written\n")
                 return 1

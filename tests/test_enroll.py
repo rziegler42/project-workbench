@@ -10,6 +10,7 @@ import shutil
 import unittest
 import unittest.mock
 
+from tests import support_confirm
 from tests import test_upgrade_pins as pin_tests
 from tests import test_upgrade_preview as base_tests
 from workbench import (__version__, acknowledgement, approve, cli, confirm, enrollplan, installplan, manifest, pins,
@@ -40,6 +41,8 @@ class Enroll(pin_tests.Pins):
             def readline(this, *a):
                 if during:
                     during()
+                if callable(answer):
+                    return answer(out.getvalue()) + "\n"
                 if answer is not None:
                     return answer + "\n"
                 digest = [line for line in out.getvalue().splitlines() if line.startswith("digest: ")][-1]
@@ -97,10 +100,17 @@ class Writing(Enroll):
         self.assertEqual((0, ""), (code, err), out)
         self.assertIn("command: enroll", out)
         self.assertIn("baselines to record:", out)
-        self.assertIn("type the first %d characters of the digest" % confirm.CONFIRM_CHARS, out)
+        support_confirm.check_shown(self, out)
+        self.assertIn("To enroll this clone, type the confirmation code", out)
         self.assertIn("enrolled %d paths" % len(self.entries()[0]), out)
         for word in ("acknowledge", "upgrade", "attach"):
             self.assertIn(word, out.rsplit("enrolled", 1)[1])
+
+    def test_the_code_typed_as_shown_in_groups_enrolls(self):
+        self.new_machine()
+        code, out, err = self.run_it(answer=support_confirm.as_shown)
+        self.assertEqual((0, ""), (code, err), out)
+        self.assertIn("enrolled", out)
 
     def test_it_writes_no_pin(self):
         self.new_machine()

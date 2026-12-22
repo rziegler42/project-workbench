@@ -1,0 +1,221 @@
+{
+  "closed": null,
+  "decisions": [],
+  "format": 1,
+  "generation": 2,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-22-one-confirmation-code-for-the-owner-typed-commands.md#A",
+  "rounds": [
+    {
+      "at": "2026-12-22T16:56:05Z",
+      "bridge": "ask-codex",
+      "document_sha256": "de9e53a39274eb3604d855d7a97c0add147223725e608c19473d6b731c9c4100",
+      "file": "round-1.json",
+      "findings": [],
+      "head": "3d2dfd9e8a436e969b0d78d67a83505abfe982c8",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "docs/specs/module-boundary.md",
+          "7902299c8ed4de9f8a48b44631747a574b1370681dd27fb392a65b26f77176a5"
+        ],
+        [
+          "tests/support_confirm.py",
+          "30610155dc8977142d911d3380449cfcd371ca9bf1af5b4c55eff06c976fcc5e"
+        ],
+        [
+          "tests/test_acknowledge.py",
+          "453aed40c388b8c5c475f8ae6fd4bd644f01710f8f799874b88c0fc21245d1d2"
+        ],
+        [
+          "tests/test_add.py",
+          "4bfd355be83d421d0f5510ffc232a973f2cbc204562befb303a58e969c79ffe2"
+        ],
+        [
+          "tests/test_enroll.py",
+          "a8a879cfd431b002e312cd0cea52c131c9f703f7bd49e245f4672cd9d9112f55"
+        ],
+        [
+          "tests/test_install.py",
+          "a6afafef70e82ef4250df5a02ce13f4a7bc372b18e8a55b6a03ea3b67714d6b4"
+        ],
+        [
+          "tests/test_install_levels.py",
+          "ddf4a24c46c75cbf77463c9e73d150e522c69c8ca1bfb48ca3e8198e5bd257d3"
+        ],
+        [
+          "tests/test_recover.py",
+          "9b8a320918336587eb42e7c1125126724d0d94389a71d255c59c0e80f2d92555"
+        ],
+        [
+          "tests/test_rerender.py",
+          "a108315e67c4908f7dba0f3ea7730f7b266032b63298c82b5bd99caa81612f52"
+        ],
+        [
+          "tests/test_upgrade.py",
+          "4d9862ff82b151c74d2eaa6d1dad3d0d478451286498b14ff461cbe370fc0ad0"
+        ],
+        [
+          "tests/test_wbkit_confirmcode.py",
+          "cda68f2b7d5c3b3586ab4d21ec8f05c8b73482c2d4b5d51e59af9d9ad9f166f4"
+        ],
+        [
+          "workbench/acknowledge.py",
+          "4a7631eb8066bef8eb00e81cdafdd28910d460d5bd767662cc1c83f3907288fa"
+        ],
+        [
+          "workbench/confirm.py",
+          "4e66388ba41f26bba6fee2b90001f1d43cbb4b55d71c6dc1a6b65051f6f24811"
+        ],
+        [
+          "workbench/enroll.py",
+          "8a1f17eeb6de02d78221f6061f724f2d542d127074c6735b87ea366b7598ecce"
+        ],
+        [
+          "workbench/install.py",
+          "ec17509f2ab9d71a9d7331eccd7df62e93c521a230099b869b66ff69260dcd8b"
+        ],
+        [
+          "workbench/recover.py",
+          "af9a2b429468f2000be56115f919b2174a9ca07f3c503e255e9181eea2a3d1ed"
+        ],
+        [
+          "workbench/rerender.py",
+          "a4d2d300784f65160b29c1fb2cef508454a2bfbd15a09fa88b2a03807f93115b"
+        ],
+        [
+          "workbench/upgrade.py",
+          "5eee08e9814c4ea8117d8014552ad2cc26e4e6fe14969a98424794cd51a8a26b"
+        ],
+        [
+          "workbench/wbkit/confirmcode.py",
+          "e730037e3b3e23d0c71365710983019fc847882fca02eee1a3e16fc6e75ac299"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "97f7fa51f4c00305e0eb373f38c54ffb0ef3a874667bb03a3cc3757487a97dee",
+      "usage": {
+        "input_tokens": 443178,
+        "output_tokens": 4552,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    },
+    {
+      "at": "2026-12-22T17:00:44Z",
+      "bridge": "ask-codex",
+      "document_sha256": "d9c50238eca257c457a617869451a3e21876d19c39f7b79711be149453a9f43f",
+      "file": "round-2.json",
+      "findings": [],
+      "head": "3d2dfd9e8a436e969b0d78d67a83505abfe982c8",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "paths": [
+        [
+          "docs/specs/module-boundary.md",
+          "b689b90ad7a00197f9c6cfbea34644704272aea174e2b12a87326a1403fac2d5"
+        ],
+        [
+          "tests/support_confirm.py",
+          "30610155dc8977142d911d3380449cfcd371ca9bf1af5b4c55eff06c976fcc5e"
+        ],
+        [
+          "tests/test_acknowledge.py",
+          "aa6b6e842b02feaa4870d6ff9a4aaaefc9dbed04d43d276b43b7944f619ba642"
+        ],
+        [
+          "tests/test_add.py",
+          "4bfd355be83d421d0f5510ffc232a973f2cbc204562befb303a58e969c79ffe2"
+        ],
+        [
+          "tests/test_enroll.py",
+          "a8a879cfd431b002e312cd0cea52c131c9f703f7bd49e245f4672cd9d9112f55"
+        ],
+        [
+          "tests/test_install.py",
+          "a6afafef70e82ef4250df5a02ce13f4a7bc372b18e8a55b6a03ea3b67714d6b4"
+        ],
+        [
+          "tests/test_install_levels.py",
+          "ddf4a24c46c75cbf77463c9e73d150e522c69c8ca1bfb48ca3e8198e5bd257d3"
+        ],
+        [
+          "tests/test_recover.py",
+          "b7514e2dc465262c928a51c4ecd9ed7c5b43ba2afd501f83b40806a8fb196c19"
+        ],
+        [
+          "tests/test_rerender.py",
+          "a108315e67c4908f7dba0f3ea7730f7b266032b63298c82b5bd99caa81612f52"
+        ],
+        [
+          "tests/test_upgrade.py",
+          "4d9862ff82b151c74d2eaa6d1dad3d0d478451286498b14ff461cbe370fc0ad0"
+        ],
+        [
+          "tests/test_wbkit_confirmcode.py",
+          "d7b1f967d17c196a5ff1cbd59c9fdf1d44b7ff76b9538c4c5019231fdf985d21"
+        ],
+        [
+          "workbench/acknowledge.py",
+          "4a7631eb8066bef8eb00e81cdafdd28910d460d5bd767662cc1c83f3907288fa"
+        ],
+        [
+          "workbench/confirm.py",
+          "f2b4ca2792f815c7147fc78df30ac7d291a31769d94a56f0f8429655c5d4f284"
+        ],
+        [
+          "workbench/enroll.py",
+          "8a1f17eeb6de02d78221f6061f724f2d542d127074c6735b87ea366b7598ecce"
+        ],
+        [
+          "workbench/install.py",
+          "ec17509f2ab9d71a9d7331eccd7df62e93c521a230099b869b66ff69260dcd8b"
+        ],
+        [
+          "workbench/recover.py",
+          "af9a2b429468f2000be56115f919b2174a9ca07f3c503e255e9181eea2a3d1ed"
+        ],
+        [
+          "workbench/rerender.py",
+          "a4d2d300784f65160b29c1fb2cef508454a2bfbd15a09fa88b2a03807f93115b"
+        ],
+        [
+          "workbench/upgrade.py",
+          "5eee08e9814c4ea8117d8014552ad2cc26e4e6fe14969a98424794cd51a8a26b"
+        ],
+        [
+          "workbench/wbkit/confirmcode.py",
+          "1e024c3c804d1e552b90e672912e328cf6dc1a3ff549348ecb8b946b469bfeae"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "6ea5e29c4523f6827391efb22adcd57bd5a07ce493dee22ec73fbc823201441a",
+      "usage": {
+        "input_tokens": 702194,
+        "output_tokens": 5230,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "4f35057906d5ca13b9cedc0e87d616e4ed7a1f171642a1defbde71107a0df5e5",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

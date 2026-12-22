@@ -263,10 +263,8 @@ def _run(guarded, command, stdin, out, err, distribution, seed, version, which, 
                 out.write("\nThe level of wb %s is none here, so nothing is asked: it is applied now.\n" % verb)
                 out.flush()
             else:
-                out.write("\nTo %s, type the first %d characters of the digest shown above and "
-                          "press Enter.\nAnything else cancels and writes nothing.\n> "
-                          % (verb, CONFIRM_CHARS))
-                out.flush()
+                out.write("\n")
+                confirm.prompt(out, plan.digest, verb, "the digest", "writes nothing")
                 if not confirm.typed_matches(stdin, plan.digest):
                     out.write("cancelled: nothing was written\n")
                     return 1

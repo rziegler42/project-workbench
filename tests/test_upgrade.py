@@ -5,7 +5,7 @@ import sys
 import unittest
 import unittest.mock
 
-from tests import support
+from tests import support, support_confirm
 from tests import test_upgrade_preview as base_tests
 from workbench import acknowledgement, approve, cli, manifest, projectfs, store
 
@@ -42,6 +42,8 @@ class Upgrade(base_tests.UpgradePreview):
             def readline(this, *a):
                 if during:
                     during()
+                if callable(answer):
+                    return answer(out.getvalue()) + "\n"
                 if answer is not None:
                     return answer + "\n"
                 digest = [x for x in out.getvalue().splitlines() if x.startswith("digest: ")][0]
@@ -750,6 +752,17 @@ class Terminal(base_tests.UpgradePreview):
         self.assertEqual((0, ""), (code, error), output)
         self.assertIn("nothing was committed", output)
         self.assertEqual(base_tests.NOTES2[1]["scripts/run.sh"], self.read(SCRIPT))
+
+    def test_the_code_typed_as_shown_in_groups_in_a_terminal_upgrades(self):
+        code, output, error = self.drive(support_confirm.as_shown)
+        self.assertEqual((0, ""), (code, error), output)
+        support_confirm.check_shown(self, output)
+        self.assertIn("To upgrade, type the confirmation code", output)
+        self.assertEqual(base_tests.NOTES2[1]["scripts/run.sh"], self.read(SCRIPT))
+
+    def test_the_code_typed_in_capitals_upgrades(self):
+        code, output, error = self.drive(lambda shown: support_confirm.as_shown(shown).upper())
+        self.assertEqual((0, ""), (code, error), output)
 
     def test_any_other_text_in_a_terminal_writes_nothing(self):
         before = self.tree(self.place)

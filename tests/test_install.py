@@ -9,7 +9,7 @@ import tempfile
 import unittest
 import unittest.mock
 
-from tests import support
+from tests import support, support_confirm
 from tests.test_preview import HARNESS, NOTES, decl
 from workbench import (approvals, approve, cli, fetch, firstparty, install, manifest, preview, projectfs, settings,
                        sources, store, verify)
@@ -563,7 +563,7 @@ class InstallTest(InstallBase):
         self.assertEqual(0, code)
         code, out, err = self.run_install(place, path, seed=SEED)
         self.assertEqual(0, code, err)
-        head = out.split("\nTo install, type", 1)[0]
+        head = out.split("\nConfirmation code: ", 1)[0]
         head = re.sub(r"digest: [0-9a-f]{64}\n", "", head)
         text = shown.getvalue().replace("preview only: nothing was written\n", "")
         text = re.sub(r"%s\ndigest: [0-9a-f]{32}\n" % re.escape(preview.ASK_NOTE), "", text)  # the preview's ask digest
@@ -766,6 +766,13 @@ class InstallTerminalTest(InstallBase):
         self.assertTrue(os.path.isfile(os.path.join(self.project, ".workbench", "manifest.json")))
         self.assertFalse(os.path.exists(os.path.join(self.project, MARKER)))
         self.assertEqual(1, len(os.listdir(os.path.join(self.store_root, "projects"))))
+
+    def test_the_code_typed_as_shown_in_groups_in_a_terminal_installs(self):
+        code, output, error = self.drive(support_confirm.as_shown)
+        self.assertEqual((0, ""), (code, error), output)
+        support_confirm.check_shown(self, output)
+        self.assertIn("To install, type the confirmation code", output)
+        self.assertTrue(os.path.isfile(os.path.join(self.project, ".workbench", "manifest.json")))
 
     def test_any_other_text_in_a_terminal_writes_nothing(self):
         code, output, error = self.drive("no")

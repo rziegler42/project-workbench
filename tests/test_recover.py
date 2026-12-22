@@ -9,7 +9,8 @@ import sys
 import unittest
 import unittest.mock
 
-from tests import support
+from tests import support, support_confirm
+from workbench.wbkit import confirmcode
 from tests import test_add
 from tests import test_install
 from tests import test_upgrade
@@ -56,6 +57,8 @@ def run_recover(case, place, answer=None, before=None, args=(), store_root=None)
         def readline(this, *a):
             if before:
                 before()
+            if callable(answer):
+                return answer(out.getvalue()) + "\n"
             if answer is not None:
                 return answer + "\n"
             digests = [x for x in out.getvalue().splitlines() if x.startswith("digest: ")]
@@ -134,6 +137,18 @@ class RecoverInstall(InstallBase):
         self.assertTrue(os.path.isdir(place))
         self.assertEqual(0, self.run_install(place, path, seed=SEED)[0])
         self.assertEqual(wanted, self.finished(place))
+
+    def test_the_code_typed_as_shown_in_groups_clears_the_marker(self):
+        path, place = self.good(), self.place()
+        with unittest.mock.patch.object(projectfs.Writer, "create_git",
+                                        side_effect=OSError("disk full")):
+            self.assertEqual(3, self.run_install(place, path, seed=SEED)[0])
+        code, out, err = run_recover(self, place, support_confirm.as_shown)
+        self.assertEqual((0, ""), (code, err), out)
+        support_confirm.check_shown(self, out)
+        self.assertIn("To clear the marker, type the confirmation code", out)
+        self.assertIn("Anything else cancels and removes nothing.", out)
+        self.assertIn("cleared the marker", out)
 
     def test_every_point_among_the_files_clears_to_a_target_install_accepts(self):
         path = self.good()
@@ -496,7 +511,7 @@ class Answers(InstallBase):
 
     def test_typed_ahead_input_is_discarded(self):
         place = self.stopped()
-        with unittest.mock.patch.object(confirm, "discard_typed_ahead") as discard:
+        with unittest.mock.patch.object(confirmcode, "discard_typed_ahead") as discard:
             run_recover(self, place, "no")
         discard.assert_called_once()
 

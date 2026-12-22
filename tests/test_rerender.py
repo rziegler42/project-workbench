@@ -11,6 +11,7 @@ import re
 import unittest
 import unittest.mock
 
+from tests import support_confirm
 from tests.test_approve_levels import Ask
 from workbench import attach, cli, levels, rendering, rerender, rules
 
@@ -354,6 +355,8 @@ class Ticks(io.StringIO):
     def readline(self, *args):
         if self.during:
             self.during()
+        if callable(self.answer):
+            return self.answer(self.out.getvalue()) + "\n"
         if self.answer is not None:
             return self.answer + "\n"
         return DIGEST.search(self.out.getvalue()).group(1)[:12] + "\n"
@@ -494,11 +497,18 @@ class Write(Base):
         self.assertIn("nothing to change", out)
         self.assertEqual(before, self.snapshot())
 
-    def test_the_prompt_names_the_characters_to_type(self):
+    def test_the_prompt_shows_the_confirmation_code_of_the_digest(self):
         self.loosened()
         out = self.rerender()[1]
-        self.assertIn("type the first 12 characters of the digest", out)
-        self.assertLess(out.index("digest: "), out.index("type the first 12"))
+        support_confirm.check_shown(self, out)
+        self.assertLess(out.index("digest: "), out.index("Confirmation code: "))
+        self.assertIn("To re-render, type the confirmation code", out)
+
+    def test_the_code_typed_as_shown_in_groups_re_renders(self):
+        self.loosened()
+        code, out, err = self.rerender(answer=support_confirm.as_shown)
+        self.assertEqual((0, ""), (code, err), out)
+        self.assertNotIn("cancelled", out)
 
     def test_the_allow_rules_survive_and_are_listed_before_the_prompt(self):
         self.edit_live(lambda doc: doc["permissions"].__setitem__("allow", ["Bash(ls)", "Bash(pwd)"]))
@@ -506,7 +516,7 @@ class Write(Base):
         code, out, err = self.rerender()
         self.assertEqual((0, ""), (code, err), out)
         self.assertEqual(["Bash(ls)", "Bash(pwd)"], self.live()["permissions"]["allow"])
-        self.assertLess(out.index("kept: Bash(ls)"), out.index("type the first 12"))
+        self.assertLess(out.index("kept: Bash(ls)"), out.index("Confirmation code: "))
         self.assertEqual("none", self.level("wb install"))
 
     def test_an_entry_the_new_file_will_not_have_is_gone_after_the_run_and_was_listed(self):
@@ -702,7 +712,7 @@ class Write(Base):
         self.levels(wb_install="none", wb_rerender="none")
         self.assertEqual("block", self.level("wb rerender"))
         out = self.rerender(answer="no")[1]
-        self.assertIn("type the first 12", out)
+        self.assertIn("Confirmation code: ", out)
 
 
 class Relaxed(Base):

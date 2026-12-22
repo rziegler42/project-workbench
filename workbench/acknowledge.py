@@ -365,10 +365,8 @@ def _run(guarded, spelling, stdin, out, err, version, log=None, digest=None):
                 out.write("\nThe level of acknowledge-first-tier is none here, so nothing is asked: it is acknowledged now.\n")
                 out.flush()
             else:
-                out.write("\nTo acknowledge these changes, type the first %d characters of the digest "
-                          "shown above and press Enter.\nAnything else cancels and writes nothing.\n> "
-                          % confirm.CONFIRM_CHARS)
-                out.flush()
+                out.write("\n")
+                confirm.prompt(out, review.digest, "acknowledge these changes", "the digest", "writes nothing")
                 if not confirm.typed_matches(stdin, review.digest):
                     out.write("cancelled: nothing was written\n")
                     return 1

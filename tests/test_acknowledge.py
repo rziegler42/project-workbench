@@ -4,7 +4,8 @@ import sys
 import unittest
 import unittest.mock
 
-from tests import support
+from tests import support, support_confirm
+from workbench.wbkit import confirmcode
 from tests import test_upgrade_preview as base_tests
 from workbench import acknowledge, acknowledgement, approve, cli, confirm, manifest, store
 
@@ -42,6 +43,8 @@ class Acknowledge(base_tests.UpgradePreview):
         shown = {}
 
         def reply():
+            if callable(answer):
+                return answer(out.getvalue())
             return shown["digest"][:12] if answer is None else answer
 
         class Ask(Typed):
@@ -87,6 +90,15 @@ class Accepting(Acknowledge):
         self.assertEqual(project, self.tree(self.place))
         code, _, err = self.preview("--package", self.package_path)
         self.assertEqual((0, ""), (code, err))
+
+    def test_the_code_typed_as_shown_in_groups_acknowledges(self):
+        self.installed_project()
+        self.edit(SCRIPT, lambda data: data + b"# mine\n")
+        code, out, err = self.run_it(support_confirm.as_shown)
+        self.assertEqual((0, ""), (code, err), out)
+        support_confirm.check_shown(self, out)
+        self.assertIn("To acknowledge these changes, type the confirmation code", out)
+        self.assertIn("acknowledged 1 paths", out)
 
     def test_only_the_listed_paths_change_and_the_rest_is_kept(self):
         self.installed_project()
@@ -280,7 +292,7 @@ class Declining(Acknowledge):
                 order.append(("read", limit))
                 return "x\n"
 
-        with unittest.mock.patch.object(confirm, "discard_typed_ahead",
+        with unittest.mock.patch.object(confirmcode, "discard_typed_ahead",
                                         lambda stream: order.append("flush")):
             code = cli.main(["acknowledge", self.place], out, io.StringIO(),
                             store_root=self.store_root, stdin=Ask(""))

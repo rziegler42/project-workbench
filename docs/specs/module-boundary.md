@@ -90,6 +90,14 @@ needs in order to read untrusted repository content safely and to report:
   comparison and the rename is overwritten without notice, and a read-back cannot show it; the staged file is compared with its open
   descriptor in the same instant, and a substitute swapped in after that is installed and shown by a read-back (rule 5 below: the installer's `replace_file` in `projectfs.py` and the `groundwork`
   helper both need it; the installer is not changed to call it, and no helper uses it yet);
+- the confirmation code the owner types at a terminal (`wbkit/confirmcode.py`, plan
+  `2026-12-22-one-confirmation-code-for-the-owner-typed-commands`, increment A): the code of a value (its first 12
+  characters, shown in three groups of four), the three lines that end every such request, and the check of one answer
+  (typed-ahead input discarded, at most 200 characters read, ASCII spaces, tabs and line ends around it and the spaces inside
+  removed, letters compared without case). The installer's owner-run commands and a helper that asks the owner at a
+  terminal share it (rule 5 below: the installer and the `groundwork` helper both need it; no helper uses it until
+  increment C of that plan). It adds a module to the kit and changes none that a helper imports, so it needs no new API
+  number;
 - the report form of a module check (below) and the exit-code convention.
 
 Rules for the kit:

@@ -310,10 +310,8 @@ def _run(guarded, spelling, stdin, out, err, log=None, digest=None):
                 out.write("\nThe level of wb recover is none here, so nothing is asked: the marker is cleared now.\n")
                 out.flush()
             else:
-                out.write("\nTo clear the marker, type the first %d characters of the digest shown "
-                          "above and press Enter.\nAnything else cancels and removes nothing.\n> "
-                          % confirm.CONFIRM_CHARS)
-                out.flush()
+                out.write("\n")
+                confirm.prompt(out, review.digest, "clear the marker", "the digest", "removes nothing")
                 if not confirm.typed_matches(stdin, review.digest):
                     out.write("cancelled: nothing was removed\n")
                     return 1

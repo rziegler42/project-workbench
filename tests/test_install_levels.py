@@ -243,7 +243,8 @@ class InstallAtNone(Base):
         with unittest.mock.patch.object(approve, "is_terminal", lambda stream: True):
             code = install.run(self.guarded, command, Typist(out, correct), out, err, cwd=self.real)
         self.assertEqual(0, code, (out.getvalue(), err.getvalue()))
-        self.assertIn("type the first 12 characters", out.getvalue())
+        self.assertIn("Confirmation code: ", out.getvalue())
+        self.assertNotIn("type the first", out.getvalue())
         self.assertEqual([], self.log())
 
     def test_a_terminal_run_reads_no_level(self):

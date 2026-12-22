@@ -3,6 +3,7 @@ import os
 import unittest
 import unittest.mock
 
+from tests import support_confirm
 from tests import test_upgrade_preview as base_tests
 from workbench import acknowledgement, approve, cli, fetch, manifest, projectfs
 
@@ -53,6 +54,8 @@ class Add(base_tests.UpgradePreview):
 
         class Ask(io.StringIO):
             def readline(this, *a):
+                if callable(answer):
+                    return answer(out.getvalue()) + "\n"
                 if answer is not None:
                     return answer + "\n"
                 digest = [x for x in out.getvalue().splitlines() if x.startswith("digest: ")][0]
@@ -226,6 +229,14 @@ class Writing(Add):
         code, out, err = self.add("--package", richer, "--select", "a")
         self.assertEqual(1, code)
         self.assertIn("is already installed", err)
+
+    def test_the_code_typed_as_shown_in_groups_adds_the_module(self):
+        richer = self.ready(a=FILL(b"Rule A\n"))
+        code, out, err = self.add("--package", richer, "--select", "a", answer=support_confirm.as_shown)
+        self.assertEqual((0, ""), (code, err), out)
+        support_confirm.check_shown(self, out)
+        self.assertIn("To add, type the confirmation code", out)
+        self.assertEqual(b"Rule A\n", self.read(POLICY_A))
 
     def acknowledge_run(self):
         out, err = io.StringIO(), io.StringIO()
