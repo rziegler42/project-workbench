@@ -1,6 +1,6 @@
 # The command gate reads a literal agent-safe call as data
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-22
 Candidate: none (a correction that follows from a finding: the command gate refuses ordinary calls whose paths hold a launcher or a relaxed command's words)
 Specs: command-permissions
@@ -330,3 +330,8 @@ None.
       criterion 3 with the newline case. The brief of exchange 1 had wrongly said twelve refused.
   - **Engine round 2 of 3,** on the final files: converged, no findings.
   - **Committed** under `delegated`, after `wb increment-check`, with the plan file and the review files.
+- **The plan as a whole.**
+  - Both increments' recorded verification stands: B does not touch A's record, and nothing changed after B's verification.
+    Nothing was rerun.
+  - Completion criteria 1 to 5 are met, as recorded above.
+  - The undone items are on the owner's list, from the security review of B. There is no deferred work.
