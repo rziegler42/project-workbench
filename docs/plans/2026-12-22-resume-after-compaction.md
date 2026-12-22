@@ -153,3 +153,36 @@ Empty until a review is asked for.
   `module-hook-rendering` were reworded on the owner's word and committed with this plan. The owner declined a security
   review of A, because no free text of a plan reaches the output; if A must print more than the path, the status word and
   the labels, the run stops to ask again. Approved at `ask`, region `cf2220f0…`.
+- **Increment A, built in a scratch clone.** `command_resume` beside `command_plans`, with bounds of 20 plans, 120 characters
+  of labels a line and 11 characters a label; `resume` added to the declaration's arguments and to the two tests that list
+  the subcommands. 26 tests in the new `test_codework_resume.py`, written first; the first 23 failed before the code existed.
+- **Reviewer agent, exchange 1.** Blocking F1, applied: a fence or comment left open in the header of a plan over 40 lines
+  was not refused, because the header reader stops early and the open state is set only at the end of the walk; the state
+  is now read from the walk over the whole plan, with a test on a long plan for each opener (it failed before the fix). F2,
+  applied: a plan with two `Status:` lines is refused rather than shown with a guessed status. F3, applied: a plan whose
+  path is over the bound is counted as too long to show, not as misnamed. F4, a security point: a plan's file name is
+  author-chosen text and reaches the agent. The owner accepted it: no free text of a plan reaches the output beyond its file
+  name, which is limited to a date and lowercase letters, digits and hyphens, the same names any listing of the folder shows.
+  The same open-fence gap in `active`, which is older and outside this plan, was put on the owner's list.
+- **Verification in the clone, after the fixes:** `test_codework_resume.py` 26 OK, `test_codework_helper.py` 56 OK
+  (2 skipped, filesystem-dependent, as before), `test_codework_module.py` 51 OK, `test_codework_active.py` 27 OK,
+  `test_codework_delegable.py` 53 OK. Run against this repository, the helper printed three plan lines and the reminder.
+- **In the tree.** Copied in with one archive call; the owner released the shipped approvals and ran `wb upgrade`, after
+  acknowledging 26 review-engine record files committed earlier that day. The installed helper and declaration are
+  byte-identical to the package. The five test files pass with the counts above; `wb run code-work resume` prints the three
+  plan lines and the reminder; `wb run code-work check` finds no problems. The plan then read `changed since approval`
+  (the declaration and the helper), as the plan said.
+- **Engine, round 1:** converged, no findings.
+- **Reviewer agent, exchange 2:** no blocking findings. F5, a security point: a refusal names the file, and a file not
+  named like a plan can be refused (open fence, two `Status:` lines) before its name is checked. Proposed for rejection: a
+  refusal writes nothing on standard output (checked: `wb run code-work resume` outside a project, with standard error
+  discarded, printed nothing and exited 1), and `hooks.md` treats any exit but 0 and 2 as a non-blocking error and does not
+  say that a hook's standard error reaches the agent. F6: one open fence in any file of the folder refuses the whole
+  command, more than criterion 2 names; kept, because it errs to a refusal and `wb run code-work check` reports the same
+  fence. F7: a fence that opens in the header and closes later hides the status without a refusal; kept, because a reader
+  of the file sees no status either.
+- **The owner's decisions:** F5 rejected for the reason above; the plan approved again at `ask`, region unchanged; the two
+  shipped approvals of the previous release of `code-work` and of the package removed, and the two the release wrote
+  added, in a commit of their own after A's, because the increment check takes only the paths the engine read. The
+  installed `.workbench/` copies wait for B's commit.
+- **Committed** under `delegated`, after `wb increment-check`.

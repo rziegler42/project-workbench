@@ -289,7 +289,7 @@ class Refusals(Delegable):
                 self.assertIn("usage: code-work", err)
 
     def test_the_other_subcommands_still_take_no_argument(self):
-        for command in ("check", "plans", "report", "active", "shared"):
+        for command in ("check", "plans", "report", "active", "shared", "resume"):
             code, out, err = self.check(command, PLAN)
             self.assertEqual((1, ""), (code, out))
 
