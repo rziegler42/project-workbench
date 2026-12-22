@@ -1,6 +1,6 @@
 # After a compaction, the agent is pointed back to the plans under way
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-22
 Candidate: workbench-v1#compaction-support
 Specs: code-work
@@ -262,3 +262,8 @@ Empty until a review is asked for.
 - **Increment C, engine round 1:** converged, no findings.
 - **Committed** under `delegated`, after `wb increment-check`; the two shipped approvals the release wrote follow in a
   commit of their own, because the increment check takes only the paths the engine read.
+- **Shipped approvals.** On the owner's approval of the `safe-git remove` preview, A's two replaced records and the two
+  empty directories were removed, and the removal was committed with the two new records.
+- **The plan as a whole.** A's tests stand, rerun in the tree under C; the owner's live check stands for criterion 5,
+  because C changed only when the command refuses. Rerun after C: `wb check` and `wb run code-work check`, no problems.
+  All five criteria hold. The deferred status-line advisor goes to the owner's list.
