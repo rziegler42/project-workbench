@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "docs/specs/harness-modules.md:648; docs/specs/harness-modules.md:891",
+      "problem": "The spec says different manifest seeds give different scratch directories, but the directory uses only the first 16 hex digits of the SHA-256 project ID. Different seeds can share that 64-bit prefix and therefore share a directory.",
+      "severity": "minor",
+      "suggestion": "State the guarantee in terms of distinct project keys, and document that unrelated project IDs with the same truncated key also share the directory."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "Increment C otherwise updates the two specs consistently for the project-key and run-folder form.",
+  "verdict": "no_meaningful_changes"
+}

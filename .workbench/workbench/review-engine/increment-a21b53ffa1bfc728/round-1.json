@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "docs/specs/security-review.md:141; docs/specs/harness-modules.md:733",
+      "problem": "Both specs say the pre-upgrade refusal names no directory and the post-upgrade/pre-rerender refusal names the directory. Increment C step 2 explicitly requires the second refusal to name no directory, so this does not implement the stated increment requirement.",
+      "severity": "major",
+      "suggestion": "Reconcile the upgrade-window ordering with Increment C, then make both specs state the required ordering consistently."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The project/run documentation is otherwise aligned, but the stated ordering of the two upgrade-window refusals does not match Increment C.",
+  "verdict": "changes_needed"
+}

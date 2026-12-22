@@ -74,14 +74,17 @@ Each is one `key: value` line, like every field here, and a list is comma-separa
 ```
 tools: read, search, edit, shell
 writes: scratch
-run: python3 {scratch}/check.py, python3 {scratch}/check.py --fast
+run: python3 {scratch}/{run}/check.py, python3 {scratch}/{run}/check.py --fast
 ```
 
 - `writes` lists the named roots the agent may write under. Only `scratch` is defined: the agent's scratch directory, which
-  the workbench names for the user and the agent ("The agent gate"), whole, with no sub-pattern. An agent with `writes` may write nowhere else.
+  the workbench names for the user, the project and the agent ("The agent gate"), with no sub-pattern. The agent writes in a
+  run folder of it, `<scratch directory>/<run>/`, named by the run name its prompt gives. An agent with `writes` may write
+  nowhere else.
 - `run` lists pinned command patterns, at most 4, each at most 200 characters; the whole line is at most 600. A pattern is
-  space-separated tokens. A token is a literal, or `{scratch}/<name>` where `<name>` is one plain file name (letters, digits,
-  `.`, `-`, `_`; not starting with `.` or `-`). No pattern holds a comma, a quote, `;`, `&`, `|`, `$`, a backtick, a
+  space-separated tokens. A token is a literal, or `{scratch}/{run}/<name>` where `<name>` is one plain file name (letters,
+  digits, `.`, `-`, `_`; not starting with `.` or `-`). The older token `{scratch}/<name>` is refused, with a message that
+  names the run form. No pattern holds a comma, a quote, `;`, `&`, `|`, `$`, a backtick, a
   parenthesis, `<`, `>`, a backslash, a newline or a tab; a literal token uses letters, digits and `. / _ - : = + @ %`
   only. An agent with `run` may run those commands and no others.
 - Refused when the item is read, as `tools` is today: a repeated field, an empty or duplicate entry, an unknown root, a
@@ -178,15 +181,20 @@ Claude Code 2.1.305 (see "Evidence" below):
 - For a confined agent ("The agent gate"), the `agent` kind also carries `hook` and `scratch` entries: the key in the
   agent's front matter that holds hooks, the event, the timeout, the block code, and the template of the confined agent's
   scratch directory. The Claude module declares `hooks` (`PreToolUse`, timeout 20, block code 2), the matcher `Bash|Edit|Write`
-  taken from the tool names its layout gives `shell` and `edit`, and the scratch template `/private/tmp/wb-agent-{uid}/{agent}`.
-- The template names a directory the workbench owns, keyed by the user and the agent only, and not the harness's own session
-  scratchpad (decision `2026-12-07-workbench-names-the-agent-scratch-directory`). Its grammar is an absolute path with a literal
-  first segment and `{uid}` and `{agent}` each exactly once. The harness's scratchpad could not be named from a hook call:
+  taken from the tool names its layout gives `shell` and `edit`, and the scratch template
+  `/private/tmp/wb-agent-{uid}/{project}/{agent}`.
+- The template names a directory the workbench owns, keyed by the user, the project and the agent, and not the harness's own
+  session scratchpad (decisions `2026-12-07-workbench-names-the-agent-scratch-directory` and
+  `2026-12-21-agent-scratch-keyed-by-project-and-run`). `{project}` is the project key: the first 16 hex digits of the project
+  ID, the SHA-256 of the seed in the project's manifest. Its grammar is an absolute path with a literal first segment,
+  `{uid}`, `{project}` and `{agent}` each exactly once, and `{uid}` in the first segment that holds a placeholder, with no
+  other placeholder in that segment, so the user's own level comes first below the literal part. The harness's scratchpad
+  could not be named from a hook call:
   in a git worktree Claude Code keeps it under the main project's folder name while the hook's working directory is the
   worktree; sessions also get `/private/tmp/claude-{uid}/s/<numeric id>/scratchpad`, which no working directory or session id
   gives; and for a subagent the path the main session handed over and the one derived from the agent's own calls differed.
-  The gate makes the levels the template adds below `/private/tmp` (`wb-agent-<uid>` and `<agent>`) owner-only where they
-  are missing, and checks them on every call ("The agent gate").
+  The gate makes the levels the template adds below `/private/tmp` (`wb-agent-<uid>`, `<project key>` and `<agent>`), and
+  the run folder an allowed call names, owner-only where they are missing, and checks them on every call ("The agent gate").
 - A hook that re-injects text after a compaction (a `SessionStart` hook with the `compact` matcher) ships only as
   a `harness/claude/` override. None is built.
 - Excluded from git by `.git/info/exclude`: the root file and everything under
@@ -633,21 +641,32 @@ before they are put in the command. `|| exit 2` has the same reason as for the e
 **What the guard reads.** `wb agent-gate` is a command that is safe for the agent to run, like `gate`. It reads the declared
 limits from the installed module's verified neutral item for `<agent>`, found through the same lookup the edit gate uses for its
 process module, and never from the rendered agent file, which the agent's own tools could edit. An agent name that no installed
-module declares as confined is refused. It reads the layout's scratch template and fills it from the process's user id and the
-agent name it is invoked with, which the rendered hook fixes. Nothing the harness chooses at run time, neither `session_id` nor
-`cwd`, decides the directory, so the agent and the gate name the same one in a main checkout, a worktree and every session.
+module declares as confined is refused. It reads the layout's scratch template and fills it from the process's user id, the key
+of the project that holds `cwd` (from the project ID the installed-module lookup already returns) and the agent name it is
+invoked with, which the rendered hook fixes. Nothing the harness chooses at run time decides the directory, `session_id`
+included, except which project holds `cwd`. A worktree nested in the main checkout resolves the main checkout, so it gets
+the main checkout's directory; a linked worktree outside it resolves no project and is refused. Two projects with different
+seeds get different directories, and two runs in one project work in different run folders when each uses the run name it
+was given.
 
 **Input and deadline.** The hook input is JSON on standard input, read up to a fixed size; an input that is too large, not an
 object, or missing `tool_name`, `tool_input`, `cwd` or `session_id` is refused. The session id is not used. The guard stops
 itself after 10 seconds and refuses; the harness timeout is set above that, because a timed-out command hook does not block.
 
 **The scratch directory.** Only after the agent is found declared as confined does the guard make each level the template adds
-below its literal part (for the Claude layout, `wb-agent-<uid>` and `<agent>` below `/private/tmp`) with owner-only permissions,
-where it is missing. It then checks every level. The literal part must be a real directory, not a link, with the sticky bit, so no
-other user can rename or remove a level the user owns there. Each added level must be a real directory, not a link, owned by the
-user, and grant no group or other permission. Any other finding is a refusal: a level another user made first, a link, or a
-level widened since it was made. Those levels are the only thing the guard writes. A refusal of a path or a command names the
-scratch directory.
+below its literal part (for the Claude layout, `wb-agent-<uid>`, `<project key>` and `<agent>` below `/private/tmp`) with
+owner-only permissions, where it is missing. It then checks every level. The literal part must be a real directory, not a link,
+with the sticky bit, so no other user can rename or remove a level the user owns there. Each added level must be a real
+directory, not a link, owned by the user, and grant no group or other permission. Any other finding is a refusal: a level another
+user made first, a link, or a level widened since it was made. A refusal that a path is not below the scratch directory or not in a run folder of it,
+or that a command matches no pattern, names the scratch directory; a refusal of a link, of `..` or of another spelling
+does not.
+
+**The run folder.** A run name is 1 to 48 characters of `[a-z0-9-]`, starting with a letter or digit. The session that starts
+the agent gives it one in its prompt; the gate never sees the prompt and admits any name of the form. Its form is checked before
+any filesystem call that concerns the run; the levels above are made first, as for every call. Last, once every other check of a call has passed, the guard makes the run folder the call names,
+`<scratch directory>/<run>/`, owner-only where it is missing, and checks it as it checks the levels above, so a refused call makes
+no run folder. The levels and the run folder are the only things the guard writes.
 
 **Order of checks, for every call.** The first refusal ends it; the guard allows only after every check passes, and exits with the
 block code on anything else, including any error it did not foresee. The input's shape, the working directory (a plain absolute
@@ -656,18 +675,23 @@ path, not inside the literal part of the template), the agent's declaration and 
    other tool name is refused.
 2. For an edit tool, the path in `tool_input.file_path` must be a non-empty absolute string without a control character. It is
    resolved part by part with no link followed in a part that exists, and a part that does not exist yet is placed against the
-   scratch directory and is not counted as outside it. The result must lie under the scratch directory, compared in the
-   filesystem's own case rules; `..`, a link on the way, a different case that names another directory, and any error while
-   examining a part are each a refusal and never "outside". A path that is the scratch directory itself is refused.
+   scratch directory and is not counted as outside it. The result must lie strictly below a run folder of the scratch
+   directory, `<scratch directory>/<run>/` for a run name of the form, compared in the filesystem's own case rules; `..`, a
+   link on the way, a different case that names another directory, and any error while examining a part are each a refusal
+   and never "outside". A path that is the scratch directory itself, a run folder itself, or directly in the scratch directory
+   under a segment that is not a run name, is refused.
 3. For the shell tool, `tool_input.command` must be a string of at most 1,000 characters. Any character outside a closed safe set
    (letters, digits, `. / _ - : = + @ %` and single spaces) is refused, so no quote, `;`, `&`, `|`, `$`, backtick, parenthesis,
    redirection, newline, tab or backslash reaches a shell. The command is split on single spaces (an empty token is refused) and
    compared token by token with each pinned pattern; the token counts must be equal and every literal token equal. A
-   `{scratch}/<name>` token must name `<name>` directly inside the scratch directory, with no `..` and no link, by the path rules
-   of step 2. A token that starts with `-` and is not spelled in the pattern is refused, and an argument that is not in the
-   pattern is refused; the pattern is the only list of what may follow.
+   `{scratch}/{run}/<name>` token must name `<name>` directly inside one run folder, `<scratch directory>/<run>/<name>`, with
+   no further level, no `..` and no link, by the path rules of step 2, and every such token of one pattern must name the same
+   run. A path in the older form, directly in the scratch directory, matches no pattern. A token that starts with `-` and is
+   not spelled in the pattern is refused, and an argument that is not in the pattern is refused; the pattern is the only list
+   of what may follow.
 4. A pattern that matches allows the call; nothing else does. The command is not run, expanded or parsed by a shell by the
    guard.
+5. The run folder of step 2 or 3 is made and checked ("The run folder", above).
 
 **Layout entries and rendering.** The layout's `agent` kind carries the `hook` and `scratch` entries ("The Claude harness
 module"). Attach renders the hook for each confined agent whose harness describes both, and skips the agent with a warning where
@@ -694,20 +718,54 @@ the settings file the deny covers file tools and not a shell. `wb check` reports
 it does any generated file. Attach prints a note for each confined agent it renders, stating the trusted-folder limit below.
 
 Where a confined agent's neutral body writes `{scratch}`, the rendered body holds instead the directory the gate fills for
-that agent: the layout's `scratch` template filled with the attaching user's uid and the agent's name, by the same function
-the gate uses, so the path the agent is told is the path its hook allows. The uid is read where attach stages the files and
-passed to the translation, which reads none of its own; with no uid, such an agent is skipped. The body of an agent that is
-not confined, and of a skill or command, is left as written. A render as one user gives a path the gate refuses for another.
+that agent: the layout's `scratch` template filled with the attaching user's uid, the project key and the agent's name, by
+the same function the gate uses, so the path the agent is told is the path its hook allows. `{run}` is left as written, for
+the agent to fill with the run name its prompt gives. The uid is read where the files are staged and the project ID is
+passed with it: attach and re-render take it from the existing manifest's seed, and install from the seed it draws (the
+fixed seed in the run that makes the digest the owner confirms, so that digest does not depend on the drawn seed). The
+translation reads neither of its own; with no uid or no project ID, such an agent is skipped with a report. The body of an
+agent that is not confined, and of a skill or command, is left as written. A render as one user gives a path the gate refuses
+for another.
+
+**After the distribution changes.** The gate reads its template from the workbench distribution that runs it, and the agent's
+pinned commands from the project's installed copy. A project installed before the project and run form needs an upgrade,
+which refreshes the installed agent the gate reads, and then a re-render, which rewrites the agent file; upgrade renders
+nothing. Until then the gate fails closed in one of two ways. Until the upgrade, if the distribution's grammar refuses the
+installed agent's old token, the gate cannot read that agent and refuses, and that refusal names no directory. After the
+upgrade and until the re-render, the agent is still told the old path and commands, and the gate refuses its writes and
+commands there, naming the directory.
 
 **Limits, stated.**
-- **A script the agent writes and then runs is not confined.** A pinned command such as `python3 {scratch}/check.py` runs a file
-  the agent wrote into scratch, and that file can do whatever the user can do. The guard decides which command starts; it
-  cannot decide what the started program does. A module that ships a confined agent accepts this and states it at approval. The
-  scratch directory is per user and per agent, not per session or project. Every run of an agent, in every project, shares it,
-  and it keeps what earlier runs left: a leftover script runs if a pinned command names it before the agent writes it again. A
-  pinned command that changes the working directory (`cd`) is also unsafe: the
-  guard refuses a project root or working directory inside the part of the scratch template before its first placeholder, but
-  cannot judge what a pinned command does.
+- **A script the agent writes and then runs is not confined.** A pinned command such as `python3 {scratch}/{run}/check.py`
+  runs a file the agent wrote into scratch, and that file can do whatever the user can do. The guard decides which command
+  starts; it cannot decide what the started program does. A module that ships a confined agent accepts this and states it at
+  approval. A pinned command that changes the working directory (`cd`) is also unsafe: the guard refuses a project root or
+  working directory inside the part of the scratch template before its first placeholder, but cannot judge what a pinned
+  command does.
+- **Isolation between runs in one project is cooperative.** The gate admits any run folder of the form, so an agent may write
+  to, and run a probe in, any run folder of its project for its agent, one another session is using or one an earlier run
+  left included; a leftover script there runs if a pinned command names it before the agent writes it again. Keeping runs
+  apart rests on each agent using the run name its prompt gives. Decision `2026-12-21-agent-scratch-keyed-by-project-and-run`.
+- **The agent depends on its prompt.** A session that gives no run name leaves the agent to guess one, and the gate admits
+  any name of the form. The skill's wording is the only guard.
+- **Not a read boundary.** The agent's read and search tools are not gated, and a probe runs as the user, so one project's
+  agent can read another project's scratch folders. The keying removes accidental collisions; it does not hide one
+  project's copies from another.
+- **Shared project keys.** Every tree with the same manifest seed, such as a clone or a fork, shares the project level, and
+  the key agrees across branches only while each carries the same seed. The seed is tracked and not secret, so a hostile
+  reviewed tree can copy another project's seed and reach that project's level with its edit tools; this adds no reach beyond
+  what its probes already have as the user.
+- **Not every worktree.** A session in a linked worktree outside the main checkout cannot run a confined agent: the gate finds
+  no project there.
+- **Leftovers grow.** Each run leaves a folder until it is removed; nothing caps how many run folders an agent makes. The
+  guard writes the levels and run folders outside any project and removes none: for the Claude layout three levels and a
+  run folder, two more than the user-and-agent form.
+- **The run folder is created by path.** The guard checks the run folder's path and then creates it by path, so a process of
+  the same user that swaps a level for a link between the two can have it create one empty, owner-only folder outside the
+  scratch directory; the write that follows goes by path as before. Only a process running as the user can make the swap, and
+  a probe already runs as the user.
+- **Every project is refused after the distribution changes** until it is upgraded and re-rendered ("After the distribution
+  changes", above).
 - **The guard runs only where Claude trusts the folder.** Claude skips an agent's frontmatter hooks in a folder it does not trust
   and runs the agent anyway, with nothing in the run's output ("Hooks in an agent's frontmatter"). In such a folder the agent's
   `edit` and `shell` tools are unconfined, whatever it declares. The owner accepted this on 2026-10-24 as a stated limit. The
@@ -823,12 +881,19 @@ area, therefore does not get a shell. It is given a **dedicated tool**.
 - An agent with `writes` or `run` is read and validated: an unknown root, a pattern outside the grammar, a duplicate, an
   over-long line, a field without its tool, or the `agents` tool alongside either field is refused at read; on a harness without
   a per-agent hook it is skipped with a warning and never installed.
-- `wb agent-gate` allows a write under the scratch directory and a command that matches a pinned pattern, with any session id
-  and from any working directory of the project, and refuses a write elsewhere (a harness session scratchpad included), through
-  a link, with `..`, or in another case; a command with a metacharacter, an extra token, an unspelled option or a placeholder
-  outside scratch; a missing path part counted as outside, and any error while examining a path; an input of the wrong shape,
-  too large, or past the deadline; an agent name the installed module does not declare, for which it makes no directory; and a
-  scratch level that is a link, owned by another user, or open to a group or others, or a parent without the sticky bit.
+- `wb agent-gate` allows a write under a run folder of the scratch directory and a command that matches a pinned pattern, with
+  any session id and from any working directory of the project, and refuses a write elsewhere (a harness session scratchpad
+  included), through a link, with `..`, or in another case; a command with a metacharacter, an extra token, an unspelled option
+  or a placeholder outside scratch; a missing path part counted as outside, and any error while examining a path; an input of
+  the wrong shape, too large, or past the deadline; an agent name the installed module does not declare, for which it makes no
+  directory; and a scratch level that is a link, owned by another user, or open to a group or others, or a parent without the
+  sticky bit.
+- It fills the directory with the key of the project that holds `cwd`, the main checkout's for a folder nested in it, and
+  refuses a path under another project's key; the renderer gives two projects two directories. It refuses a run name outside the form, the scratch directory itself and a run folder itself,
+  a path or command in the older form directly in the scratch directory, a pinned token with a further level below the run
+  folder, a pattern whose tokens name two runs, and a run folder that is a link, a file, owned by another user or open to
+  others; a refused call makes no run folder, and two run names give two folders. The layout check refuses a template whose
+  `{uid}` shares its segment with another placeholder.
 - The rendered file of a confined agent carries the hook, the rendered deny covers that file, `wb check` reports it edited,
   and attach prints the trusted-folder note.
 - A test module with a confined agent goes from declaration to a refused call through attach and the guard, with the hook's

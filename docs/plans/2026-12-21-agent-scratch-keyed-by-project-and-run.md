@@ -381,3 +381,32 @@ No wider run is named.
 - **Engine review,** `review-increment` at head `94b4a94` (`gpt-5.6-terra`): converged in round 1 with no findings.
 - **Committed** under `delegated`, after `wb increment-check`. The commit holds the reviewed list, this plan and the
   engine's record. The release's approval records are left for a commit of their own.
+
+### Increment C — done
+
+- **Changed** `docs/specs/harness-modules.md` and `docs/specs/security-review.md`, as steps C.1 to C.4 say:
+  - the template and its grammar;
+  - the token and the run folder;
+  - the gate's order of checks and the levels it makes;
+  - rendering with the project key;
+  - the upgrade and re-render window and its two refusals;
+  - every bad consequence of the decision, and the run-folder race the security review found;
+  - the citations.
+- **The old token** is left only where the spec says it is refused, and in the dated records of earlier live runs.
+- **Verification:** `wb check` found no problems, before and after the review fixes. Both sections were read against the
+  code of A and B, by me and by the reviewer.
+- **Reviewer agent** (Claude Code `reviewer`, Opus 5.5), 1 exchange. No blocking findings. Applied all seven points, as
+  wording fixes:
+  - the run-name check is stated as coming before any filesystem call that concerns the run;
+  - which refusals name the scratch directory;
+  - a write at any depth below a run folder is allowed;
+  - "the agent depends on its prompt" and the two extra levels are now in `harness-modules.md`'s own list of limits;
+  - the old "below scratch" wording is gone;
+  - the gate's tests claim only what they show;
+  - the order of the two refusals, with the step that ends each.
+- **Engine review** (`gpt-5.6-terra`), 2 rounds of 3, at head `c409c92`, converged.
+  - Rejected R1-F1, which read the plan's "the second naming no directory" as a sequence. The plan counts in rollout
+    order, while the specs describe a project as it stands now; both refusals and what ends each are stated.
+  - Rejected R2-F1, minor: two unrelated seeds sharing the 64-bit key is negligible, and a copied seed is already a
+    stated limit.
+- **Committed** under `delegated`, after `wb increment-check`.
