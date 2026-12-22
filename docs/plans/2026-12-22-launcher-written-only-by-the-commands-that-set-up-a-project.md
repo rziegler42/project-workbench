@@ -1,6 +1,6 @@
 # The shared `wb` launcher is written only by the commands that set up a project
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-22
 Candidate: none (a correction that follows from the owner's survey of machine-wide shared state on 2026-12-21 and the lockout of 2026-11-02)
 Specs: trust-and-approval, installer-interface, command-permissions
