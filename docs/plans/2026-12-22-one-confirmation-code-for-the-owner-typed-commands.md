@@ -232,3 +232,33 @@ None.
 - **Increment B, reviewer agent, exchange 2:** no findings; the three fixes confirmed.
 - **Increment B, engine round 2:** converged, no findings.
 - **Committed** under `delegated`, with the plan file.
+- **Increment C, built in a scratch clone.** The helper's terminal route prints the kit's lines: verb "accept it", value
+  "the record's SHA-256", and the clause "changes nothing". The Goal lists only "writes nothing" and "records nothing";
+  this is a third clause, matching the helper's own refusal ("nothing was changed"), as A's `recover` added "removes
+  nothing". The answer is checked with the kit's `read_matches`, so the route now discards typed-ahead input and reads at
+  most 200 characters; before, it read an unbounded line. The helper's own `same`, `CONFIRM_CHARS` and `hmac` import
+  are gone; nothing else used them. The test's case that expected capitals to cancel now expects them to be accepted
+  (criterion 2), and its cancel cases gained 13 characters, a dashed code and the full hash.
+- **Increment C, verification:**
+  - The gate refuses the increment's test command when the agent runs it, because the test's path holds the words of
+    `groundwork accept`. The owner ran it, from the clone's root.
+  - Before the helper change: 2 errors and 1 failure, for the right reasons (the helper had no kit import, and the
+    prompt was the old one). After it: 51 tests, OK.
+  - The owner copied the two files in with one archive call, released the shipped approvals (15 written, the package's
+    and `groundwork`'s two old records named as stale), and ran `wb acknowledge` and `wb upgrade` at a terminal.
+  - The installed `.workbench/workbench/groundwork/helper/groundwork` is byte for byte the package source (`cmp`); its
+    SHA-256, `a2c67ab9…`, is the new pin. `.workbench/manifest.json` changed only that file's hash and the package's
+    record. `wb check`: no problems.
+- **Live try (the plan as a whole):** at a terminal, `wb acknowledge` and then `wb upgrade` each showed the code in
+  groups. The owner typed it as shown, spaces included, and each run went through. The owner's view on how easy it was
+  to find and type is not recorded yet.
+- **Increment C, reviewer agent, exchange 1** (on the clone, before the copy): no blocking findings.
+  - F1: the clause above is now recorded here.
+  - F2 to F4: outside C, deferred to the owner's list: the module boundary spec's wording on which helpers use the kit
+    modules, a case-insensitive check of the old prompt, and the kit alias in the helper test loader.
+  - F5: no kit API number is needed, because a new module breaks no helper.
+- **Increment C, in the tree:** the owner ran the test command from the project's root after the upgrade: 51 tests, OK.
+- **Increment C, engine round 1:** converged, no findings. The owner ran it, because the gate refuses the round's path
+  list.
+- **Committed** under `delegated`, with the plan file. The owner ran the increment check and the commit, for the same
+  reason. The shipped approvals the release wrote go in a commit of their own.

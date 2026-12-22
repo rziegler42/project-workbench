@@ -14,7 +14,7 @@ import re
 import unittest
 import unittest.mock
 
-from tests import support_docs, support_helpers
+from tests import support_confirm, support_docs, support_helpers
 from workbench.wbkit import identity, safefs
 
 groundwork = support_helpers.load("groundwork")
@@ -233,15 +233,46 @@ class AcceptAtATerminal(Base):
         self.assertIn("sha256: " + sha(PROPOSED), out)
         self.assertNotIn("{", out)  # no result line: a terminal run reads no level and writes no entry
 
+    def test_the_prompt_shows_the_confirmation_code_of_the_record(self):
+        code, out, err = self.call("accept", RECORD, terminal=True, stdin="no\n")
+        self.assertEqual(1, code)
+        support_confirm.check_shown(self, out, sha(PROPOSED), "the record's SHA-256")
+        self.assertIn("To accept it, type the confirmation code", out)
+        self.assertIn("Anything else cancels and changes nothing.", out)
+
+    def test_the_code_typed_as_shown_in_groups_or_in_capitals_accepts(self):
+        for typed in (groundwork.confirmcode.shown(sha(PROPOSED)), "  " + sha(PROPOSED)[:12].upper() + " "):
+            with self.subTest(typed=typed):
+                self.put(RECORD, PROPOSED)
+                code, out, err = self.call("accept", RECORD, terminal=True, stdin=typed + "\n")
+                self.assertEqual((0, ""), (code, err), out)
+                self.assertEqual(self.expected(), self.content())
+
+    def test_typed_ahead_input_is_discarded_and_the_read_is_bounded(self):
+        order = []
+
+        class Ask(io.StringIO):
+            def readline(this, limit=-1):
+                order.append(("read", limit))
+                return "no\n"
+
+        with unittest.mock.patch.object(groundwork.confirmcode, "discard_typed_ahead",
+                                        lambda stream: order.append("flush")):
+            code = groundwork.main(["accept", RECORD], Ask(""), io.StringIO(), io.StringIO(), self.root, True)
+        self.assertEqual(1, code)
+        self.assertEqual(["flush", ("read", 200)], order)
+
     def test_what_is_typed_must_match_and_nothing_else_is_accepted(self):
-        for typed in ("", "\n", "0" * 12 + "\n", sha(PROPOSED)[:11] + "\n", "yes\n", sha(PROPOSED).upper()[:12] + "\n"):
+        token = sha(PROPOSED)[:12]
+        for typed in ("", "\n", "0" * 12 + "\n", token[:11] + "\n", sha(PROPOSED)[:13] + "\n", "yes\n",
+                      "-".join((token[:4], token[4:8], token[8:])) + "\n", sha(PROPOSED) + "\n"):
             with self.subTest(typed=typed):
                 self.refused("accept", RECORD, terminal=True, stdin=typed)
 
     def test_a_digest_given_at_a_terminal_is_checked_and_needs_no_typing(self):
         code, out, err = self.call("accept", RECORD, "--digest", self.digest(), terminal=True)
         self.assertEqual((0, ""), (code, err), out)
-        self.assertNotIn("Type the first", out)
+        self.assertNotIn("Confirmation code", out)
         self.assertNotIn("{", out)  # a terminal run reads no level, so it prints no result line
         self.assertEqual(self.expected(), self.content())
 
