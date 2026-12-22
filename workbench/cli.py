@@ -344,9 +344,22 @@ def _open_store(store_root, err):
         return None
 
 
-def _project_command(tokens, out, err, store_root, distribution, upgrading=False, digest_ok=False):
+def _report_elsewhere(notes, err):
+    """Write only the note that the launcher was left naming another workbench, as a warning on standard error."""
+    for note in notes:
+        if note.startswith(launch.ELSEWHERE):
+            err.write("warning: %s\n" % _clean(note))
+
+
+def _setup_notes(notes):
+    """The launcher's notes for a command that sets up a project, before it runs: without the one that says the launcher
+    was left naming another workbench, since the command moves it once it succeeds (``_moved``)."""
+    return [note for note in notes if not note.startswith(launch.ELSEWHERE)]
+
+
+def _project_command(tokens, out, err, store_root, distribution, upgrading=False, digest_ok=False, setup=False):
     """Parse and open for ``preview install``, ``preview upgrade`` and ``install``:
-    ``(command, guarded)`` or an exit code."""
+    ``(command, guarded)`` or an exit code. `setup` is true for a command that moves the launcher once it succeeds."""
     try:
         parsed = sources.parse_install(tokens, upgrade=upgrading, digest_ok=digest_ok)
         command = sources.Command(target.choose(parsed.positional, parsed.dir_option),
@@ -358,7 +371,8 @@ def _project_command(tokens, out, err, store_root, distribution, upgrading=False
     if opened is None:
         return 1
     guarded, notes = opened
-    notes += launch.install_wrapper(guarded, distribution or firstparty.default_distribution())
+    wrapper = launch.install_wrapper(guarded, distribution or firstparty.default_distribution())
+    notes += _setup_notes(wrapper) if setup else wrapper
     for note in notes:
         err.write("warning: %s\n" % _clean(note))
     return command, guarded
@@ -396,7 +410,7 @@ def _rerender(tokens, out, err, store_root, distribution, stdin, home=None):
     if opened is None:
         return 1
     guarded, notes = opened
-    notes += launch.install_wrapper(guarded, distribution or firstparty.default_distribution())
+    notes += _setup_notes(launch.install_wrapper(guarded, distribution or firstparty.default_distribution()))
     for note in notes:
         err.write("warning: %s\n" % _clean(note))
     return rerender.run(guarded, command, stdin, out, err, distribution, home=home)
@@ -507,14 +521,14 @@ def _upgrade(tokens, out, err, store_root, distribution, stdin, mode="upgrade"):
     if _refuse_without_store(store_root, stdin, out, err, upgrade.terminal_only(mode)):
         return 1
     opened = _project_command(tokens, out, err, store_root, distribution,
-                              upgrading=mode == "upgrade", digest_ok=True)
+                              upgrading=mode == "upgrade", digest_ok=True, setup=mode == "upgrade")
     if isinstance(opened, int):
         return opened
     return upgrade.run(opened[1], opened[0], stdin, out, err, distribution, mode=mode)
 
 
 def _install(tokens, out, err, store_root, distribution, stdin, home=None):
-    opened = _project_command(tokens, out, err, store_root, distribution, digest_ok=True)
+    opened = _project_command(tokens, out, err, store_root, distribution, digest_ok=True, setup=True)
     if isinstance(opened, int):
         return opened
     return install.run(opened[1], opened[0], stdin if stdin is not None else sys.stdin, out, err,
@@ -522,7 +536,7 @@ def _install(tokens, out, err, store_root, distribution, stdin, home=None):
 
 
 def _adopt(tokens, out, err, store_root, distribution, stdin):
-    opened = _project_command(tokens, out, err, store_root, distribution, digest_ok=True)
+    opened = _project_command(tokens, out, err, store_root, distribution, digest_ok=True, setup=True)
     if isinstance(opened, int):
         return opened
     return install.run(opened[1], opened[0], stdin if stdin is not None else sys.stdin, out, err,
@@ -610,7 +624,7 @@ def _attach(tokens, out, err, store_root, distribution, home, stdin=None):
     if opened is None:
         return 1
     guarded, notes = opened
-    notes += launch.install_wrapper(guarded, distribution or firstparty.default_distribution())
+    notes += _setup_notes(launch.install_wrapper(guarded, distribution or firstparty.default_distribution()))
     for note in notes:
         err.write("warning: %s\n" % _clean(note))
     stdin = stdin if stdin is not None else sys.stdin
@@ -713,8 +727,9 @@ def _run(tokens, out, err, store_root, distribution):
     opened = _open_store(store_root, err)
     if opened is None:
         return 1
-    # Only the wrapper is checked; nothing else is printed, so the helper's streams stay clean.
-    launch.install_wrapper(opened[0], distribution or firstparty.default_distribution())
+    # Only the wrapper is checked. Of its notes only a launcher left naming another workbench is reported, on standard
+    # error, so the helper's standard output stays clean.
+    _report_elsewhere(launch.install_wrapper(opened[0], distribution or firstparty.default_distribution()), err)
     return module_commands.run(opened[0], tokens, err)
 
 
@@ -752,15 +767,15 @@ def _increment_check(tokens, out, err, store_root, distribution):
 
 
 def _settings(tokens, out, err, store_root, distribution):
-    """``settings``: no argument. Only the wrapper is checked; nothing else is printed, so standard output
-    holds only the settings lines."""
+    """``settings``: no argument. Only the wrapper is checked, and only a launcher left naming another workbench
+    directory is reported, on standard error, so standard output holds only the settings lines."""
     if tokens:
         err.write(settingscmd.USAGE)
         return 2
     opened = _open_store(store_root, err)
     if opened is None:
         return 1
-    launch.install_wrapper(opened[0], distribution or firstparty.default_distribution())
+    _report_elsewhere(launch.install_wrapper(opened[0], distribution or firstparty.default_distribution()), err)
     return settingscmd.run(opened[0], tokens, out, err)
 
 
@@ -833,6 +848,18 @@ def _agent_gate(tokens, err, distribution, stdin):
                           lambda: agent_gate.known(distribution, tokens[0]), tokens[1])
 
 
+def _moved(code, err, store_root, distribution):
+    """After a command that sets up a project succeeds, move the `wb` launcher to this workbench directory if it named
+    another (``launch.install_wrapper``); a refused or failed run leaves it as it is. Returns `code`."""
+    if code != 0:
+        return code
+    opened = _open_store(store_root, io.StringIO())
+    if opened is not None:
+        for note in launch.install_wrapper(opened[0], distribution or firstparty.default_distribution(), moves=True):
+            err.write("%s: %s\n" % ("note" if note.startswith(launch.MOVED) else "warning", _clean(note)))
+    return code
+
+
 def main(argv, out=None, err=None, *, store_root=None, distribution=None, stdin=None, home=None):
     """Run a command. `store_root`, `distribution`, `stdin` and `home` are for tests; the command
     line cannot set them."""
@@ -871,19 +898,20 @@ def main(argv, out=None, err=None, *, store_root=None, distribution=None, stdin=
     if argv and argv[0] == "enroll":
         return _enroll(argv[1:], out, err, store_root, stdin)
     if argv and argv[0] == "attach":
-        return _attach(argv[1:], out, err, store_root, distribution, home, stdin)
+        return _moved(_attach(argv[1:], out, err, store_root, distribution, home, stdin), err, store_root, distribution)
     if argv and argv[0] == "check":
         return _check(argv[1:], out, err, store_root, distribution)
     if argv and argv[0] == "doctor":
         return _doctor(argv[1:], out, err, store_root, distribution)
     if argv and argv[0] == "rerender":
-        return _rerender(argv[1:], out, err, store_root, distribution, stdin, home)
+        return _moved(_rerender(argv[1:], out, err, store_root, distribution, stdin, home), err, store_root, distribution)
     if argv and argv[0] in ("upgrade", "add"):
-        return _upgrade(argv[1:], out, err, store_root, distribution, stdin, argv[0])
+        code = _upgrade(argv[1:], out, err, store_root, distribution, stdin, argv[0])
+        return _moved(code, err, store_root, distribution) if argv[0] == "upgrade" else code
     if argv and argv[0] == "adopt":
-        return _adopt(argv[1:], out, err, store_root, distribution, stdin)
+        return _moved(_adopt(argv[1:], out, err, store_root, distribution, stdin), err, store_root, distribution)
     if argv and argv[0] == "install":
-        return _install(argv[1:], out, err, store_root, distribution, stdin, home)
+        return _moved(_install(argv[1:], out, err, store_root, distribution, stdin, home), err, store_root, distribution)
     try:
         args = _parser().parse_args(argv)
         if args.command == "launch":

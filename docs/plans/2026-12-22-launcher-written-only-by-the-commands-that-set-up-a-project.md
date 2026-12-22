@@ -43,8 +43,16 @@ repository still work.
 - The comment inside the launcher says it is rewritten whenever the store is initialized. The plan changes that comment, so
   the reader also accepts the launcher text of the current commit as a known form. Without that, every existing launcher
   would read as damaged and be rewritten by the first command of either copy.
-- "Holds a workbench" means the named directory has a `workbench/__main__.py` that is a regular file. It is read no-follow
-  and is not trusted: the check only decides whether a dead launcher may be repaired.
+- A named directory "holds no workbench" only when its `workbench/__main__.py` is missing (no such file, or a part of the
+  path is not a directory), can never be reached (a loop of links, or a name too long), or is not a regular file. The
+  file is read without following a link at it and is not trusted: the check only decides whether a dead launcher may be
+  repaired. Any other error, such as a directory that cannot be read, counts as holding one, so a briefly unreadable
+  directory does not let any copy take the launcher (the security reviews of A, Low).
+- When an ordinary command finds a launcher that names the same live directory under another spelling, such as through
+  a link, it keeps the spelling already written. Writing the command's spelling would let a later repointing of the link
+  move the launcher with no setup command. A setup command writes its own spelling, so it can replace a link spelling.
+  Whether the directory is live and whether it is the same are each judged once per call (the security reviews of A,
+  Low).
 - Previews (`preview install`, `preview upgrade`, `preview attach`, `preview rerender` and the others) change nothing, so they
   do not move the launcher.
 - `workbench/*.py` is edited atomically, one write per file, because the hooks import it (keep the installer importable).
@@ -101,8 +109,14 @@ own tests, `tests/test_agent_gate.py` and `tests/test_command_gate.py`.
    any command repairs, and the warning.
 2. Correct the sentence in `installer-interface.md`, "The commands", and the sentence in `command-permissions.md` that says
    every command refreshes the launcher first.
-3. Add a limit: one launcher still names one directory, so two distributions cannot serve two projects at once, and a
-   command that sets up a project from a second copy still moves it for every project.
+3. Add the limits: one launcher still names one directory, so two distributions cannot serve two projects at once, and a
+   command that sets up a project from a second copy still moves it for every project. A launcher that names another live
+   workbench is no longer brought back by the next ordinary command, and only `settings`, `check` and `wb run` say so,
+   on standard error for the first and the last; the plan commands, `launch` and the hooks stay silent (the security
+   review of A, Low, residual). A setup command that changes nothing still exits 0, so it still moves the launcher.
+   From the third security review of A, each Low and older than this plan: a launcher whose text is right but which has
+   lost its execute bit, or cannot be read, is repaired by no command; nothing locks the read, decision and write, so an
+   ordinary call can undo a setup move that lands between them; and a dead launcher is taken over with no notice.
 4. Search the tracked documents for other statements of the old rule and correct those in living documents.
 **Verification:** `wb check`, and each changed sentence read against the code of A.
 **Evidence:** the one local commit, with the trailer `Plan: 2026-12-22-launcher-written-only-by-the-commands-that-set-up-a-project#B`.
@@ -133,4 +147,68 @@ Empty until a review is asked for.
 
 ## Result
 
-Empty until work starts.
+### Increment A — built in a scratch clone, stopped at the security review
+
+- **Built** in a scratch clone of this repository at `c209809`, so that no test or run could rewrite the owner's real
+  launcher. The new tests failed against the old code (8 failures, 21 errors) and passed after it. A setup command moves
+  the launcher only after it exits 0, through `_moved` in `cli.py`, so a refused setup run from a copy leaves it. `wb
+  settings` prints the one warning on standard error, so its standard output stays the settings lines.
+- **Security review** (the owner asked for it on 2026-12-22), `security-reviewer`, on the clone's commit. No Critical, High or
+  Medium finding. Two Low findings and one Low residual:
+  - Low: a launcher naming the same directory through a link was rewritten to the link's spelling by any command, so a
+    later repointing of the link moved it with no setup command.
+  - Low: any error reading the named directory counted as dead, so an unreadable directory let any copy take it.
+  - Low, residual: a launcher naming another live workbench is no longer brought back by the next ordinary command, and
+    most commands stay silent about it.
+- **The owner's decision,** on this session's recommendation: fix the two Low findings in A, each with a regression test,
+  amend the plan's definition of a dead directory and re-approve it, and record the residual as a limit in B.
+- **Fixed in the clone:** three regression tests failed before the fixes and pass after them. The verification of A then
+  passed in the clone: `test_launch` 80, `test_kit_call_launcher` 7, `test_install_attach` 21, `test_agent_gate` 79,
+  `test_command_gate` 195. The owner's launcher was read after each run and still named this repository.
+- **Second security review,** of the two fixes, `security-reviewer`. No Critical, High or Medium finding. Four Low:
+  - the kept spelling also stuck against setup commands, so a link spelling already written could never be replaced;
+  - the "same directory" comparison ran twice, and a link flipped between the two let an ordinary call write its spelling
+    (reproduced with a real link flip);
+  - a dead launcher whose path folds by text to the caller's (`missing/..`) counted as the same, so its own copy never
+    repaired it;
+  - an error such as a loop of links or a name too long read as live, though it never clears; the reviewer judged this
+    the accepted trade and named it optional.
+- **The owner's decision,** on this session's recommendation: judge once, keep a spelling only for an ordinary call and a
+  live directory, count a loop and a name too long as dead, amend the two definitions and re-approve, and have the
+  security reviewer look again.
+- **Fixed in the clone:** four regression tests failed before the fixes and pass after them. The verification of A passed
+  again in the clone: `test_launch` 84, `test_kit_call_launcher` 7, `test_install_attach` 21, `test_agent_gate` 79,
+  `test_command_gate` 195. The owner's launcher still named this repository.
+- **Third security review,** of those fixes, `security-reviewer`: every earlier finding closed, tested with real link flips.
+  No Critical, High or Medium finding. Three Low, each older than this plan by the reviewer's comparison of the three
+  versions: a launcher with the right text but no execute bit, or unreadable, is never repaired; a setup move can be lost
+  to an ordinary call landing between its read and write; a dead launcher is taken over silently. One expected effect: a
+  setup command started through a link writes the link's spelling, as the owner chose.
+- **The owner's decision,** on this session's recommendation, at the cap of three review rounds: no more fixes in A for
+  these; record the three as limits in B, and add the execute-bit repair and a lock to the owner's list.
+- **Copied in** from the clone with one archive call. In this tree the verification of A passed: `test_launch` 84,
+  `test_kit_call_launcher` 7, `test_install_attach` 21, `test_agent_gate` 79, `test_command_gate` 195. `wb check` reported
+  one problem not caused by A: the tracked Markdown has passed the check's 8 MiB cap (about 8.40 MB), so it stops part way;
+  that is on the owner's list.
+- **Reviewer agent** (Claude Code `reviewer`, Opus 5.5), exchange 1: no blocking findings. **Engine** (`gpt-5.6-terra`),
+  round 1 at head `c209809`: one major and one minor finding. Both raised that `wb run` stays silent against criterion 1,
+  and that a setup command prints a "left as it is" warning just before it moves the launcher.
+- **The owner's decision:** make `wb run` print the warning on standard error, and amend B step 3 to match; re-approve.
+- **Applied,** built in the clone and copied in again: `wb run` warns on standard error; the setup commands drop that
+  warning before they run; a test pins the earlier launcher text written out by hand (it matched `c209809` byte for byte,
+  checked by import); the `settings` and `wb run` test reads the two streams apart; a misleading test name and the module
+  docstring are corrected. The new tests failed against the previous code. Engine R1-F1 and R1-F2 recorded as applied.
+- **Rejected,** reviewer F6: the dispatch tests stub the commands; the reviewer confirmed by reading that every preview
+  passes no move, and a real setup run needs a whole project.
+- **In this tree after the fixes:** `test_launch` 88, `test_kit_call_launcher` 7, `test_install_attach` 21,
+  `test_agent_gate` 79, `test_command_gate` 195, all OK; the owner's launcher names this repository.
+- **Engine, round 2:** converged, no findings. **Reviewer agent, exchange 2:** no blocking findings. Applied two: the
+  failed-setup test now also checks that no "left as it is" warning is printed, and `_moved` labels only the move as a
+  note and any other launcher message as a warning. Deferred one to B: step 3's list of the commands that say a launcher
+  was left is incomplete. The previews, `acknowledge`, `enroll`, `recover`, `pin` and `approve` also print it, `verify`
+  prints it on standard output, and `increment-check`, `release-approvals`, `doctor` and a refused setup command are
+  silent. The list is corrected, with the owner's re-approval, before B is written.
+- **Final, in this tree:** the same five test files, same counts, all OK; the owner's launcher names this repository.
+- **Engine, round 3 of 3,** on the final files: converged, no findings. **Reviewer agent, exchange 3,** on the two last
+  changes: no findings.
+- **Committed** under `delegated`, after `wb increment-check`.

@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "workbench/cli.py: _run (around lines 713-718)",
+      "problem": "`wb run` discards the warning returned by `install_wrapper`. When run from a different distribution while the launcher names another live workbench, it silently leaves the launcher unchanged. Increment A completion criterion 1 requires `wb run` to print the warning (the two hook commands are the exceptions).",
+      "severity": "major",
+      "suggestion": "Write the applicable launcher warning to `err` in `_run`, preserving the helper's stdout behavior, and add a `cli.main` regression test for it."
+    },
+    {
+      "id": "R1-F2",
+      "location": "workbench/cli.py: setup-command preflight calls such as _project_command (around line 361), _attach, and _rerender",
+      "problem": "Successful setup commands first call `install_wrapper` with `moves=False` and print its ordinary-command warning that the launcher “was left as it is”; `_moved` then immediately moves it and prints the note. This leaves users with a misleading warning for the command that did move the launcher.",
+      "severity": "minor",
+      "suggestion": "Suppress or defer the differing-live-launcher warning during setup-command preflight, while retaining repair behavior; after success, emit only the move note from `_moved`."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The launcher rule is largely implemented, but `wb run` misses the required cross-distribution warning; setup commands also emit a stale preflight warning before moving the launcher.",
+  "verdict": "changes_needed"
+}
