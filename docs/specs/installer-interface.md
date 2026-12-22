@@ -79,10 +79,11 @@ where marked *(owner)*.
    state of the target and not from the spelling, as the table below says.
 10. The checks run in this order, and the first failure ends the command: usage errors (exit
     2, before the guarded store is touched); the guarded store is ensured and seeded, as
-    every command does first; rule 5; rule 3; rule 6; the refused places; the state.
+    every command that uses the store does first; rule 5; rule 3; rule 6; the refused places; the state.
 
 A refusal writes nothing in the project and adds no entry for the project to the guarded
-store. It does not undo the ensure-and-seed of the store itself, which every command does.
+store. It does not undo the ensure-and-seed of the store itself, which every command that uses
+the store does.
 
 ### Refused places
 
@@ -153,9 +154,12 @@ already makes *(from the code)*.
 ## The commands
 
 The roles are rules; the spellings are proposals. "Writes" names the most a command may
-write. Every command except a usage error first ensures the guarded store exists and is
-seeded and writes the `wb` launcher script (`trust-and-approval.md`), so "nothing" below
-means nothing in a project and nothing in the store beyond that. A command that downloads a
+write. A command that uses the guarded store first ensures it exists and is seeded, and most then
+check the `wb` launcher script (which do, and when, is in `trust-and-approval.md`): it repairs one that is missing,
+damaged or names a directory with no workbench, and only `install`, `adopt`, `upgrade`,
+`attach` and `rerender` move one that names another workbench, once they succeed
+(`trust-and-approval.md`, "Pinned helpers, the launcher and `wb`"). So "nothing" below means
+nothing in a project and nothing in the store beyond that. A command that downloads a
 package also writes a cache directory in the store and contacts the network; each section
 says so.
 

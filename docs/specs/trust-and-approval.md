@@ -78,7 +78,7 @@ owner's personal settings.
   and which checks before it writes. That command and the launcher in "Pinned
   helpers" are components of the workbench itself: the installer installs them when
   it initializes the store. They are not shipped by any module.
-- **Initialization.** Every workbench command first ensures the store exists,
+- **Initialization.** Every workbench command that uses the store first ensures it exists,
   idempotently, and seeds the personal settings if they are missing, before any
   approval check runs. No command depends on an earlier "first run".
 - The hard-stop floor is compiled into the installer. The seeded copy in the
@@ -382,8 +382,10 @@ prose above and this section differ in precision, this section is what the code 
   symbolic link, another owner or any other mode (group or other access, setgid, sticky) is refused
   and named; nothing is repaired. Ancestors of the store may be symbolic links, because `~/.config` is
   often one. Every read and write is no-follow, descriptor-relative and atomic.
-- **Initialization.** Every command makes sure the store exists, then seeds `settings` if it is
-  missing, then makes sure `bin/wb` exists.
+- **Initialization.** A command that uses the store makes sure it exists, then seeds `settings` if it is
+  missing, and most then check `bin/wb` ("Pinned helpers, the launcher and `wb`"): the check writes the
+  launcher when it is missing, damaged or names a directory that holds no workbench, and leaves one that
+  names another workbench, which only the commands that set up a project move.
 - **Settings.** The file `settings` is strict JSON:
   `{"floor": ["<id>", ...], "levels": {"<key>": "<level>"}, "version": 3}` when seeded (`command-permissions.md`), with an
   optional `"profile"` in a version 3 or 4 file ("Named risk profiles" there) and an optional `"delegate_profiles"` in a version 4 file
@@ -749,8 +751,8 @@ in `module-contract.md`; the decision that the installer owns the gate is
   6. Any other target passes only when every plan under way reads `approved` by "The check" above; the first plan
      that does not stops the check. The refusal names the plan, its state (`not approved` or `changed since
      approval`) and `wb approve-plan`.
-- **Writes.** Nothing in the project and nothing in the store beyond the bootstrap that every command makes
-  ("The guarded store and the personal settings", "Initialization"). The first tool call of a session may seed
+- **Writes.** Nothing in the project and nothing in the store beyond the bootstrap that every command that uses
+  the store makes ("The guarded store and the personal settings", "Initialization"). The first tool call of a session may seed
   a missing `settings` file, as any other command would.
 - **Limits.** The gate stops a mistaken agent and not a hostile one. A `Status:` line is informational and an agent
   can edit it; a shell command writes any file without passing a file-editing tool; a plan that no listed
@@ -880,9 +882,38 @@ A package is brought into `cache/<id>/` as data only: the files under `package/`
   file, missing or unreadable helper, symbolic link or hash difference runs nothing and exits 1 with
   a reason; otherwise the helper's own exit code is returned. This is a pin check and not a sandbox.
 - **`wb`.** `bin/wb` is a short script that runs the workbench under `python3 -I` with the workbench
-  directory added by hand. It is fixed text apart from that path, and is rewritten if the path changes.
-  A warning names another `wb` on the `PATH` when the script is written. Nothing is added to the
-  `PATH`.
+  directory added by hand. It is fixed text apart from that path. The script names one workbench
+  directory for every project on the machine, and which commands may change it is a rule:
+  - Most commands check it. `agent-gate`, `doctor` and `preview release-approvals` never do, and a command refused
+    before it reaches the check, such as at a terminal test, at its level (`acknowledge` and `recover` check it only
+    after their level) or for a usage error, does not. The check writes it, naming the directory the command runs from,
+    when it is missing, when its text is no known form (the current one, or the one written before this rule), or when
+    the directory it names holds no workbench:
+    `workbench/__main__.py` there is missing or not a regular file, or the path cannot name one (no such directory, a
+    loop of links, a name too long). Any other error reading that path counts as a live workbench, so an unreadable
+    directory is not taken over. It also rewrites a launcher in the earlier text form that names the command's own
+    directory to the current text. A link or anything but a regular file at `bin/wb` is neither followed nor replaced.
+  - When it names another directory that holds a workbench, only `install`, `adopt`, `upgrade`, `attach` and `rerender`
+    move it, and only once the command has exited 0; they print a note naming the directory it named before. Their
+    previews and `add` do not move it. A setup command does not first print that the launcher was left.
+  - Any other command that checks it leaves it as it is. `settings`, `check`, `wb run`, `add`, the previews but
+    `preview release-approvals`, `acknowledge`, `enroll`, `recover`, `pin` and `approve` print a warning naming both
+    directories on standard error; `verify` prints it on standard output when it accepts the package and on standard
+    error when it refuses one it has read (a path with no `package.json` is refused with nothing about it). The plan
+    commands, `increment-check`, `release-approvals`, `launch`, the hooks `gate` and `gate-command`, and a setup
+    command that is refused or fails print nothing about it.
+  - When it names the same directory under another spelling, such as through a link, an ordinary command keeps the
+    spelling written, so changing where the link points cannot move it; a setup command writes its own spelling.
+
+  The limits of this rule: one launcher still names one directory, so two workbench copies cannot serve two projects at
+  once, and a setup command run from a second copy moves it for every project. A launcher moved to another live
+  workbench is not brought back by the next ordinary command. A setup command that changes nothing still exits 0 and so
+  still moves it. A launcher whose text is right but which has lost its execute bit, or cannot be read, is repaired by
+  no command. Nothing locks the read, the decision and the write, so an ordinary command can undo a setup move that lands
+  between them. A dead launcher is taken over with no notice. The rule is built by the plan
+  `2026-12-22-launcher-written-only-by-the-commands-that-set-up-a-project`.
+
+  A warning names another `wb` on the `PATH` when the script is written. Nothing is added to the `PATH`.
 
 ### Invoking the workbench
 

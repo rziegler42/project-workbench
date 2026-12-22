@@ -111,9 +111,11 @@ own tests, `tests/test_agent_gate.py` and `tests/test_command_gate.py`.
    every command refreshes the launcher first.
 3. Add the limits: one launcher still names one directory, so two distributions cannot serve two projects at once, and a
    command that sets up a project from a second copy still moves it for every project. A launcher that names another live
-   workbench is no longer brought back by the next ordinary command, and only `settings`, `check` and `wb run` say so,
-   on standard error for the first and the last; the plan commands, `launch` and the hooks stay silent (the security
-   review of A, Low, residual). A setup command that changes nothing still exits 0, so it still moves the launcher.
+   workbench is no longer brought back by the next ordinary command. `settings`, `check`, `wb run`, the previews,
+   `acknowledge`, `enroll`, `recover`, `pin` and `approve` say so on standard error, and `verify` says so on standard
+   output when it accepts the package; the plan commands, `increment-check`, `release-approvals`, `doctor`, `launch`,
+   the hooks and a setup command that is refused or fails stay silent (the security review of A, Low, residual). A setup
+   command that changes nothing still exits 0, so it still moves the launcher.
    From the third security review of A, each Low and older than this plan: a launcher whose text is right but which has
    lost its execute bit, or cannot be read, is repaired by no command; nothing locks the read, decision and write, so an
    ordinary call can undo a setup move that lands between them; and a dead launcher is taken over with no notice.
@@ -211,4 +213,56 @@ Empty until a review is asked for.
 - **Final, in this tree:** the same five test files, same counts, all OK; the owner's launcher names this repository.
 - **Engine, round 3 of 3,** on the final files: converged, no findings. **Reviewer agent, exchange 3,** on the two last
   changes: no findings.
+- **Committed** under `delegated`, after `wb increment-check`.
+- **The owner's decision** after A: correct B step 3's list of the commands that warn, nothing else; re-approved.
+
+### Increment B — written, stopped at its verification
+
+- **Written:** `trust-and-approval.md`, "Initialization" and the `wb` entry (which commands repair, move and leave the
+  launcher, which warn and on which stream, the spelling rule, and the limits of step 3); `installer-interface.md`, "The
+  commands"; `command-permissions.md`, the sentence on the refresh before the attempt line. Step 4 found two more living
+  documents with the old rule, corrected too: `INSTALL.md` (step 3 and the table row of the launcher) and
+  `docs/development.md` (the `wb` launcher entry). Each sentence was read against the code of A: every caller of
+  `install_wrapper` in `workbench/cli.py`, and `agent-gate` and `doctor`, which call none, so the specs name them as not
+  looking at the launcher. `clone-enrollment.md` was first judged to need no change; the engine's rounds 2 and 3 showed
+  otherwise (below).
+- **Verification as run:** `wb run code-work check`, no problems. `wb check`, exit 1, one problem: "more documents or
+  references than are looked at; not all were looked at", the 8 MiB cap on tracked Markdown, as recorded under A and not
+  caused by this plan; and one warning, `.claude/worktrees: not written by attach`, the empty folder left by the removed
+  worktree. A failed verification stops the run: B is not reviewed or committed until the owner decides.
+- **The owner's decision:** accept that one `wb check` problem for B, as not caused by this plan, and go on to review and
+  commit.
+- **Reviews, three rounds each.** Engine (`gpt-5.6-terra`), at head `643873f`: round 1, one major (statements that every
+  command opens the store or checks the launcher, where `agent-gate` does neither), applied; round 2, two major (the same
+  kind, in two more places, and `clone-enrollment.md` criterion 1), applied; round 3, one major, open: the scope of
+  `clone-enrollment.md` still says the first run in a clone writes the launcher unconditionally. Reviewer agent: exchange 1,
+  no blocking findings, its points on `add`, `verify` refusing, `preview release-approvals` and the order in `acknowledge`
+  and `recover` applied, two code comments deferred; exchange 2, one blocking (a sentence of `command-permissions.md` that an
+  earlier fix had turned false, restored to say `attach` and `release-approvals` check the launcher before the attempt is
+  written), applied, and the exception lists replaced by "a command that uses the store" and "most check" with the rule in
+  `trust-and-approval.md`; exchange 3, no blocking findings, two precision points deferred (an earlier-form launcher under
+  another spelling; the `INSTALL.md` table row).
+- **Changed, final:** `docs/specs/trust-and-approval.md`, `docs/specs/installer-interface.md`,
+  `docs/specs/command-permissions.md`, `docs/specs/clone-enrollment.md` (criterion 1), `INSTALL.md`, `docs/development.md`.
+  The specs name `agent-gate`, `doctor` and `preview release-approvals` as never checking the launcher.
+- **Verification as run on the final text:** `wb run code-work check`, no problems; `wb check`, the one accepted problem.
+- **Stopped at the cap of three review rounds** with engine R3-F1 open; B is not committed. The owner decides.
+- **The owner's decision:** fix R3-F1 and extend the engine review by one round. Fixed in the scope of
+  `clone-enrollment.md` and recorded as applied; the extend was run at `ask` with the digest of a fresh preview (the
+  first was refused because the decision had changed the review's state). Reviewer agent, exchange 4, on that sentence:
+  no blocking findings; its one point, that the sentence calls the first run the first step of `INSTALL.md` when it is
+  step 2, is older wording and was put on the owner's list.
+- **Engine, round 4 of 4:** two major, both applied: three more statements that every command makes the store's
+  bootstrap (`docs/development.md`, "The guarded store"; `trust-and-approval.md`, the plan gate's "Writes";
+  `installer-interface.md`, the check order and the refusal paragraph), now "every command that uses the store"; and
+  `INSTALL.md` step 2, which now says a launcher already naming another live clone is left with a warning. A search of
+  the living documents for "every command", "each command" and "any command" next to the store or the launcher found no
+  other; the roadmap's candidate outcome says the same of the store and is left, as a roadmap changes only on the
+  owner's word. `wb run code-work check`, no problems; `wb check`, the one accepted problem. Not converged: the bound is
+  4 of a ceiling of 5. The owner decides.
+- **The owner's decision,** on this session's recommendation: extend the engine review to its ceiling of 5 for one last
+  round; run at `ask` with the digest of its preview.
+- **Engine, round 5 of 5:** converged, no findings. **Reviewer agent, exchange 5,** on the round-4 sentences: no
+  blocking findings; its one point, a code docstring of `_open_store` that says every command makes sure of the store, is
+  code and was put on the owner's list.
 - **Committed** under `delegated`, after `wb increment-check`.

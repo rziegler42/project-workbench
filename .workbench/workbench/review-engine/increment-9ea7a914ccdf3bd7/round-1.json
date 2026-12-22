@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "docs/specs/trust-and-approval.md:81; docs/specs/installer-interface.md:156; docs/specs/command-permissions.md:648",
+      "problem": "These statements still say that every command initializes the store and/or checks the launcher. `agent-gate` does neither: it returns directly from `_agent_gate` without opening the store or calling `install_wrapper` (`workbench/cli.py:840-848, 882-883`). This conflicts with the revised launcher rule in the same trust spec and leaves the named specifications out of step with the implementation.",
+      "severity": "major",
+      "suggestion": "Explicitly exempt `agent-gate` wherever the universal command claim appears; retain `doctor` as exempt only from the launcher check, since it still opens the store."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The launcher-rule documentation is otherwise aligned, but three universal-command statements incorrectly include agent-gate.",
+  "verdict": "changes_needed"
+}

@@ -24,12 +24,15 @@ memory palace set-ups. If a step fails, note the step and the message; this page
 1. **Clone.** `git clone <url> project-workbench`, then `cd project-workbench`.
 
 2. **First run.** `python3 -m workbench check`. It creates the guarded store, `~/.config/project-workbench/` (the directories `packages`, `cache`, `projects` and `bin`; the
-   `settings` file is the owner's and is not created), and the `wb` launcher, `~/.config/project-workbench/bin/wb`, which names this clone's directory. *Run (the launcher file was
+   `settings` file is the owner's and is not created), and the `wb` launcher, `~/.config/project-workbench/bin/wb`, which names this clone's directory; a launcher that already
+   names another clone holding a workbench is left as it is, with a warning naming both (step 3). *Run (the launcher file was
    not opened or executed).* On a fresh clone it printed `harness: none attached` (step 8) and reported three problems, which is expected: the helpers `doccheck`, `refcheck` and
    `remote-runner-check` "are not pinned" (pins are per machine, step 7).
 
 3. **Put the launcher on your `PATH`.** Add `~/.config/project-workbench/bin` to `PATH` in your shell profile; `wb` then works from the clone's root directory. Do not run the
-   command line of a second copy of the workbench: each run rewrites the launcher to the copy's path. *Not run (a change of your shell profile).*
+   command line of a second copy of the workbench: an ordinary command run from it leaves the launcher, and most warn, but its `install`, `adopt`, `upgrade`, `attach` or `rerender`
+   moves the launcher to the copy's path for every project. On a machine whose launcher already names another clone that holds a workbench, the first run of step 2 leaves it
+   and warns, and `wb` goes on running that clone's workbench. *Not run (a change of your shell profile).*
 
 4. **Preview the enrollment.** `wb preview enroll` is read-only. *Run.* For this repository at `2b1d9ee` it printed 123 lines (at `6fcef2c`, also 123, with 466 unrecorded files, one file and 465 review records): `baselines to record: 73 paths`; a heading "recorded outside
    `.workbench/` on the strength of a module's own declaration of what it writes", with 5 paths (read them: nothing else checks them); `files under .workbench/ that the manifest
@@ -72,7 +75,7 @@ memory palace set-ups. If a step fails, note the step and the message; this page
 | What | Where | Needed for |
 |---|---|---|
 | Guarded store, settings (the permission levels) | `~/.config/project-workbench/` | everything; copy `settings` from your other machine to get the same levels, then, after step 8, run `wb rerender` in a terminal |
-| `wb` launcher | `~/.config/project-workbench/bin/wb` | running `wb`; written by the first run, and rewritten by the first command run from a clone |
+| `wb` launcher | `~/.config/project-workbench/bin/wb` | running `wb`; written by the first run when missing, damaged or naming no workbench, and moved to another clone only by its `install`, `adopt`, `upgrade`, `attach` or `rerender` |
 | Baselines, first-seen record, pins, rendering record | the store, under `projects/<id>/` | every command that acts on the project; made by steps 5, 6, 7 and 8 |
 | Review profiles | `~/.config/project-workbench/review-profiles.json` | any review through the review engine or the action-review engine; `doctor` reports it missing; format in `docs/specs/review-profiles.md` |
 | Model bridge endpoints | `~/.config/project-workbench/bridge-endpoints.json` | only a bridge that needs an endpoint |

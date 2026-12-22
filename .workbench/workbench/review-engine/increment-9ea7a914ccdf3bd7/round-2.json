@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "docs/specs/trust-and-approval.md:81; docs/specs/installer-interface.md:156",
+      "problem": "Both statements say every command other than `agent-gate` initializes the guarded store. `preview release-approvals` does not call `_open_store` at all; it directly builds and prints the release preview. This leaves the specs inaccurate despite naming that preview as exempt from the launcher check.",
+      "severity": "major",
+      "suggestion": "Add `preview release-approvals` to the no-store exceptions in both statements, and distinguish store initialization from launcher checking."
+    },
+    {
+      "id": "R2-F2",
+      "location": "docs/specs/trust-and-approval.md:385; docs/specs/clone-enrollment.md:69",
+      "problem": "The concrete Initialization rule still says every command checks `bin/wb`, and the clone-enrollment acceptance criterion still says every command's first run writes the launcher. `agent-gate`, `doctor`, and `preview release-approvals` are exceptions; the first does not open the store, and the latter two do not inspect the launcher. This contradicts the revised launcher rule and leaves a living document with the old universal behavior, contrary to Increment B step 4.",
+      "severity": "major",
+      "suggestion": "Qualify the concrete Initialization rule with the same exceptions as the launcher section, and change the clone-enrollment criterion to refer to its specific setup command (or the applicable launcher-repair rule) rather than every command."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The primary launcher rule is documented, but remaining universal-command statements are inconsistent with the implementation and Increment B's required documentation sweep.",
+  "verdict": "changes_needed"
+}

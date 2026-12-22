@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R4-F1",
+      "location": "docs/development.md:850; docs/specs/trust-and-approval.md:754-756",
+      "problem": "Both still say every command performs guarded-store bootstrap. `agent-gate` returns without opening the store, and `preview release-approvals` builds its preview without it. This contradicts the revised launcher/store rule and leaves named documents out of step with the implementation.",
+      "severity": "major",
+      "suggestion": "Restrict these statements to commands that use the guarded store, or explicitly name the exceptions."
+    },
+    {
+      "id": "R4-F2",
+      "location": "INSTALL.md:26-28",
+      "problem": "Step 2 unconditionally says `check` creates a launcher naming this clone. If the shared launcher already names another live workbench, `check` leaves it in place and warns—the behavior correctly described later in lines 31-34.",
+      "severity": "major",
+      "suggestion": "Make the Step 2 launcher statement conditional on it being missing, damaged, or dead, and state that an existing launcher for another live workbench is retained with a warning."
+    }
+  ],
+  "format": 1,
+  "round": 4,
+  "summary": "Two named documents retain unconditional first-run/store claims that conflict with the implemented launcher rule.",
+  "verdict": "changes_needed"
+}

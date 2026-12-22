@@ -699,9 +699,11 @@ it is not run until the owner acknowledges the change (`wb acknowledge` moves a 
   then `python3 -m workbench launch <id> commit --root . -- -m "message"` runs it. After
   someone edits `tools/commit.sh`, the same `launch` exits 1 with
   `refused: the helper commit has changed since it was pinned`, until you pin it again.
-- **The `wb` launcher.** Every command makes sure the store has `bin/wb`, a short script that
+- **The `wb` launcher.** Almost every command makes sure the store has `bin/wb`, a short script that
   runs this workbench under `python3 -I` (isolated mode) with the workbench directory added by
-  hand. It is fixed text apart from that one path, and is rewritten if the path changes.
+  hand. It is fixed text apart from that one path. It is repaired when missing, damaged or naming a
+  directory with no workbench, and moved to another workbench directory only by `install`, `adopt`,
+  `upgrade`, `attach` and `rerender` once they succeed (`trust-and-approval.md`).
   Isolated mode keeps the current directory and `PYTHONPATH` off the module search path, so a
   project that ships its own `workbench` package, a `json.py` or a `sitecustomize.py` cannot
   run in place of the real ones. The name `wb` is kept as
@@ -845,7 +847,7 @@ whole-package tree hash (`Result.packages`), which the gate needs.
 
 ## The guarded store
 
-Every command first makes sure the guarded store, `~/.config/project-workbench/`, exists.
+Every command that uses the guarded store, `~/.config/project-workbench/`, first makes sure it exists.
 It creates the directory and `packages/`, `cache/`, `projects/` and `bin/` with mode
 `0700` when they are missing, and does nothing when they are there. The command line then
 seeds the personal settings if they are missing (`Store.ensure` itself only makes the

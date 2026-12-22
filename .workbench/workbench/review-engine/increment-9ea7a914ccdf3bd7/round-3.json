@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R3-F1",
+      "location": "docs/specs/clone-enrollment.md:17",
+      "problem": "The scope still states unconditionally that the first workbench run in a clone writes the launcher. A clone can be new to the machine while its guarded-store launcher already names another live workbench; in that case the first ordinary run leaves it in place and warns. This conflicts with the new rule and misses Increment B step 4's requirement to correct remaining old-rule statements.",
+      "severity": "major",
+      "suggestion": "Qualify this as writing a missing, damaged, or dead launcher, and state that a live launcher naming another workbench is left in place by this ordinary first run."
+    }
+  ],
+  "format": 1,
+  "round": 3,
+  "summary": "One remaining clone-enrollment statement is out of step with the documented launcher rule.",
+  "verdict": "changes_needed"
+}

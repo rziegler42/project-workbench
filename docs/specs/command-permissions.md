@@ -645,7 +645,8 @@ working directory) is not logged: the log is a record and not a control, and the
 is readable asks for that as a separate change (for `release-approvals` the owner's own settings, in the guarded store, are read when the
 level cannot be: where they say `ask`, or cannot be read, the digest is required and the run is logged at `ask`); at a verified `none`
 an attempt that cannot be written refuses the run and nothing is done, which these two commands did not do before. The attempt is
-written after the launcher wrapper under `bin/` is refreshed, which every command does first, at a terminal or not. A refusal for a
+written after the launcher wrapper under `bin/` is checked, which these two commands do first, at a terminal or not
+(`trust-and-approval.md`, "Pinned helpers, the launcher and `wb`", says when that check writes it). A refusal for a
 level that could not be read carries the reason after the terminal-only text. `release-approvals`
 writes the approvals shipped with the first-party packages, so at `none` an agent can make the first-party packages trusted.
 
