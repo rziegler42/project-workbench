@@ -120,10 +120,34 @@ owner's upgrade, `wb run code-work resume` and `wb run code-work check` in the t
 **Verification:** `wb check` and `wb run code-work check`; the owner's live check of step 3.
 **Evidence:** the one local commit, with the trailer `Plan: 2026-12-22-resume-after-compaction#B`.
 
+### Increment C — The bound on plans counts every plan under way
+
+**Outcome:** criterion 2 holds for every plan under way: more than 20 files whose one `Status:` line is `Proposed`,
+`Approved` or `In Progress` are refused, whether or not each can be shown (a file not named like a plan, or a path over
+the bound, counts as well).
+**Dependencies:** B, the owner's upgrade, and the owner's new approval of this plan after it.
+**Affected areas:** `packages/workbench/code-work/helper/code-work`, `packages/workbench/code-work/tests/test_codework_resume.py`,
+the shipped approvals under `workbench/shipped_approvals/packages/` that the release writes and replaces, and the tracked
+`.workbench/` files that the owner's upgrade changes.
+**Steps:**
+1. In the scratch clone, write the tests first and see them fail: 20 plans under way named like a plan, plus one under way
+   not named like a plan, are refused; the same with one whose path is over the bound; 20 in all, shown or not, are not.
+2. In `command_resume`, apply the bound of 20 to the count of every plan under way, shown or not.
+3. Copy the helper and the tests into the tree with one archive call, then stop for the owner to release the shipped
+   approvals and run `wb upgrade`.
+4. Hold in the commit the tracked `.workbench/` files the upgrade changed, each checked byte for byte against the package
+   source it was installed from; commit the shipped approvals the release wrote and replaced in a commit of their own after
+   C's, as for A, if the increment check does not take them.
+**Verification:** in the clone and then in the tree, `test_codework_resume.py`, `test_codework_helper.py`,
+`test_codework_module.py`, `test_codework_active.py` and `test_codework_delegable.py`; after the owner's upgrade,
+`wb run code-work resume`, `wb run code-work check` and `wb check` in the tree.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-22-resume-after-compaction#C`.
+
 ## Verification for the plan as a whole
 
-A's tests stand unless B changes code, which it does not. After B, `wb check` and `wb run code-work check` are rerun, and
-the owner's live check stands for criterion 5. No wider run is named: the subcommand is new and reads what `plans` reads.
+A's tests stand for what C does not change, and C reruns them in the tree. After C, `wb check` and `wb run code-work
+check` are rerun, and the owner's live check stands for criterion 5: C changes only when the command refuses, not what it
+prints. No wider run is named: the subcommand is new and reads what `plans` reads.
 
 ## Risks and sensitive actions
 
@@ -135,8 +159,8 @@ the owner's live check stands for criterion 5. No wider run is named: the subcom
 - **A package write.** Copying into `packages/` locks the agent's edits until the owner releases the shipped approvals.
 - **A hook in the owner's settings.** The owner adds it by hand; the agent does not write the settings file. At the user
   level it runs after a compaction in every project; where the command refuses, it adds nothing.
-- **The plan's own approval.** A's upgrade of the helper makes the plan read `changed since approval` until the owner
-  approves it again.
+- **The plan's own approval.** A's upgrade of the helper, and C's, makes the plan read `changed since approval` until the
+  owner approves it again.
 
 ## Review record
 
@@ -185,4 +209,33 @@ Empty until a review is asked for.
   shipped approvals of the previous release of `code-work` and of the package removed, and the two the release wrote
   added, in a commit of their own after A's, because the increment check takes only the paths the engine read. The
   installed `.workbench/` copies wait for B's commit.
+- **Committed** under `delegated`, after `wb increment-check`.
+- **Increment B, steps 1, 2 and 4.** `docs/specs/code-work.md`: the eighth subcommand in the helper's list and in the
+  module's table, and the Claude bullet of "Context across increments" rewritten with the hook, the user-level file and
+  the facts with their provenance; "None is built" is gone. `docs/development.md`: a section with the exact entry and why it
+  goes in the user-level file. The installed helper and declaration are byte-identical to the package, and the manifest
+  records the hashes the engine read. `wb check` and `wb run code-work check`: no problems.
+- **Increment B, step 3, the owner's live check (2026-12-22, Claude Code 2.1.355).** The owner added the entry to the
+  user-level settings file and ran `/compact`. The agent's next context began with the hook's output, marked as a
+  `SessionStart:compact` hook success: the header line, the three plan lines (`2026-11-03-module-conformance-levels-and-hooks`,
+  `2026-11-08-action-review-cutover-for-commit` and this plan, each `Proposed`, with their labels) and the reminder. The
+  agent then ran `wb plan-status` on this plan, as the reminder says, and it read `approved`. Criterion 5 holds.
+- **Increment B, engine round 1:** one major finding, R1-F1, verified against the helper: the bound of 20 counted only the
+  plans shown, so 20 shown plans and any number of misnamed or too-long ones under way were printed, not refused; the
+  output stays bounded, but criterion 2 is not met as written. Fixing it changes the helper, which B does not; the owner
+  chose on 2026-12-22 to add increment C for it and to approve the plan again at `ask`. R1-F1 is decided in B as moved to C.
+- **Increment B, reviewer agent, exchange 1:** no blocking findings. F1 (the spec still calls the hook deferred), F2 (an
+  older "As built" entry reads as if no hook exists, and none records this plan), F4 (the setup page states Claude Code
+  behaviour without pointing to its provenance) and F5 (the 9,000-character bound points to a section that does not hold
+  it) applied in B; F1 and F2 touch the spec's "Decided points" and "As built" sections, beyond the two B names, only to
+  bring them up to what is built. F3 rejected: the two facts the spec quotes beyond the plan's list come from the same page, with
+  the same date and hash, and were collected for this plan. The reviewer's question whether the user-level hook can run an
+  unpinned helper in another project was settled by reading `workbench/launch.py`: a helper runs only when its bytes match
+  the owner's pin, so it is no finding.
+- **Increment B, reviewer agent, exchange 2:** no blocking findings; F1, F2, F4 and F5 confirmed resolved. N1, not
+  blocking: the spec states the refusal at more than 20 plans under way as built, and the helper holds it only once C
+  lands. Not applied: C, approved and next, makes that sentence true without a change to the spec, and the gap lasts only
+  from B's commit to C's.
+- **Increment B, engine round 2:** converged, no findings. Verification after the fixes: `wb check` and
+  `wb run code-work check`, no problems.
 - **Committed** under `delegated`, after `wb increment-check`.

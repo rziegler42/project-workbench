@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": ".workbench/workbench/code-work/helper/code-work:984",
+      "problem": "The `resume` plan cap counts only entries appended to `listed`. Under-way files with an invalid plan filename or a path over the display limit are summarized but excluded, so 20 valid plans plus any number of those files exits successfully instead of refusing. This contradicts Increment B’s documented behavior that more than 20 plans under way are refused.",
+      "severity": "major",
+      "suggestion": "Count every file whose single status is Proposed, Approved, or In Progress before filtering its display form, and apply `MAX_RESUME` to that total."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The hook documentation and installed-module metadata align, but the resume cap does not cover all under-way plans.",
+  "verdict": "changes_needed"
+}

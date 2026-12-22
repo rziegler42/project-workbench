@@ -37,7 +37,7 @@ Non-goals:
 | blocks | nothing beyond the one-process rule of the type |
 | fills | the policy slot in `AGENTS.md`; the `docs-index` slot |
 | writes | `docs/plans/` and its README |
-| ships | one helper (code-bearing, shown at approval) with the subcommands `check`, `plans`, `report`, `region`, `active`, `shared` and `delegable`; the `wb` launcher is a workbench component and not shipped by this module |
+| ships | one helper (code-bearing, shown at approval) with the subcommands `check`, `plans`, `report`, `region`, `active`, `shared`, `delegable` and `resume`; the `wb` launcher is a workbench component and not shipped by this module |
 | approval | `region` computes a plan's hashed region; `active` lists the plans under way; `delegable` says whether a plan may be approved by a delegate |
 | checkpoints, caps | the nine checkpoint names and three caps under "Checkpoints" and "Loop caps" (built by plan `2026-10-22-checkpoint-settings-and-caps`; `increment-verdict` added by increment C of `2026-12-08-continue-increments-without-the-owner`) |
 
@@ -380,7 +380,16 @@ module adds none of its own.
   reads `.workbench/shared-branches.json` without following a link; an absent file is an empty list; a link, a
   malformed file, a duplicate key, NaN, a wrong type, an extra or missing key, more than 64 names, a name that is
   not a plain ASCII branch name of at most 200 bytes, a repeated name or a file over 8192 bytes is refused. It
-  holds no git code and does not know the default branch.
+  holds no git code and does not know the default branch. An eighth, `wb run code-work resume`, prints for the agent after a
+  compaction one line per plan whose `Status:` is `Proposed`, `Approved` or `In Progress` (its path, its status word and the
+  labels of its increment headings under `## Increments`), then how to pick a plan up: confirm its approval with
+  `wb plan-status <plan>` and read the plan, its Result first. It prints a path only when the file is named like a plan and
+  its path is at most 240 characters, counts any other file under way on a line that does not name it, prints at most 120
+  characters of labels a line and no label over 11 characters, and never a title or any other text of a plan. It refuses,
+  printing nothing on standard output, when a plan cannot be read in full or is not a regular file, when a fence or a
+  comment in any plan is left open, when a plan under way has more than one `Status:` line, and when more than 20 plans are
+  under way. Its output stays under 9,000 characters, which follows from those bounds and which a test pins, below the
+  10,000 characters Claude passes on (see "Context across increments").
 - A commit that completes an increment ends with the trailer `Plan: <plan stem>#<label>`.
 - A commit never authorizes a push.
 
@@ -428,10 +437,34 @@ and its status, review record and result are updated as work proceeds.
     compaction: after `/compact`, Claude re-reads it from disk and re-injects it", and
     that `@path` imports are expanded and loaded alongside it, so the policy bullet
     reaches the agent again through the `@AGENTS.md` pointer. It says `/compact` takes
-    focus instructions, and lists `compact` among the `SessionStart` hook matchers. A
-    hook with that matcher could re-inject text after a compaction; hooks have no
-    neutral form, so any such hook ships only as a `harness/claude/` override and is
-    shown at approval. None is built.
+    focus instructions, and lists `compact` among the `SessionStart` hook matchers.
+  - After a compaction the agent is also pointed back to the plans under way. The owner
+    adds, by hand, a `SessionStart` hook with the matcher `compact` whose command is
+    `wb run code-work resume` (the entry is in `docs/development.md`); Claude passes its
+    standard output to the agent. The entry goes in the owner's user-level
+    `~/.claude/settings.json`, not in a clone's `.claude/settings.local.json`: that file is
+    the rendered permissions file, a rerender carries only its `allow` rules into the new
+    one (`harness-rerender.md`), and while it differs from the rendering record every
+    relaxed key reads `block`; the shared `.claude/settings.json` is hashed in the same
+    way and is tracked. At the user level the hook runs after a compaction in every
+    project; where the command refuses (outside a workbench project, or with a plan it
+    cannot read with certainty) it prints nothing on standard output and exits 1, which
+    Claude treats as a non-blocking error. The status-line advisor that would say when a
+    compaction is cheap is not built; it waits for `workbench-v1#module-hook-rendering`.
+    Facts from `https://code.claude.com/docs/en/`, retrieved 2026-12-22 with `curl`,
+    hashed as fetched (SHA-256), with Claude Code 2.1.355 installed: `hooks.md`
+    (`f6820567253f00461f5220ce718e20b1e4453e4df9e3682614441ad657dc6ab8`) says the
+    `compact` matcher is "Auto or manual compaction", that a `SessionStart` hook's plain
+    standard output is added as context the agent sees, that this text is "capped at
+    10,000 characters", that hooks merge across the settings files, that Claude Code
+    "holds back hooks from every settings file ... until you accept the workspace trust
+    dialog for the folder", that handlers "run in the current directory with Claude
+    Code's environment", and that an exit other than 0 or 2 is a non-blocking error;
+    `statusline.md` (`4a7bfc654fd044780aeafca029090d70338ca6ef59ac9aa61e0174769dd95edc`),
+    `settings.md` (`2bcfa3922abd19838dec8831c74c210ea5de6efcb87bfa62c9a132efd97da9ce`) and
+    `settings-reference.md` (`4f566b6ea6aadef65e8801afcfb2e6127142118e22a155267bac472fe6607f17`)
+    were read for the status line and the settings files. None of the four says that the
+    model, a hook or a setting can start a compaction.
   - The documentation names no "Compact Instructions" section of `CLAUDE.md`: the
     phrase appears in none of the four pages. The section is unconfirmed and not
     built.
@@ -530,8 +563,9 @@ installer's and is replaced on upgrade only while unedited.
   guidance; it is withdrawn, because the documentation names no such section and
   documents that `CLAUDE.md` and its `@` imports are loaded again after a compaction.
   The preservation guidance is a bullet of the policy block instead. A rendered root-file
-  section, which needs a neutral guidance kind, and a `SessionStart` `compact` hook are
-  deferred.
+  section, which needs a neutral guidance kind, is deferred, and so is rendering the
+  `SessionStart` `compact` hook from a module; the owner adds that hook by hand (see
+  "Context across increments").
 
 ## As built, and its limits
 
@@ -591,7 +625,13 @@ effect for `approve-plan` since increment D of `2026-10-23-delegated-approval`, 
 - Built, from plan `2026-10-23-compaction-guidance`: the compaction bullet of the policy block, and a test that pins
   the items it names. Limits: it is advice; it relies on the documented re-reading of `CLAUDE.md` and its imports
   after a compaction and does not shape the summary; no "Compact Instructions" section, no rendered root-file
-  section, no `SessionStart` hook and no opencode delivery exist; nothing was run in a live session.
+  section, no `SessionStart` hook and no opencode delivery existed when it was built (the hook came later, in the
+  entry below); nothing was run in a live session.
+- Built, from plan `2026-12-22-resume-after-compaction`: the helper's `resume` subcommand, and the `SessionStart`
+  `compact` hook entry the owner adds by hand to the user-level settings file. Limits: the hook is not rendered, so a new
+  machine or user needs the entry added again; it is advice that points to the plans and does not shape the summary; the
+  owner's live check, one `/compact` with Claude Code 2.1.355 on 2026-12-22, showed the command's output in the agent's
+  next context.
 - Built, from plan `2026-10-23-delegated-approval`, increment C: the helper's `delegable` subcommand and the
   `approval.delegable` declaration (`"delegable": "delegable"`). Limits: the marker is a convention and defence in depth
   only; the package's shipped approval was stale until increment F released it.

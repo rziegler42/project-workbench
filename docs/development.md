@@ -267,6 +267,35 @@ its own.
   in scratch on the machine that made them, and are not part of the repository.
 - **A first hand run** has not been made: no live Claude session has used the skill against a real palace.
 
+## Pointing the agent back to its plans after a compaction
+
+`wb run code-work resume` prints the plans under way, their status words and increment labels, and how to pick one up
+(`docs/specs/code-work.md`, "Context across increments"). To have Claude Code hand it to the agent after every compaction,
+add this entry by hand to your user-level `~/.claude/settings.json`, merging it into any `hooks` you already have:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [{ "type": "command", "command": "wb run code-work resume" }]
+      }
+    ]
+  }
+}
+```
+
+- **Why the user-level file.** A clone's `.claude/settings.local.json` is the rendered permissions file: `wb rerender` keeps
+  only its `allow` rules, so the entry would be dropped, and while the file differs from what was rendered every relaxed key
+  reads `block`. The shared `.claude/settings.json` is hashed the same way and is tracked.
+- **What it does elsewhere.** The hook runs after a compaction in every project. Outside a workbench project, or where a plan
+  cannot be read with certainty, the command prints nothing on standard output and exits 1, and Claude carries on.
+- **What it needs.** `wb` on the `PATH` that Claude Code runs with, and the folder trusted, as for any hook.
+
+The Claude Code behaviour these lines rely on (the matcher, the output passed on, the exit codes, the trust dialog) is
+stated with its source, retrieval date and content hash in the same section of `docs/specs/code-work.md`.
+
 ## The verify command
 
 `verify` reads a package and writes nothing into it or anywhere else except the guarded
