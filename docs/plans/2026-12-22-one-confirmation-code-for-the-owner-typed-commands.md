@@ -1,6 +1,6 @@
 # One confirmation code for the commands the owner confirms by typing
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-22
 Candidate: none (a correction of how the existing typed confirmation is shown and read, from the owner's finding that it is hard to use)
 Specs: trust-and-approval, module-boundary, installer-interface, clone-enrollment, groundwork
@@ -315,3 +315,10 @@ None.
 - **Increment D, reviewer agent, exchange 3:** no new findings. The reviewer accepted the reason for leaving N2.
 - **Increment D, engine round 3** (the last the cap allows): converged, no findings.
 - **Committed** under `delegated`, after `wb increment-check`, with the plan file.
+- **The plan as a whole:**
+  - Each increment's recorded verification stands. No later increment changed an earlier one's inputs: B and C touched
+    none of A's files, and D only documents.
+  - Rerun after D, as the plan names: `wb check` found no problems. `grep` for "type the first" over `workbench/`,
+    `packages/workbench/groundwork/helper/` and the six documents found nothing.
+  - The live try is recorded above: the owner found the code easy to find and type.
+  - The items deferred during the work are on the owner's list. Their source is this plan or the spec each is about.
