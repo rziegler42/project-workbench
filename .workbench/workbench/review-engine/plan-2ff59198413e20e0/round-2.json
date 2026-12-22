@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 2,
+  "summary": "No material plan defect or drift from command-permissions found. The Candidate line names none, so there is no roadmap candidate to compare.",
+  "verdict": "no_meaningful_changes"
+}

@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "Scope — “The path rule”; Completion criteria 3",
+      "problem": "The specified path rule replaces `workbench` in the plain path word `workbench/upgrade.py` before all names, skeleton, and gap checks. Therefore `git diff workbench/upgrade.py && wb check` contains no remaining relaxed-command spelling and should be allowed; `wb check` is agent-safe. Completion criterion 3 instead requires that exact command to be refused.",
+      "severity": "major",
+      "suggestion": "Either remove this command from the still-refused criterion, or narrow the path-rule exemption so it does not apply within compound commands (and state and test that restriction)."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The plan has one internal contradiction between its path-rule semantics and a required refusal.",
+  "verdict": "changes_needed"
+}
