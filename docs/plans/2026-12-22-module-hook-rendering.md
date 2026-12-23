@@ -1,6 +1,6 @@
 # Hooks and a status line that a module declares, rendered by the installer
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-22
 Candidate: workbench-v1#module-hook-rendering
 Specs: module-contract, module-boundary, harness-modules, harness-rerender, installer-interface, command-permissions, trust-and-approval, code-work, safe-git
@@ -798,3 +798,15 @@ At the end, the confirmations are:
     clean or process filter, such as git-lfs, makes it read `tree not checked`; it is outside G's affected areas and is
     deferred.
   - **Changed files:** the plan, `docs/specs/safe-git.md`, `docs/specs/code-work.md`.
+  - **Committed** as `7c10e7a`, on the owner's word.
+- **Close, at `7c10e7a` with a clean tree:**
+  - **Clean-tree reading:** `git status --porcelain` printed nothing, and the same 75% input given to
+    `wb run --provides commit safe-git advise` printed `context 75% - tree not checked`, as G found.
+  - **The whole-plan confirmations:**
+    - The hand-pasted entry is gone: `~/.claude/settings.json` names no `SessionStart`.
+    - The rendered entry ran: one `SessionStart` group is in `.claude/settings.local.json`, and its text arrived at G's
+      compactions.
+    - `wb check`: no problems.
+    - `wb doctor`: exit 1, so it is not clean. Its two problems are the unknown `kb` keys in the owner's settings, which this
+      plan did not touch. Its risks are the owner's levels, and it gives no module-entry or status-line note.
+  - **Reruns:** each increment's recorded verification stands, because G changed no code.
