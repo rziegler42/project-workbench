@@ -1,0 +1,177 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-23T01:03:43Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The record now keeps the status-line key the harness takes, and doctor checks the status line under that key, with a test for another key"
+    }
+  ],
+  "format": 1,
+  "generation": 4,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-22-module-hook-rendering.md#E",
+  "rounds": [
+    {
+      "at": "2026-12-23T00:37:54Z",
+      "bridge": "ask-codex",
+      "document_sha256": "97e1ae1d058166fcfd14144d790c6ff55cb107db1b03346cd5b94eb99a8128d2",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "a2f84d3d622980be64266857f5896fba0430c7e6",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "docs/specs/harness-modules.md",
+          "e1587e130c8c39f8a9ad7156caef2ad5f8b5e01fdb3816df6c7987e58ba82d8a"
+        ],
+        [
+          "tests/test_doctor.py",
+          "22e67ce21be570092be253d7e0a4e10b159b009564350104364e2d9a60cb694e"
+        ],
+        [
+          "workbench/doctor.py",
+          "a447274aa28286eec8be0007a2d3e5a0641dda58a05e173404b25660886722d0"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "372f859a68fc278a2239579534ae68734bdef4ade34700d8b8de0b96b6f3dc0e",
+      "usage": {
+        "input_tokens": 423932,
+        "output_tokens": 2569,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-23T01:05:52Z",
+      "bridge": "ask-codex",
+      "document_sha256": "2acd1d362a73f7f1f45ad7b9125fe4c0a7bde8ef2d4832fc148bad78cf96c939",
+      "file": "round-2.json",
+      "findings": [],
+      "head": "a2f84d3d622980be64266857f5896fba0430c7e6",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "paths": [
+        [
+          "docs/specs/harness-modules.md",
+          "c0871433c7eb15a9853596a6af74874d7c5895948563f114195d75921c660f33"
+        ],
+        [
+          "docs/specs/harness-rerender.md",
+          "b3df9d420c28a2259de311accbd3e1670fee250b357b7b08d4db8afefa090078"
+        ],
+        [
+          "tests/test_doctor.py",
+          "36f8e11b2ab5146b507428577b0e1e1eb18b062f913a22ed06d8be3b3520d8fa"
+        ],
+        [
+          "tests/test_rendering.py",
+          "ed8bc01750aa88b45796842be1a8e12a74b1ba21b742975c31e2f9e04d81d2bc"
+        ],
+        [
+          "workbench/doctor.py",
+          "7b4031eafe86ae7af01ee3ba4d064ab0ef80329f0e41718b01ec2c5a8ade68bd"
+        ],
+        [
+          "workbench/harnessstage.py",
+          "7b6c2d3f2305aa07bc78c1fa07d7495617df1ae251c66b6de3ca4f0da7dea25d"
+        ],
+        [
+          "workbench/rendering.py",
+          "6f14537495b60a844e7f047585504e76d48a07dbc84b0a67b90f3248b989b319"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "b90d41305c9b048976c4b02317532f4d67b3c128801b1e94bef8aa1c8aad8223",
+      "usage": {
+        "input_tokens": 345370,
+        "output_tokens": 3967,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    },
+    {
+      "at": "2026-12-23T01:08:09Z",
+      "bridge": "ask-codex",
+      "document_sha256": "2acd1d362a73f7f1f45ad7b9125fe4c0a7bde8ef2d4832fc148bad78cf96c939",
+      "file": "round-3.json",
+      "findings": [],
+      "head": "a2f84d3d622980be64266857f5896fba0430c7e6",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 3,
+      "paths": [
+        [
+          "docs/specs/harness-modules.md",
+          "d9c9232b00984527e157f0c8cab50a8fb7300fbfee21561d3094ab515ac643a4"
+        ],
+        [
+          "docs/specs/harness-rerender.md",
+          "b3df9d420c28a2259de311accbd3e1670fee250b357b7b08d4db8afefa090078"
+        ],
+        [
+          "tests/test_doctor.py",
+          "c55f8de12412a862ad3436a2f231cb8908d1fdccbe1b07b98435fab2d6d8bb7d"
+        ],
+        [
+          "tests/test_rendering.py",
+          "ed8bc01750aa88b45796842be1a8e12a74b1ba21b742975c31e2f9e04d81d2bc"
+        ],
+        [
+          "workbench/doctor.py",
+          "a99bc8f5b726e791d4a849e138dab39cc58596ec7e849783c2b25881d259916f"
+        ],
+        [
+          "workbench/harnessstage.py",
+          "7b6c2d3f2305aa07bc78c1fa07d7495617df1ae251c66b6de3ca4f0da7dea25d"
+        ],
+        [
+          "workbench/rendering.py",
+          "6f14537495b60a844e7f047585504e76d48a07dbc84b0a67b90f3248b989b319"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "17b74ccc7666ba876a9d03ed6fac24c6e35585f27ea75a5e5fb56af712d5bdaa",
+      "usage": {
+        "input_tokens": 305534,
+        "output_tokens": 2603,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "186efb3eb61be66380446b216efe16113bcace2c4df25f2f76ded4772d286d3a",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

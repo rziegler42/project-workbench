@@ -750,5 +750,214 @@ class InAProject(test_rendering.Rendered):
                 self.assertIn("Bash(%s doctor%s)" % (spelling, tail), self.permissions()["deny"])
 
 
+
+class ModuleEntryNotes(unittest.TestCase):
+    """Notes on the hooks and the status line that modules declare (plan ``2026-12-22-module-hook-rendering``, increment E)."""
+
+    FILE = ".claude/settings.local.json"
+
+    @staticmethod
+    def module(name, hooks=(), status_line=()):
+        import types
+        return types.SimpleNamespace(name=name, hooks=tuple(hooks), status_line=tuple(status_line))
+
+    @staticmethod
+    def hook(event="SessionStart", matcher="compact", harness="claude"):
+        import types
+        return types.SimpleNamespace(harness=harness, event=event, matcher=matcher, timeout=30, command="adv",
+                                     argument="resume")
+
+    @staticmethod
+    def status(harness="claude"):
+        import types
+        return types.SimpleNamespace(harness=harness, command="adv", argument="advise")
+
+    TAKES = {"events": ["SessionStart"], "status_line": "statusLine"}
+
+    def record(self, *entries, takes=TAKES):
+        document = {"harness": "claude", "file": self.FILE}
+        if takes is not None:
+            document["module_hooks"] = takes
+        if entries:
+            document["module_entries"] = [{"module": m, "kind": k, "event": e, "matcher": t} for m, k, e, t in entries]
+        return document
+
+    def notes(self, record, installed, opt_in=None):
+        found = doctor.entry_findings(record, installed, opt_in)
+        self.assertTrue(all(f.severity == doctor.NOTE for f in found), found)
+        return [f.line for f in found]
+
+    def test_entries_rendered_as_declared_give_no_note(self):
+        installed = [("p", self.module("adv", [self.hook()], [self.status()]))]
+        record = self.record(("p/adv", "hook", "SessionStart", "compact"), ("p/adv", "status_line", None, None))
+        self.assertEqual([], self.notes(record, installed, "p/adv"))
+        self.assertEqual([], self.notes(self.record(("p/adv", "hook", "SessionStart", "compact")), installed))
+
+    def test_a_declared_entry_the_rendering_lacks(self):
+        installed = [("p", self.module("adv", [self.hook()], [self.status()]))]
+        self.assertEqual([
+            "note: module-entries: .claude/settings.local.json lacks the SessionStart hook (matcher compact) of p/adv, which "
+            "its module declares; wb rerender renders it",
+            "note: module-entries: .claude/settings.local.json lacks the status line of p/adv, which the settings opt in to; "
+            "wb rerender renders it"], self.notes(self.record(), installed, "p/adv"))
+
+    def test_a_record_without_the_harness_facts_gives_no_lacking_note(self):
+        """A record written before ``module_hooks``, or for a harness that takes no module entry."""
+        installed = [("p", self.module("adv", [self.hook()], [self.status()]))]
+        self.assertEqual([], self.notes(self.record(takes=None), installed, "p/adv"))
+        record = self.record(("p/gone", "hook", "SessionStart", None), takes=None)
+        self.assertEqual(["note: module-entries: .claude/settings.local.json holds the SessionStart hook of p/gone, which is "
+                          "no longer installed; wb rerender removes it"], self.notes(record, installed))
+
+    def test_a_record_without_the_facts_does_not_call_a_declared_entry_gone(self):
+        """Review N1 of increment E: a record from before ``module_hooks`` that holds entries still declared."""
+        installed = [("p", self.module("adv", [self.hook()], [self.status()]))]
+        record = self.record(("p/adv", "hook", "SessionStart", "compact"), ("p/adv", "status_line", None, None), takes=None)
+        self.assertEqual([], self.notes(record, installed, "p/adv"))
+        self.assertEqual(["note: module-entries: .claude/settings.local.json holds the SessionStart hook (matcher compact) of "
+                          "p/adv, which its module no longer declares; wb rerender removes it"],
+                         self.notes(record, [("p", self.module("adv", (), [self.status()]))], "p/adv"))
+
+    def test_an_opt_in_with_a_long_name_is_shown_whole(self):
+        token = "p" * 64 + "/" + "m" * 64
+        self.assertIn("status line of %s, which is not installed" % token,
+                      self.notes(self.record(), [], token)[0])
+
+    def test_an_event_or_a_status_line_the_harness_does_not_take_is_not_expected(self):
+        installed = [("p", self.module("adv", [self.hook(event="Other")], [self.status()]))]
+        self.assertEqual([], self.notes(self.record(takes={"events": ["SessionStart"], "status_line": None}), installed,
+                                        "p/adv"))
+
+    def test_long_names_are_shown_whole(self):
+        module, matcher = "p" * 64 + "/" + "m" * 64, "x" * 64
+        line = self.notes(self.record((module, "hook", "SessionStart", matcher)), [])[0]
+        self.assertIn("(matcher %s) of %s," % (matcher, module), line)
+
+    def test_a_hook_for_another_harness_is_not_expected(self):
+        installed = [("p", self.module("adv", [self.hook(harness="opencode")]))]
+        self.assertEqual([], self.notes(self.record(), installed))
+
+    def test_an_opt_in_naming_a_module_with_no_status_line(self):
+        installed = [("p", self.module("adv", [self.hook()]))]
+        record = self.record(("p/adv", "hook", "SessionStart", "compact"))
+        self.assertEqual(["note: module-entries: the settings choose the status line of p/adv, which declares no status "
+                          "line for claude; no status line is rendered"], self.notes(record, installed, "p/adv"))
+        self.assertEqual(["note: module-entries: the settings choose the status line of p/gone, which is not installed "
+                          "here; no status line is rendered"], self.notes(record, installed, "p/gone"))
+
+    def test_a_rendered_entry_whose_module_is_no_longer_installed(self):
+        record = self.record(("p/adv", "hook", "SessionStart", None))
+        self.assertEqual(["note: module-entries: .claude/settings.local.json holds the SessionStart hook of p/adv, which is "
+                          "no longer installed; wb rerender removes it"], self.notes(record, []))
+
+    def test_a_rendered_status_line_the_opt_in_no_longer_names(self):
+        installed = [("p", self.module("adv", (), [self.status()]))]
+        record = self.record(("p/adv", "status_line", None, None))
+        self.assertEqual(["note: module-entries: .claude/settings.local.json holds the status line of p/adv, which the "
+                          "settings no longer choose; wb rerender removes it"], self.notes(record, installed))
+
+    def test_a_rendered_hook_its_module_no_longer_declares(self):
+        installed = [("p", self.module("adv"))]
+        record = self.record(("p/adv", "hook", "SessionStart", "compact"))
+        self.assertEqual(["note: module-entries: .claude/settings.local.json holds the SessionStart hook (matcher compact) of "
+                          "p/adv, which its module no longer declares; wb rerender removes it"], self.notes(record, installed))
+
+    def test_a_note_names_no_command_or_argument(self):
+        installed = [("p", self.module("adv", [self.hook()], [self.status()]))]
+        for line in self.notes(self.record(), installed, "p/adv"):
+            self.assertNotIn("resume", line)
+            self.assertNotIn("advise", line)
+            self.assertNotIn("wb run", line)
+
+    def test_hostile_values_are_shown_cleaned(self):
+        record = self.record(("p/\x1b[2Jadv", "hook", "Session\u202eStart", None))
+        line = self.notes(record, [])[0]
+        self.assertNotIn("\x1b", line)
+        self.assertNotIn("\u202e", line)
+
+
+class LauncherForms(unittest.TestCase):
+    """The launcher check reads the ``env -u CLAUDE_ENV_FILE wb ...`` form and the status line (increment E)."""
+
+    ENV = "env -u CLAUDE_ENV_FILE wb run --provides advice adv resume"
+
+    def hooks(self, command):
+        return {"hooks": {"SessionStart": [{"matcher": "compact", "hooks": [{"type": "command", "command": command}]}]}}
+
+    def test_the_env_form_of_a_hook_is_checked(self):
+        got = lines(doctor.hook_findings({"s.json": self.hooks(self.ENV)}, lambda name: None, "/store/bin/wb"))
+        self.assertEqual(["problem: hook: s.json runs `wb`, which is not found on PATH, so the hook cannot run and every call "
+                          "it guards is refused"], got)
+
+    def test_the_status_line_is_checked_under_the_key_the_record_names(self):
+        document = {"statusLine": {"type": "command", "command": self.ENV}}
+        self.assertEqual(["problem: status-line: s.json runs `wb`, which is not found on PATH, so the status line cannot run"],
+                         lines(doctor.hook_findings({"s.json": document}, lambda name: None, "/store/bin/wb", "statusLine")))
+        self.assertEqual(["risk: status-line: s.json runs `wb`, and the one on PATH is not the guarded store's launcher"],
+                         lines(doctor.hook_findings({"s.json": document}, lambda name: "/elsewhere/wb", "/store/bin/wb",
+                                                    "statusLine")))
+        other = {"bar": {"type": "command", "command": self.ENV}}
+        self.assertEqual(["problem: status-line: s.json runs `wb`, which is not found on PATH, so the status line cannot run"],
+                         lines(doctor.hook_findings({"s.json": other}, lambda name: None, "/store/bin/wb", "bar")))
+        self.assertEqual([], lines(doctor.hook_findings({"s.json": other}, lambda name: None, "/store/bin/wb")))
+
+    def test_the_store_launcher_gives_no_finding(self):
+        import tempfile
+        folder = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, folder)
+        launcher = os.path.join(folder, "wb")
+        open(launcher, "w").close()
+        document = dict(self.hooks(self.ENV), statusLine={"type": "command", "command": self.ENV})
+        self.assertEqual([], lines(doctor.hook_findings({"s.json": document}, lambda name: launcher, launcher, "statusLine")))
+
+    def test_a_command_that_only_names_wb_later_is_not_read_as_running_it(self):
+        document = self.hooks("env -u OTHER wb run x")
+        self.assertEqual([], lines(doctor.hook_findings({"s.json": document}, lambda name: None, "/store/bin/wb")))
+
+
+from tests import test_rerender as _rerender  # noqa: E402
+
+
+class AfterRendering(_rerender.Base):
+    """A clone rendered as attach and ``wb rerender`` render gives no module-entry note (increment E, step 1)."""
+
+    MODULES = _rerender.ModuleEntries.MODULES
+    setUp = _rerender.ModuleEntries.setUp
+    terminal, level, rerender = _rerender.ModuleEntries.terminal, _rerender.ModuleEntries.level, _rerender.ModuleEntries.rerender
+    harness_layout = _rerender.ModuleEntries.harness_layout
+    opted, attach_now = _rerender.ModuleEntries.opted, _rerender.ModuleEntries.attach_now
+
+    def doctor_lines(self):
+        import io as _io
+        from workbench import cli
+        out, err = _io.StringIO(), _io.StringIO()
+        cli.main(["doctor", self.place], out, err, store_root=self.store_root, home=self.home, distribution=self.dist)
+        return (out.getvalue() + err.getvalue()).splitlines()
+
+    def test_a_harness_that_takes_no_module_entry_gives_no_note(self):
+        """Review F1 of increment E: attach renders none there, so none is lacking."""
+        self.harness_layout(_rerender.module_hook_layout(module_events=None, status_line=None))
+        self.opted("p/advisor")
+        self.attach_now()
+        from workbench import rendering as _rendering
+        self.assertNotIn("module_hooks", _rendering.read(self.guarded, self.project_id))
+        self.assertEqual([], [line for line in self.doctor_lines() if "module-entries" in line])
+
+    def test_a_rendered_clone_gives_no_note_and_a_changed_opt_in_does(self):
+        self.opted("p/advisor")
+        self.attach_now()
+        from workbench import rendering as _rendering
+        self.assertEqual({"events": ["SessionStart"], "status_line": "statusLine"},
+                         _rendering.read(self.guarded, self.project_id)["module_hooks"])
+        self.assertEqual([], [line for line in self.doctor_lines() if "module-entries" in line])
+        self.opted()
+        self.assertEqual(["note: module-entries: .fixture/settings.local.json holds the status line of p/advisor, which the "
+                          "settings no longer choose; wb rerender removes it"],
+                         [line.strip() for line in self.doctor_lines() if "module-entries" in line])
+        code, out, err = self.rerender()
+        self.assertEqual(0, code, out + err)
+        self.assertEqual([], [line for line in self.doctor_lines() if "module-entries" in line])
+
+
 if __name__ == "__main__":
     unittest.main()

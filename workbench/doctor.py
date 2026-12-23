@@ -22,8 +22,12 @@ The checks, each a function of its input so that a test can feed it a made-up on
   give now (``check`` reads the same), is missing, or cannot be read as a regular file (a link, a hard link, a special file, a
   directory, too large, not JSON); and a record that is missing for an attached harness (a risk: a harness that provides no
   permissions has none on purpose);
-* ``hook``: a hook of the harness runs ``wb`` and ``wb`` does not resolve, or resolves to something other than the guarded
-  store's launcher;
+* ``hook`` and ``status-line``: a hook of the harness, or the status line under the key the rendering record names, runs
+  ``wb`` (or ``env -u CLAUDE_ENV_FILE wb``) and ``wb`` does not resolve, or resolves to something other than the guarded store's
+  launcher;
+* ``module-entries``: a hook or the opted-in status line that the record's harness takes and the rendering lacks, an opt-in
+  that names a module that is not installed or declares no status line, and a rendered entry whose module is gone, is no longer
+  chosen or no longer declares it (plan ``2026-12-22-module-hook-rendering``, increment E);
 * ``allow``: an ``allow`` rule in a settings file of the harness that covers a key the registry does not class as reading;
 * ``skill``: an installed skill or agent that says to never run a key the registry offers at ``ask`` or ``none``;
 * ``gate-log``: the refusal counts of the gate per rule, and a log that is full.
@@ -209,23 +213,104 @@ def _commands(node, found, depth=0):
             _commands(value, found, depth + 1)
 
 
-def hook_findings(documents, which, store_bin):
-    """A hook that runs ``wb`` when ``wb`` does not resolve (the hook cannot run, and a hook that cannot run refuses every call it
-    guards), or resolves to something other than the guarded store's launcher. `documents` maps a file label to its parsed JSON."""
+# The forms a rendered command starts with: a gate runs ``wb ...``; a module's hook and status line run
+# ``env -u CLAUDE_ENV_FILE wb run ...`` (``harnessplan.LAUNCH``).
+_WB_FORMS = ("wb", "env -u CLAUDE_ENV_FILE wb")
+
+
+def _runs_wb(command):
+    return any(command == form or command.startswith(form + " ") for form in _WB_FORMS)
+
+
+def hook_findings(documents, which, store_bin, status_key=None):
+    """A hook, or the status line under the top-level key `status_key` (the one the rendering record names, or None), that runs
+    ``wb`` when ``wb`` does not resolve (the hook cannot run, and a hook that cannot run refuses every call it guards), or
+    resolves to something other than the guarded store's launcher. `documents` maps a file label to its parsed JSON."""
     found = []
     for label, document in sorted(documents.items()):
         commands = []
+        status = None
         if isinstance(document, dict):
             _commands(document.get("hooks"), commands)
-        if not any(command.split(" ", 1)[0] == "wb" for command in commands):
-            continue
-        resolved = which("wb")
-        if resolved is None:
-            found.append(Finding(PROBLEM, "problem: hook: %s runs `wb`, which is not found on PATH, so the hook cannot run and "
-                                 "every call it guards is refused" % _name(label)))
-        elif os.path.realpath(resolved) != os.path.realpath(store_bin):
-            found.append(Finding(RISK, "risk: hook: %s runs `wb`, and the one on PATH is not the guarded store's launcher"
-                                 % _name(label)))
+            status = document.get(status_key) if status_key else None
+        status_runs = isinstance(status, dict) and isinstance(status.get("command"), str) and _runs_wb(status["command"])
+        for runs, what, cannot in ((any(_runs_wb(command) for command in commands), "hook",
+                                    "so the hook cannot run and every call it guards is refused"),
+                                   (status_runs, "status-line", "so the status line cannot run")):
+            if not runs:
+                continue
+            resolved = which("wb")
+            if resolved is None:
+                found.append(Finding(PROBLEM, "problem: %s: %s runs `wb`, which is not found on PATH, %s"
+                                     % (what, _name(label), cannot)))
+            elif os.path.realpath(resolved) != os.path.realpath(store_bin):
+                found.append(Finding(RISK, "risk: %s: %s runs `wb`, and the one on PATH is not the guarded store's launcher"
+                                     % (what, _name(label))))
+    return found
+
+
+def _entry_name(key):
+    module, kind, event, matcher = key
+    # Whole: a valid module token is up to 129 characters, an event and a matcher up to 64 (``rendering._valid_entries``).
+    if kind == "hook":
+        return "%s hook%s of %s" % (_name(event, 64), "" if matcher is None else " (matcher %s)" % _name(matcher, 64),
+                                    _name(module, 129))
+    return "status line of %s" % _name(module, 129)
+
+
+def _sortable(key):
+    return tuple("" if value is None else str(value) for value in key)
+
+
+def entry_findings(record, installed, opt_in):
+    """Notes on the module entries of a rendering `record` (plan ``2026-12-22-module-hook-rendering``, increment E): a hook the
+    installed modules declare for the record's harness, or the status line the owner's settings opt in to (`opt_in`), that the
+    record lacks; an opt-in naming a module that is not installed or declares no status line; and a recorded entry whose module
+    is gone, is no longer chosen or no longer declares it. `installed` is ``[(package, module)]``, the modules read after their
+    declaration hash. A note names the file (or, for the opt-in, the settings), the event and the module, never the command or
+    its argument. What the harness takes is the record's ``module_hooks``: a record without it (a harness that takes none, or a
+    record written before it) gives no note that an entry is lacking, only those on the entries it holds."""
+    harness = record.get("harness")
+    label = _name(record.get("file"))
+    takes = rendering.module_hooks(record)
+    modules = {"%s/%s" % (package, module.name): module for package, module in installed}
+    expected = {}
+    declared = set()  # what the modules declare for this harness, whatever it takes: an entry in it is not gone
+    for token, module in modules.items():
+        for hook in getattr(module, "hooks", ()):
+            if hook.harness == harness:
+                declared.add((token, "hook", hook.event, hook.matcher))
+                if takes is not None and hook.event in takes["events"]:
+                    expected[(token, "hook", hook.event, hook.matcher)] = "its module declares"
+    if opt_in in modules and any(line.harness == harness for line in getattr(modules[opt_in], "status_line", ())):
+        declared.add((opt_in, "status_line", None, None))
+    found = []
+    if opt_in is not None and takes is not None and takes["status_line"] is not None:
+        module = modules.get(opt_in)
+        if module is None:
+            found.append(Finding(NOTE, "note: module-entries: the settings choose the status line of %s, which is not "
+                                       "installed here; no status line is rendered" % _name(opt_in, 129)))
+        elif not any(line.harness == harness for line in getattr(module, "status_line", ())):
+            found.append(Finding(NOTE, "note: module-entries: the settings choose the status line of %s, which declares no "
+                                       "status line for %s; no status line is rendered" % (_name(opt_in, 129), _name(harness, 64))))
+        else:
+            expected[(opt_in, "status_line", None, None)] = "the settings opt in to"
+    recorded = {(item.get("module"), item.get("kind"), item.get("event"), item.get("matcher"))
+                for item in rendering.module_entries(record)}
+    for key in sorted(set(expected) - recorded, key=_sortable):
+        found.append(Finding(NOTE, "note: module-entries: %s lacks the %s, which %s; wb rerender renders it"
+                             % (label, _entry_name(key), expected[key])))
+    for key in sorted(recorded - set(expected), key=_sortable):
+        if key[0] not in modules:
+            why = "which is no longer installed"
+        elif key[1] == "status_line" and opt_in != key[0]:
+            why = "which the settings no longer choose"
+        elif key not in declared:
+            why = "which its module no longer declares"
+        else:
+            continue  # still declared: a record without the harness's facts says nothing more of it
+        found.append(Finding(NOTE, "note: module-entries: %s holds the %s, %s; wb rerender removes it"
+                             % (label, _entry_name(key), why)))
     return found
 
 
@@ -629,8 +714,14 @@ def examine(guarded, writer, root, distribution=None, which=None):
                 if document is not None:
                     documents[rel] = document
         store_bin = os.path.join(os.path.realpath(guarded.root), "bin", "wb")
-        found += hook_findings(documents, which, store_bin)
+        found += hook_findings(documents, which, store_bin, (rendering.module_hooks(record) or {}).get("status_line"))
         found += allow_findings(keys, documents)
+        try:
+            _, _, items = approvalcmd.installed_modules(root)
+        except approvalcmd.ApprovalError:
+            items = None  # the registry's own finding says why the modules cannot be read
+        if items is not None:
+            found += entry_findings(record, [(item.package, item.module) for item in items], loaded.status_line)
     return found
 
 

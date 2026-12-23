@@ -14,7 +14,10 @@ The record: ``{"format": 2, "harness": "<module name>", "permissions": true|fals
 "table_digest": <sha-256>, "file": "<path of the permissions file>" | null, "file_hash": <sha-256> | null,
 "shared": {"path": <the shared project settings file> | null, "hash": <sha-256> | null}, "keys": {<every key>:
 "deny" | "ask" | "none" | "unruled"}, "module_entries": [{"module": "<package>/<module>", "kind": "hook" | "status_line",
-"event": <event> | null, "matcher": <matcher> | null}, ...]}``. ``module_entries`` lists the hooks and the status line that
+"event": <event> | null, "matcher": <matcher> | null}, ...], "module_hooks": {"events": [<event>, ...], "status_line": <key> |
+null}}``. ``module_hooks`` says what the harness takes from a module, its advisory events and the settings key of a status line,
+there only for a harness that takes one, so ``wb doctor`` can tell an entry the rendering lacks from one the harness does not take
+(plan ``2026-12-22-module-hook-rendering``, increment E). ``module_entries`` lists the hooks and the status line that
 modules declared and attach rendered into the file (decision ``2026-12-22-modules-declare-advisory-hooks-and-a-status-line``);
 it is there only when there is one, so a record written before it reads as one with none and does not go stale. The owner's
 opt-in to a status line is not in the table digest: changing it makes no key read ``block``, only the rendering behind. ``gate`` says the command gate's Bash hook was rendered (``command_gate.py``);
@@ -41,6 +44,9 @@ _SHA = re.compile(r"[0-9a-f]{64}\Z")
 RULES = ("deny", "ask", "none", "unruled")
 MODULE_ENTRIES = "module_entries"
 MAX_MODULE_ENTRIES = 32
+MODULE_HOOKS = "module_hooks"
+MAX_MODULE_EVENTS = 16
+_STATUS_KEY = re.compile(r"[A-Za-z]{1,32}\Z")
 _MODULE_TOKEN = re.compile(r"[a-z][a-z0-9-]{0,63}/[a-z][a-z0-9-]{0,63}\Z")
 
 
@@ -160,19 +166,42 @@ def current_table(guarded, start):
     return table, root, ident
 
 
-def record_of(harness, provides_permissions, table, built, path, file_hash, gate=False, shared=None, module_entries=()):
+def record_of(harness, provides_permissions, table, built, path, file_hash, gate=False, shared=None, module_entries=(),
+              module_hooks=None):
     """The record body for a harness `harness` (the module name) that wrote `path` with hash `file_hash`, with the
     command gate rendered or not, and `shared` the path of the shared settings file or None. The shared file's hash is
     filled in by ``attach`` when it writes the record (``with_shared_hash``). `module_entries` are the
     ``harnessplan.ModuleEntry`` items rendered into the file: listed under ``module_entries`` only when there are any, so a
-    record of a clone with none is the one written before them."""
+    record of a clone with none is the one written before them. `module_hooks` is ``{"events": [...], "status_line": <key> |
+    None}``, what the harness takes from a module, or None for a harness that takes none."""
     record = {"format": FORMAT, "harness": harness, "permissions": bool(provides_permissions), "gate": bool(gate),
               "table_digest": digest(table), "file": path, "file_hash": file_hash,
               "shared": {"path": shared, "hash": None}, "keys": dict(built.keys)}
     if module_entries:
         record[MODULE_ENTRIES] = [{"module": entry.module, "kind": entry.kind, "event": entry.event,
                                    "matcher": entry.matcher} for entry in module_entries]
+    if module_hooks:
+        record[MODULE_HOOKS] = {"events": list(module_hooks["events"]), "status_line": module_hooks["status_line"]}
     return record
+
+
+def module_hooks(record):
+    """What the harness of a valid record takes from a module, ``{"events": [...], "status_line": <key> | None}``, or None:
+    the harness takes none, or the record was written before it said so."""
+    return record.get(MODULE_HOOKS)
+
+
+def _valid_hooks(value):
+    if not isinstance(value, dict) or set(value) != {"events", "status_line"}:
+        return False
+    events, key = value["events"], value["status_line"]
+    if not isinstance(events, list) or len(events) > MAX_MODULE_EVENTS or len(set(map(str, events))) != len(events):
+        return False
+    if not all(isinstance(event, str) and _WORD.match(event) for event in events):
+        return False
+    if key is not None and (not isinstance(key, str) or not _STATUS_KEY.match(key)):
+        return False
+    return bool(events) or key is not None
 
 
 def module_entries(record):
@@ -252,6 +281,8 @@ def _valid(record):
     if file_hash is not None and (not isinstance(file_hash, str) or not _SHA.match(file_hash)):
         return False
     if MODULE_ENTRIES in record and not _valid_entries(record[MODULE_ENTRIES]):
+        return False
+    if MODULE_HOOKS in record and not _valid_hooks(record[MODULE_HOOKS]):
         return False
     keys = record.get("keys")
     return isinstance(keys, dict) and all(isinstance(k, str) and v in RULES for k, v in keys.items())

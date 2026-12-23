@@ -34,7 +34,10 @@ command changes.
   part of the table: the owner's opt-in to a status line is not in the table digest, so changing it, or a module's
   declarations after an upgrade, makes no key read `block`. `wb preview rerender` then shows the permissions file changing, and
   `wb rerender` writes, replaces or removes the entries with the rest of the file. A record written before `module_entries`
-  reads as one with none, so it does not show a change by itself.
+  reads as one with none, so it does not show a change by itself. For a harness that takes a module entry, the record also keeps
+  `module_hooks`, `{"events": [<event>, ...], "status_line": <key> | null}`, what the layout let the harness take when it was
+  rendered (increment E), which `wb doctor` reads to tell an entry the rendering lacks from one the harness does not take. It is
+  not in the table digest either, and a record without it is valid.
 
 ## Goals
 

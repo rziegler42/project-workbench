@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "workbench/doctor.py:241",
+      "problem": "`hook_findings` looks for a status line only at the literal `statusLine` key. The harness layout permits any validated `hooks.status_line` key, and rendering writes the command at that configured key, so a non-Claude harness using another key receives no `wb` PATH/guarded-launcher check despite the increment requiring the check to cover status lines.",
+      "severity": "major",
+      "suggestion": "Obtain the configured status-line key for the record's harness and inspect that key instead of hard-coding `statusLine`; add a test with a valid non-`statusLine` layout key."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The declared-entry drift notes are implemented, but launcher validation misses status lines rendered under layout-defined keys other than `statusLine`.",
+  "verdict": "changes_needed"
+}

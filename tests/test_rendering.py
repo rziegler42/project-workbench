@@ -808,6 +808,31 @@ class ModuleEntriesRecordTest(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertFalse(rendering._valid(dict(self.BODY, module_entries=value)))
 
+    TAKES = {"events": ["SessionStart"], "status_line": "statusLine"}
+
+    def test_the_harness_facts_are_written_only_when_given_and_checked(self):
+        """Plan ``2026-12-22-module-hook-rendering``, increment E: what the harness takes from a module."""
+        table, built = {}, rendering.Plan({}, (), (), ())
+        plain = rendering.record_of("fixture", True, table, built, ".fixture/settings.local.json", "b" * 64)
+        self.assertNotIn("module_hooks", plain)
+        self.assertIsNone(rendering.module_hooks(plain))
+        record = rendering.record_of("fixture", True, table, built, ".fixture/settings.local.json", "b" * 64,
+                                     module_hooks=self.TAKES)
+        self.assertEqual(self.TAKES, record["module_hooks"])
+        self.assertTrue(rendering._valid(record))
+        self.assertEqual(self.TAKES, rendering.module_hooks(record))
+        self.assertTrue(rendering._valid(dict(self.BODY, module_hooks={"events": [], "status_line": "statusLine"})))
+        self.assertTrue(rendering._valid(dict(self.BODY, module_hooks={"events": ["SessionStart"], "status_line": None})))
+
+    def test_damaged_harness_facts_make_the_record_invalid(self):
+        for value in ({}, [], "x", {"events": [], "status_line": None}, dict(self.TAKES, extra=1), {"events": ["SessionStart"]},
+                      {"events": "SessionStart", "status_line": None}, {"events": ["Session Start"], "status_line": None},
+                      {"events": ["SessionStart", "SessionStart"], "status_line": None},
+                      {"events": ["E"] * 17, "status_line": None}, {"events": [], "status_line": "status-line"},
+                      {"events": [], "status_line": "s" * 33}, {"events": [], "status_line": 1}):
+            with self.subTest(value=value):
+                self.assertFalse(rendering._valid(dict(self.BODY, module_hooks=value)))
+
     def test_record_of_writes_the_list_only_when_there_are_entries(self):
         from workbench import harnessplan
         table, built = {}, rendering.Plan({}, (), (), ())

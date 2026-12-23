@@ -291,11 +291,17 @@ gains a field, each as `python3 -B -m unittest discover -s tests -p <file>`, and
   and to the status line.
 
 **Dependencies:** D.
-**Affected areas:** `workbench/doctor.py`, `tests/test_doctor.py`, `docs/specs/harness-modules.md`.
+**Affected areas:** `workbench/doctor.py`, `tests/test_doctor.py`, `docs/specs/harness-modules.md`; and, amended on the owner's
+word of 2026-12-22 after the review found that doctor cannot tell what the attached harness takes, `workbench/rendering.py` and
+`workbench/harnessstage.py`, so the rendering record keeps the module events and the status-line key the harness accepted, with
+`tests/test_rendering.py`, `tests/test_hook_render.py` and `docs/specs/harness-rerender.md` (the record's format).
 **Steps:**
-1. Write the tests first, and see them fail, for each note. Also test that a clone rendered as C renders gives no note.
-2. Build the notes. Write the spec's `wb doctor` lines.
-**Verification:** `python3 -B -m unittest discover -s tests -p test_doctor.py`, and `wb check`.
+1. Write the tests first, and see them fail, for each note. Also test that a clone rendered as C renders gives no note, for a
+   harness that takes module entries and for one that takes none, and that a record without the harness's facts gives no note
+   that an entry is lacking.
+2. Build the notes, and the record's facts of the harness. Write the spec's `wb doctor` lines and the record's new field.
+**Verification:** `python3 -B -m unittest discover -s tests -p test_doctor.py`, the same for `test_rendering.py`,
+`test_hook_render.py` and `test_rerender.py`, and `wb check`.
 **Evidence:** the one local commit, with the trailer `Plan: 2026-12-22-module-hook-rendering#E`.
 
 ### Increment F — The package pass: the Claude layout, the two declarations and the advisor
@@ -652,4 +658,41 @@ At the end, the confirmations are:
   - **Missteps, no effect:** the copy script first ran from the old scratch clone and wrote seven older files into the tree; it was
     pointed at the new clone and every file copied again, and the tree's diff was checked equal to the tested one. The tree's
     `workbench/upgradeplan.py` was edited with the edit tools, because the command gate refuses its name in a shell command.
+  - **Committed** under `delegated`, after `wb increment-check`, with the plan file and the review files.
+- **Increment E:**
+  - **Built,** tests first, in the scratch clone, then landed and checked byte-identical to the tree. `wb doctor` gives, under the
+    area `module-entries`, the notes of E's outcome, naming the file (or the settings), the event, the matcher and the module but no
+    command or argument. The launcher check reads the `env -u CLAUDE_ENV_FILE wb ...` form and the status line, as `status-line:`
+    findings. The rendering record keeps `module_hooks`, what the harness takes from a module, only for a harness that takes one,
+    and doctor reads it. The specs `harness-modules.md` and `harness-rerender.md` say it as built.
+  - **The plan amended:** the reviewer's blocking finding showed that doctor could not tell what the attached harness takes. The
+    owner chose, on my recommendation, to keep that in the rendering record rather than read the layout from the distribution
+    (which `wb rerender` does not use). E's affected areas gained `rendering.py`, `harnessstage.py`, `test_rendering.py`,
+    `test_hook_render.py` and `harness-rerender.md`, and its verification `test_rendering.py`, `test_hook_render.py` and
+    `test_rerender.py`; the owner approved the plan again at `ask` (region `9abc478e…`, digest `d6a6755089921d93eccf5b0b581da3d7`).
+    `rendering.py` and `harnessstage.py` were in C's security review; this adds only what the record keeps, not how a file is
+    written, so no new review was asked about.
+  - **Tests first:** the new tests failed before the code, except two launcher tests that check no false finding, which held
+    already, and the end-to-end test for a harness that takes no entry, which passed early only because the area's name had not
+    changed yet; the unit test for that case failed first.
+  - **Engine round 1 of 3:** one major finding. R1-F1, applied: the status line was looked for only at `statusLine`; it is checked
+    under the key the record names.
+  - **Reviewer agent, exchange 1 of 6:** one blocking finding and six more:
+    - F1, blocking, applied by the amendment: a harness that takes no module entry would give false "lacks" notes;
+    - F3, applied: the `unittest.main()` guard of `test_doctor.py` moved to the end;
+    - F4, applied in the docstring; the area list of `command-permissions.md` deferred to the owner's todo list;
+    - F5, applied: the areas are `module-entries` and `status-line`, with their own report counts;
+    - F6, applied: names shown whole;
+    - F7, applied: the spec says the opt-in notes name the settings;
+    - F2, deferred to the owner's todo list: doctor reads every installed module as first-party, which `wb verify` makes
+      unreachable by reading.
+  - **Engine round 2 of 3:** no findings. **Reviewer agent, exchange 2 of 6:** no blocking findings; N1 (an old record's entries
+    called no longer declared) and N3 (opt-in names shortened) applied, N2 (the facts are those of the last render) stated in the
+    spec, N4 kept (the unit test covers it).
+  - **Engine round 3 of 3** and **reviewer agent, exchange 3 of 6,** on the final files: no findings, and no blocking findings. The
+    review has converged. The reviewer's one note, that the `entry_findings` docstring lags the code on a record without
+    `module_hooks`, is deferred to the owner's todo list, since a fix would need a round past the bound.
+  - **Verification as run,** on files byte-identical to the tree's: `test_doctor` 118, `test_rendering` 90, `test_hook_render` 53,
+    `test_rerender` 94, all OK; `wb check`: no problems. Not run: test files beyond E's line, such as `test_attach` and
+    `test_preview`; only the test layouts carry module hooks before F.
   - **Committed** under `delegated`, after `wb increment-check`, with the plan file and the review files.

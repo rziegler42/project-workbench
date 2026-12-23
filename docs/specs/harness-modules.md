@@ -676,6 +676,27 @@ hook. The rendered entry is fixed by the layout and not chosen by any module. Th
     (`harness-rerender.md`). The file's hash in the record covers the entries, so an edit to them is a difference, as for the gates.
   - **The deny.** Any rendered entry turns on the deny above, as a gate does.
   - **No entry, the same bytes.** With no module entry the file is byte for byte what it was before.
+  - **What the harness takes.** For a harness that takes a module entry, the rendering record also keeps `module_hooks`, the
+    layout's `module_events` and its `status_line` key (or `null`), as attach read them (`harness-rerender.md`). A harness that
+    takes none has no `module_hooks`, and its record is the one written before it.
+  - **`wb doctor`** *(built by increment E of the plan; `doctor.entry_findings`, `doctor.hook_findings`)*, under the area
+    `module-entries`. Against the rendering record, the installed modules (each read after its declaration hash) and the owner's
+    opt-in, it notes, never naming the command or its argument:
+    - in the file, a hook an installed module declares for the record's harness and an event its `module_hooks` lists, or the
+      opted-in module's status line where `module_hooks` names a status-line key, that the record lacks (`wb rerender renders
+      it`);
+    - in the settings, where `module_hooks` names a status-line key, an opt-in naming a module that is not installed, or that
+      declares no status line for the harness (`no status line is rendered`);
+    - in the file, a recorded entry whose module is no longer installed, a recorded status line the opt-in no longer names, and
+      a recorded entry its module no longer declares (`wb rerender removes it`).
+
+    So a changed opt-in shows as the rendering being behind, and a clone rendered as attach renders gives no note, whether its
+    harness takes module entries or none. A record without `module_hooks` gives only the notes on the entries it holds that are
+    gone, no longer chosen or no longer declared. What the harness takes is read from the record, as the last attach or rerender
+    found it: after an upgrade that changes the layout, doctor goes by the old facts until `wb rerender` (and `wb upgrade` already
+    says the rendering may be behind). A note is not a problem: the levels stay as they are. The check that `wb` resolves to the guarded store's launcher reads the
+    `env -u CLAUDE_ENV_FILE wb ...` form as well as `wb ...`, and the status line under the key `module_hooks` names as well as
+    the hooks (`status-line:` findings, with the same problem and risk as a hook's).
 - **As built, and its limits.** The gate is in `trust-and-approval.md`, "Checkpoint and cap settings, and the edit
   gate". **The relative `Edit(...)` deny did not hold from a subdirectory** (live check, 2026-10-22): the patterns are matched
   from the directory Claude started in, so a session started below the root and aimed at

@@ -14,6 +14,7 @@ import os
 from . import (declarations, harnessplan, installplan, levels, localmanifest, manifest, neutral, rendering, rules,
                settings as owner_settings, store as guarded_store, target)
 from .wbkit import display, safefs
+from . import layout as layout_facts
 from .refusal import Refused
 
 # Bytes of harness files one attach writes: the neutral tree, and the overrides, are each bounded
@@ -180,6 +181,15 @@ def confinement_notes(done):
             "other folder the agent's edit and shell tools are not limited." % owners[path] for path in done.confined]
 
 
+def _takes(harness):
+    """What `harness` takes from a module, as the rendering record keeps it (``rendering.record_of``), or None when it takes
+    none: the same test as ``harnessplan.module_entries``."""
+    facts = layout_facts.module_hook_facts(harness.module.layout)
+    if "hooks" not in harness.module.provides or not (facts["module_events"] or facts["status_line"]):
+        return None
+    return {"events": list(facts["module_events"]), "status_line": facts["status_line"] or None}
+
+
 def _module_entries(store_root, harness, modules, first_party, warnings):
     """The entries the modules declare for `harness`, with the owner's opt-in to a status line read from the settings in
     the guarded store; the notes go to `warnings`. Raises ``harnessplan.PlanError``."""
@@ -252,7 +262,8 @@ def stage(store_root, harness, modules, snaps, source, version, home, root, proj
                                            hashlib.sha256(data).hexdigest(), "permissions")
             files.append(settings)
             record = rendering.record_of(harness.name, True, table, built, local["path"], settings.sha256,
-                                         gate=gated, shared=local.get("shared") or None, module_entries=entries)
+                                         gate=gated, shared=local.get("shared") or None, module_entries=entries,
+                                         module_hooks=_takes(harness))
         else:
             record = None  # nothing was rendered, and no record reads as block
             warnings.append("this harness provides no permissions, so the hard stops and the "
