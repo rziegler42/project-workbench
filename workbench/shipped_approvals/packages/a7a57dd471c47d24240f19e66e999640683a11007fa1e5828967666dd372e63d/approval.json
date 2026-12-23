@@ -1,10 +1,10 @@
 {
   "approver": "workbench-release",
-  "declaration_hash": "1a990443a41cfc459566c65b9368a82946d39c240a4b7ca0ee162906d7c780aa",
+  "declaration_hash": "3c5c4d67e276f70913b514aab76b9da7ed56ae12f58cf760c3574b64c644e276",
   "format": 1,
   "kind": "module",
   "subject": "workbench/code-work",
   "time": "1970-01-01T00:00:00Z",
-  "tree_hash": "f7f3db2a4d3b146b2bacd084aa017869c9325f7f8a54b14f25cc4998f9507ec5",
+  "tree_hash": "203a0037a94977010d3fd647ffba6d3c276da2acafc15b0f44f0a2563e2bc6bc",
   "workbench_version": "0.1.0"
 }

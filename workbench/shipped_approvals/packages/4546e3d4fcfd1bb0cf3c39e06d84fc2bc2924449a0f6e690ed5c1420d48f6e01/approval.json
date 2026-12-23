@@ -26,14 +26,14 @@
       "tree_hash": "7ac65abc9b847f66bba123b9ad3555f6de9b4b61c519bf4c6e0e2b6adcd4fb3c"
     },
     {
-      "declaration_hash": "f563a5fc31ab0f609bc18de8a84f694c40e95fee94cc3e74cf8a150c79255f56",
+      "declaration_hash": "39bf6313bfc7dc87aebe73b5f1ae75fd9c569a75a50c83be87f4db04c1582f16",
       "name": "claude",
-      "tree_hash": "252319ab034a8e4bba0ee6b3f28ecfcfe4dfbd2bf0ef49fda63dc25c7ea61e0d"
+      "tree_hash": "87ee41a505fe293bec996f2cd52fae3eb788740ed900560a88ea3b3db691ec60"
     },
     {
-      "declaration_hash": "1a990443a41cfc459566c65b9368a82946d39c240a4b7ca0ee162906d7c780aa",
+      "declaration_hash": "3c5c4d67e276f70913b514aab76b9da7ed56ae12f58cf760c3574b64c644e276",
       "name": "code-work",
-      "tree_hash": "f7f3db2a4d3b146b2bacd084aa017869c9325f7f8a54b14f25cc4998f9507ec5"
+      "tree_hash": "203a0037a94977010d3fd647ffba6d3c276da2acafc15b0f44f0a2563e2bc6bc"
     },
     {
       "declaration_hash": "aab082d93bc550753a71da234962ec7f8e1bcc6d866de92a386de8766dcf8724",
@@ -61,9 +61,9 @@
       "tree_hash": "34e33695883c86c3d6b762291a6b804e6fc6dc756bdeab6e4400e4df266ea8b0"
     },
     {
-      "declaration_hash": "2006b42e946468e83907c7254e0fa3947699a8874a2c53e72edf5db8e5793a1c",
+      "declaration_hash": "8c1fa77bbb48628f73e79359d48fe2761031fe5eccde44cbf3efaf2ceaf1fcb8",
       "name": "safe-git",
-      "tree_hash": "564f5ed457e3ff210e9c806dad6fe5a815ad9a0e676f3a3abb7d927de49bdb8a"
+      "tree_hash": "f0e63104f919a81ca4f68b4a83fdf5782c325bcc55779b71b02a5ba34c026359"
     },
     {
       "declaration_hash": "699b15cbb3637244800be23192d3085186fd448a6aab41a4c60c08586229d324",
@@ -78,6 +78,6 @@
   ],
   "subject": "workbench",
   "time": "1970-01-01T00:00:00Z",
-  "tree_hash": "86dab289a3b1f6b334677061643e0de2aff8b65206e757200c8a8bf5e896598a",
+  "tree_hash": "cc75e8b8ce6128183233c837138fc5ec8b43a3b97f3bc9baea1abdd82acdf0cc",
   "workbench_version": "0.1.0"
 }
