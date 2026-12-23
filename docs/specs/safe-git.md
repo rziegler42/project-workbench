@@ -13,12 +13,14 @@ launcher, the kit and the pin in `module-boundary.md`; the authority rules in `t
 one local commit of exactly the named files, and delete exact paths the owner has approved. It has no
 process of its own. A project with a process module (`code-work`) gets it as a hard requirement; a project
 with none (a CAD or electronics project that uses `groundwork` and domain modules) can install it alone. Its
-one read of the repository is the credential check before a push (`push-check`).
+reads of the repository are the credential check before a push (`push-check`), the facts `describe` adds, and the status
+line's one `git status` (`advise`).
 
 Non-goals:
 
 - Any other git operation. There is no push, branch, worktree, merge, rebase, reset or tag, and the only
-  reads are the fixed shapes `push-check` uses and the few more that `describe` adds (see "Describe"). A push is a checkpoint that a process module builds
+  reads are the fixed shapes `push-check` uses, the few more that `describe` adds (see "Describe"), and the `status` and
+  configuration listing of `advise` (see "Advise"). A push is a checkpoint that a process module builds
   (`code-work.md`, "Push") and the owner decides; merging into a shared branch is outside the agent.
 - Review, plans or approval. The module commits what it is told to commit; whether the work was reviewed is
   the process's business.
@@ -33,10 +35,11 @@ Non-goals:
 | requires | nothing |
 | fills, writes | nothing |
 | ships | one helper, `helper/safe-git`, and one neutral skill, `commit-changes` |
-| commands | `safe-git`, whose first argument is `commit`, `remove`, `push-check` or `describe` (kit 1), with `describes: ["remove", "commit", "push"]` (see "Describe") and, since 2026-10-29, `asks: ["remove"]` (see "Remove"). |
+| commands | `safe-git`, whose first argument is `commit`, `remove`, `push-check`, `describe` or `advise` (kit 1), with `describes: ["remove", "commit", "push"]` (see "Describe") and, since 2026-10-29, `asks: ["remove"]` (see "Remove"). `advise` is plain: not described, asked or given a level. |
+| status_line | `{"harness": "claude", "command": "safe-git", "argument": "advise"}` (see "Advise"), rendered only where the owner's settings opt in to it |
 
-It is run as `wb run safe-git commit`, `wb run safe-git remove`, `wb run safe-git push-check` and `wb run safe-git
-describe commit|remove`. The installer pins the helper when the
+It is run as `wb run safe-git commit`, `wb run safe-git remove`, `wb run safe-git push-check`, `wb run safe-git
+describe commit|remove` and, as the rendered status line, `wb run --provides commit safe-git advise`. The installer pins the helper when the
 owner confirms the install; an edited helper is not run until the change is acknowledged. `code-work`
 requires the capability `commit`, so installing it without this module stops with the hard-requirement
 message.
@@ -75,6 +78,42 @@ deletion made as `remove --confirm` did not raise it; this closes that. The matc
 from `--confirm`, so a removal asks twice. `commit` is not asked: the helper checks the expected head, the exact paths and the
 attribution rule, a commit is local and can be reverted, and a push is already asked by the floor. The rule is a first line, not
 a guarantee, and an existing clone gets it after `wb rerender`.
+
+## Advise *(built by plan `2026-12-22-module-hook-rendering`, increment F)*
+
+`safe-git advise` is the module's status line (`harness-modules.md`, "A module's hooks and status line"): where the owner's
+settings opt in to it (`"status_line": "workbench/safe-git"`), attach and `wb rerender` render
+`env -u CLAUDE_ENV_FILE wb run --provides commit safe-git advise` as the clone's `statusLine`. Claude Code runs it on each
+status-line update with the session data on standard input, and shows the one line it prints.
+
+- **What it prints.** It reads `context_window.used_percentage` from at most 256 KiB of standard input, with the standard JSON
+  reader (the percentage is a fraction, which the kit's strict reader refuses; `NaN` and `Infinity` are still refused), a
+  finite number from 0 to 1000. Then it prints one line of printable ASCII, never a JSON value:
+  - `context: not known yet` for input it cannot read, or a missing, `null` or non-numeric value;
+  - `context <n>%`, the value rounded down, when that is 60 or less;
+  - above it, `context <n>% - tree clean: a good moment to /compact` when `git status --porcelain=v1 -z --untracked-files=all`
+    prints nothing, `context <n>% - uncommitted changes` when it prints anything, and `context <n>% - tree not checked`
+    otherwise.
+- **It always exits 0**, with nothing on standard error: Claude Code shows a status line only after it exits 0.
+- **How it runs git.** By the rules below ("How it runs git"), with each git call bounded to 5 seconds instead of 120 for this
+  run only. Before `status` it reads the repository's own configuration and index as a commit does (`repo_program_findings`),
+  and checks nothing (`tree not checked`) for any finding but a hook, a hooks path, the file system monitor (which the runner
+  switches off): a filter, a submodule, a program for a fetch and anything that cannot be read all stop it.
+  It also checks nothing when any configuration scope, the owner's global and system ones included, defines a clean or process
+  filter (the owner's choice of 2026-12-22, after the security review): a repository's attributes could send its files through
+  it on every update. That listing is read up to 1 MiB, and a longer one checks nothing. It writes nothing: optional locks are off, so the index is not refreshed on disk.
+- **A cancelled run.** A `SIGTERM`, `SIGHUP` or `SIGINT`, as Claude Code may send to a status line still running, ends the run
+  and stops the git it started: a `status` or configuration listing, which runs in its own session, is killed with its
+  group, and the other calls are ended by the runner as the cancel passes; a signal that lands while the run puts its handlers back does
+  nothing. A `SIGKILL` cannot be caught, and nothing bounds the git it leaves: that git runs until it finishes, and one the
+  repository blocks (a named pipe as an ignore file) stays until it is killed. The same holds for a signal that lands in the few
+  instructions between starting git and the cleanup that would stop it. A `SIGINT` that lands while the handlers are being
+  installed, before its own, ends the run as one before the run starts would: with a traceback and no line, though the
+  handlers already installed are put back.
+- **Its limits.** A file marked `assume-unchanged` or `skip-worktree` and then changed is not seen, so the line can say the tree
+  is clean. The repository-level listing that `repo_program_findings` reads, shared with a commit, has no size bound of its
+  own beyond the 5-second bound of each call. Standard input is read until Claude Code closes it, with no time bound of its own. Extra arguments are ignored.
+- **Not built:** a status line for another harness, and any line beyond the context and the tree.
 
 ## Push check
 
@@ -747,6 +786,11 @@ looked at here:
   refuses every edit until the owner has done so, so a change to the package is built and tested in a copy and landed
   with one copy.
 - Tests that run git need it and skip with a reason without it.
+- Built, from plan `2026-12-22-module-hook-rendering`, increment F: `advise` and its `status_line` declaration (see
+  "Advise"), with a security review on a copy whose fixes each have a test that failed first. Limits: the ones "Advise"
+  lists; a submodule's own programs are tested only through the gate that checks nothing when a gitlink is recorded; the
+  advice follows the whole percentage shown, so a value above 60 and below 61 gives no `/compact` line; a live run is
+  increment G's.
 - No end-to-end run in a live session has been done.
 
 ## Acceptance criteria

@@ -30,6 +30,7 @@
     "hooks": {
       "settings_key": "hooks", "event": "PreToolUse", "timeout": 20, "block_code": 2,
       "command_gate": {"tool": "Bash", "field": "command", "timeout": 60},
+      "module_events": ["SessionStart"], "status_line": "statusLine",
       "targets": {"Edit": ["file_path"], "MultiEdit": ["file_path"], "NotebookEdit": ["notebook_path"],
                   "Write": ["file_path"]}
     },

@@ -65,9 +65,19 @@ class Declaration(unittest.TestCase):
 
     def test_the_command_takes_the_two_changes_as_its_first_argument(self):
         command = declaration()["commands"]["safe-git"]
-        self.assertEqual(["commit", "remove", "push-check", "describe"], command["arguments"])
+        self.assertEqual(["commit", "remove", "push-check", "describe", "advise"], command["arguments"])
         self.assertEqual((HELPER, "python", 1), (command["helper"], command["runtime"], command["kit"]))
         self.assertEqual(["safe-git"], list(declaration()["commands"]))
+
+    def test_it_declares_the_advisor_as_its_status_line_and_no_hook(self):
+        """Plan `2026-12-22-module-hook-rendering`, increment F: `advise` is a plain argument, neither described, asked nor
+        given a level, so it may be a status line."""
+        self.assertEqual([{"harness": "claude", "command": "safe-git", "argument": "advise"}], declaration()["status_line"])
+        self.assertNotIn("hooks", declaration())
+        command = declaration()["commands"]["safe-git"]
+        for field in ("describes", "asks"):
+            self.assertNotIn("advise", command.get(field, ()))
+        self.assertNotIn("advise", command.get("levels", {}))
 
     def test_it_asks_for_remove_and_not_for_commit(self):
         import types

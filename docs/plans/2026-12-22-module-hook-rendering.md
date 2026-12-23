@@ -315,7 +315,8 @@ word of 2026-12-22 after the review found that doctor cannot tell what the attac
 **Dependencies:** E.
 **Affected areas:**
 - `packages/workbench/claude/module.json` and `packages/workbench/claude/tests/`, whose layout tests pin the layout exactly;
-- `packages/workbench/code-work/module.json`;
+- `packages/workbench/code-work/module.json`, and `packages/workbench/code-work/tests/test_codework_module.py`, which pins the
+  declaration (amended on the owner's word of 2026-12-23, after the review found it missing);
 - `packages/workbench/safe-git/module.json`, its helper and `packages/workbench/safe-git/tests/`;
 - the shipped approvals under `workbench/shipped_approvals/packages/`, and the tracked `.workbench/` files the owner's upgrade
   changes;
@@ -696,3 +697,59 @@ At the end, the confirmations are:
     `test_rerender` 94, all OK; `wb check`: no problems. Not run: test files beyond E's line, such as `test_attach` and
     `test_preview`; only the test layouts carry module hooks before F.
   - **Committed** under `delegated`, after `wb increment-check`, with the plan file and the review files.
+- **Increment F:**
+  - **Built,** tests first, in a scratch clone at `6f6fdc4` holding D and E, then applied in one scripted pass and checked
+    byte-identical to the clone:
+    - the Claude layout gains `"module_events": ["SessionStart"], "status_line": "statusLine"`;
+    - `code-work` declares the `SessionStart` hook, matcher `compact`, timeout 30, running `resume`;
+    - `safe-git` gains the plain argument `advise` and declares it as its status line. It reads `context_window.used_percentage`
+      with the standard JSON reader (the kit's strict one refuses fractions), and above 60 runs one `git status` by the helper's
+      rules, after the repository's configuration and index and a listing of every scope show nothing `status` would start.
+      `run()` now reads `GIT_TIMEOUT` when called, so `advise` bounds each call to 5 seconds and puts the bound back.
+  - **Tests first:** the 14 first advise tests errored before the code; each later fix had a test that failed first. The
+    resume-never-JSON test passed at once: `resume` already printed plain text.
+  - **A departure, kept on purpose:** the advice follows the whole percentage the line shows, so a value above 60 and below 61
+    gives no `/compact` line, where completion criterion 5 and the decision say "above 60". It came from the security review's
+    minor point that 60.0000001 showed "context 60%" with the advice; `safe-git.md` states it.
+  - **The security review,** on the owner's word of 2026-12-22, by the `security-reviewer` agent on copies, six exchanges, the cap.
+    Its first start stopped for want of a run name and did nothing.
+    - Round 1: M1 (Medium), a cancelled run left `git status` running for good on a named pipe; L1, a filter from the owner's
+      own configuration ran; L2, the lazy-fetch guard rested on one variable; L3, assume-unchanged files read as clean; minor
+      points. The owner chose for L1 that a clean or process filter in any scope checks nothing. M1 (signal handlers), L1, L2 and
+      the minor points were applied; L3 and the input's missing time bound are stated limits.
+    - Round 2: N1, a signal during the restore escaped; N2, a signal right after `git` starts leaks it; N3, the listings have no
+      size bound; N4, the spec's `SIGKILL` sentence was wrong. On the owner's word N1, the 1 MiB cap on the new listing and N4
+      were applied; N2 and the older listing are stated limits and on the owner's todo list.
+    - Rounds 3 to 5: A, the handler could raise twice; B, a stale docstring; C, a signal during the install lost an original
+      handler, and a handler set outside Python broke the restore. All applied on the owner's word, each with a test that
+      failed first.
+    - Round 6: no Critical, High or Medium. D, a `SIGINT` during the install before its own handler is in, ends with a traceback;
+      the owner chose to state it as a limit, since a fix would need a look past the cap.
+  - **The owner's steps,** on 2026-12-22 and 2026-12-23: `wb release-approvals` at `ask` (digest `2f2247f9…`, 15 approvals;
+    the four records it replaced were removed through `wb run safe-git remove` on the owner's approval), `wb upgrade`, the
+    opt-in (`"status_line": "workbench/safe-git"`, version 5) and `wb rerender`. The removal of the hand-pasted user-level hook
+    and the session restart were not yet confirmed when F was committed; G checks them.
+  - **The plan approved again,** at `ask`, after the upgrade changed `code-work`'s declaration (region `9abc478e…` unchanged,
+    digest `fe3f97b3…`), and again after the amendment that adds `test_codework_module.py` to F's affected areas, on the owner's
+    word of 2026-12-23 (region `a0905d6e…`, digest `9212d885…`).
+  - **Engine:** round 1 was refused three times with `reply_too_large` and no round spent: once on all 25 paths and once on the
+    12 files, which reached the retry cap; on the owner's word it was retried and ran. Round 1 of 3 converged, no findings. The
+    shipped approvals and the `.workbench/` files are left out of its list and go in a commit of their own, as F's evidence
+    allows; three of the `.workbench/` files are byte-identical to the package files.
+  - **Reviewer agent, exchange 1 of 6:** one blocking finding and six more. F1 (blocking), F2, F5 and F7, stale or missing lines in
+    `code-work.md`, `safe-git.md` and `docs/development.md`, applied; F3, the departure above, recorded; F4, the module test outside
+    F's affected areas, added by the amendment; F6, a submodule test whose recorder could not fire, deferred to the owner's todo
+    list, since a package edit needs another release.
+  - **Reviewer agent, exchange 2 of 6:** no blocking findings. Its one new point, that the spec overview names only one
+    `git status` for `advise`, is deferred to the owner's todo list.
+  - **Verification as run:**
+    - in the scratch clone, on files byte-identical to the tree's: `claude` 34 OK (12 skipped), `code-work` 410 OK (2 skipped),
+      `safe-git` 739 OK at the final code; the advise tests 24 OK with `-W error::ResourceWarning`; `verify_package` by import:
+      accepted, with both entries read;
+    - the root tests of B to E (29 files, including `test_approve`): OK, but `test_run` keeps the one failure that is also on the
+      committed tree (`reviewrecords.py`), now on the owner's todo list; they ran before the helper-only security fixes;
+    - after the owner's steps: `.claude/settings.local.json` holds the `statusLine` and the one `SessionStart` group beside the
+      two gate groups; `wb doctor` gives no module-entry or status-line note (its two problems are unknown `kb` keys in the
+      owner's settings); `wb check`: no problems.
+  - **Missteps, no effect:** a `git` loop over package paths was refused by the command gate and run as separate calls; one test
+    of A first checked the wrong window and was rewritten before the fix.

@@ -438,19 +438,20 @@ and its status, review record and result are updated as work proceeds.
     that `@path` imports are expanded and loaded alongside it, so the policy bullet
     reaches the agent again through the `@AGENTS.md` pointer. It says `/compact` takes
     focus instructions, and lists `compact` among the `SessionStart` hook matchers.
-  - After a compaction the agent is also pointed back to the plans under way. The owner
-    adds, by hand, a `SessionStart` hook with the matcher `compact` whose command is
-    `wb run code-work resume` (the entry is in `docs/development.md`); Claude passes its
-    standard output to the agent. The entry goes in the owner's user-level
-    `~/.claude/settings.json`, not in a clone's `.claude/settings.local.json`: that file is
-    the rendered permissions file, a rerender carries only its `allow` rules into the new
-    one (`harness-rerender.md`), and while it differs from the rendering record every
-    relaxed key reads `block`; the shared `.claude/settings.json` is hashed in the same
-    way and is tracked. At the user level the hook runs after a compaction in every
-    project; where the command refuses (outside a workbench project, or with a plan it
-    cannot read with certainty) it prints nothing on standard output and exits 1, which
-    Claude treats as a non-blocking error. The status-line advisor that would say when a
-    compaction is cheap is not built; it waits for `workbench-v1#module-hook-rendering`.
+  - After a compaction the agent is also pointed back to the plans under way. Since plan
+    `2026-12-22-module-hook-rendering`, increment F, the module declares the hook
+    (`"hooks": [{"harness": "claude", "event": "SessionStart", "matcher": "compact",
+    "timeout": 30, "command": "code-work", "argument": "resume"}]`), and attach and
+    `wb rerender` render it into the clone's `.claude/settings.local.json` as
+    `env -u CLAUDE_ENV_FILE wb run --provides plans code-work resume`, as part of the
+    rendered permissions file and its record (`harness-modules.md`, "A module's hooks and
+    status line"). Claude passes its standard output to the agent. It runs only in a
+    clone the workbench rendered; where the command refuses (a plan it cannot read with
+    certainty) it prints nothing on standard output and exits 1, which Claude treats as a
+    non-blocking error. Before that plan the owner pasted the entry by hand into the
+    user-level `~/.claude/settings.json`; the owner steps in `docs/development.md` remove
+    it, so it does not run twice. The status-line advisor that says when a compaction is
+    cheap is `safe-git advise` (`safe-git.md`, "Advise").
     Facts from `https://code.claude.com/docs/en/`, retrieved 2026-12-22 with `curl`,
     hashed as fetched (SHA-256), with Claude Code 2.1.355 installed: `hooks.md`
     (`f6820567253f00461f5220ce718e20b1e4453e4df9e3682614441ad657dc6ab8`) says the
@@ -563,9 +564,9 @@ installer's and is replaced on upgrade only while unedited.
   guidance; it is withdrawn, because the documentation names no such section and
   documents that `CLAUDE.md` and its `@` imports are loaded again after a compaction.
   The preservation guidance is a bullet of the policy block instead. A rendered root-file
-  section, which needs a neutral guidance kind, is deferred, and so is rendering the
-  `SessionStart` `compact` hook from a module; the owner adds that hook by hand (see
-  "Context across increments").
+  section, which needs a neutral guidance kind, is deferred. The `SessionStart` `compact`
+  hook is declared by this module and rendered by attach and `wb rerender` (see "Context
+  across increments").
 
 ## As built, and its limits
 
@@ -631,7 +632,12 @@ effect for `approve-plan` since increment D of `2026-10-23-delegated-approval`, 
   `compact` hook entry the owner adds by hand to the user-level settings file. Limits: the hook is not rendered, so a new
   machine or user needs the entry added again; it is advice that points to the plans and does not shape the summary; the
   owner's live check, one `/compact` with Claude Code 2.1.355 on 2026-12-22, showed the command's output in the agent's
-  next context.
+  next context. The hand-added entry was replaced by the rendered one in the entry below.
+- Built, from plan `2026-12-22-module-hook-rendering`, increment F: the `hooks` declaration of the `SessionStart`
+  `compact` hook running `resume` (timeout 30), which attach and `wb rerender` render into the clone's
+  `.claude/settings.local.json` as `env -u CLAUDE_ENV_FILE wb run --provides plans code-work resume`. Limits: it runs only
+  in a clone the workbench rendered, so each clone needs a `wb rerender` after the upgrade; a test pins that the resume
+  output is never a JSON value.
 - Built, from plan `2026-10-23-delegated-approval`, increment C: the helper's `delegable` subcommand and the
   `approval.delegable` declaration (`"delegable": "delegable"`). Limits: the marker is a convention and defence in depth
   only; the package's shipped approval was stale until increment F released it.

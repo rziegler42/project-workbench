@@ -45,6 +45,18 @@ class Resume(Project):
 
 
 class Listing(Resume):
+    def test_the_output_is_never_a_json_value(self):
+        """A `SessionStart` hook's JSON output can end the turn or supply a prompt (plan `2026-12-22-module-hook-rendering`,
+        completion criterion 5), so what resume prints never parses as JSON, with plans or with none."""
+        import json
+        for names in ((), tuple(NAMES.values())):
+            for status, name in zip(NAMES, names):
+                self.plan(name, status=status)
+            out = self.printed()
+            with self.assertRaises(ValueError):
+                json.loads(out)
+            self.assertFalse(out.lstrip().startswith(("{", "[", '"')), out)
+
     def test_no_plans_says_so_and_gives_no_reminder(self):
         out = self.printed()
         self.assertIn("No plan in docs/plans is Proposed, Approved or In Progress", out)

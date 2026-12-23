@@ -270,27 +270,28 @@ its own.
 ## Pointing the agent back to its plans after a compaction
 
 `wb run code-work resume` prints the plans under way, their status words and increment labels, and how to pick one up
-(`docs/specs/code-work.md`, "Context across increments"). To have Claude Code hand it to the agent after every compaction,
-add this entry by hand to your user-level `~/.claude/settings.json`, merging it into any `hooks` you already have:
+(`docs/specs/code-work.md`, "Context across increments"). `code-work` declares it as a `SessionStart` hook with the matcher
+`compact`, and attach and `wb rerender` render it into the clone's `.claude/settings.local.json` (plan
+`2026-12-22-module-hook-rendering`). `safe-git` declares a status line, `safe-git advise`, which says when the context is above
+60% and the tree is clean, a cheap moment to `/compact` (`docs/specs/safe-git.md`, "Advise"); it replaces your own status line
+in the clone, so it is rendered only where you opt in.
 
-```json
-{
-  "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "compact",
-        "hooks": [{ "type": "command", "command": "wb run code-work resume" }]
-      }
-    ]
-  }
-}
-```
+The owner steps, once on each machine after the package pass that declared them, in a terminal:
 
-- **Why the user-level file.** A clone's `.claude/settings.local.json` is the rendered permissions file: `wb rerender` keeps
-  only its `allow` rules, so the entry would be dropped, and while the file differs from what was rendered every relaxed key
-  reads `block`. The shared `.claude/settings.json` is hashed the same way and is tracked.
-- **What it does elsewhere.** The hook runs after a compaction in every project. Outside a workbench project, or where a plan
-  cannot be read with certainty, the command prints nothing on standard output and exits 1, and Claude carries on.
+1. `wb upgrade` in the project. On the machine that made the package pass, `wb release-approvals` comes first; the records it
+   writes are committed with the pass, so a machine that pulls that commit does not release again.
+2. To have the status line, add `"status_line": "workbench/safe-git"` to the guarded store's settings, at settings version 5
+   (`docs/specs/command-permissions.md`, "`status_line`"); leave it out to keep your own.
+3. `wb rerender` in each clone, which renders the hook, and the status line where you opted in.
+4. Remove the `SessionStart` entry with the matcher `compact` and the command `wb run code-work resume` that you pasted into your
+   user-level `~/.claude/settings.json`, so the hook does not run twice; keep any other `hooks` there.
+5. Restart the Claude session, and run `wb doctor`: it notes a declared entry the rendering lacks.
+
+- **Why not the user-level file any more.** A clone's `.claude/settings.local.json` is the rendered permissions file: `wb
+  rerender` keeps only its `allow` rules, so an entry pasted there would be dropped. A rendered entry is part of the rendering
+  and its record instead, and `wb doctor` checks it.
+- **Where it runs.** Only in a clone the workbench rendered. Where a plan cannot be read with certainty, the command prints
+  nothing on standard output and exits 1, and Claude carries on.
 - **What it needs.** `wb` on the `PATH` that Claude Code runs with, and the folder trusted, as for any hook.
 
 The Claude Code behaviour these lines rely on (the matcher, the output passed on, the exit codes, the trust dialog) is

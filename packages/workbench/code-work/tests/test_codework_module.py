@@ -78,6 +78,12 @@ class Declaration(unittest.TestCase):
                          command["arguments"])
         self.assertEqual((HELPER, "python", 1), (command["helper"], command["runtime"], command["kit"]))
 
+    def test_it_declares_the_resume_hook_for_a_compaction_and_no_status_line(self):
+        """Plan `2026-12-22-module-hook-rendering`, increment F: the hook the owner pasted by hand, now declared."""
+        self.assertEqual([{"harness": "claude", "event": "SessionStart", "matcher": "compact", "timeout": 30,
+                           "command": "code-work", "argument": "resume"}], declaration()["hooks"])
+        self.assertNotIn("status_line", declaration())
+
     def test_it_declares_the_region_the_active_listing_and_the_delegability_as_its_approval_command(self):
         self.assertEqual({"command": "code-work", "argument": "region", "active": "active",
                           "delegable": "delegable"}, declaration()["approval"])

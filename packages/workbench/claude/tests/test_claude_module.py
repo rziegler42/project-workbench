@@ -37,6 +37,9 @@ EXPECTED_LAYOUT = {
     "hooks": {
         "settings_key": "hooks", "event": "PreToolUse", "timeout": 20, "block_code": 2,
         "command_gate": {"tool": "Bash", "field": "command", "timeout": 60},
+        # Plan `2026-12-22-module-hook-rendering`, increment F: the one advisory event a module may declare, and the key of
+        # a status line.
+        "module_events": ["SessionStart"], "status_line": "statusLine",
         "targets": {"Edit": ["file_path"], "MultiEdit": ["file_path"], "NotebookEdit": ["notebook_path"],
                     "Write": ["file_path"]}},
     "exclude": ["CLAUDE.md", ".claude/"],
