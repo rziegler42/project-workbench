@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "workbench/upgradeplan.py:411",
+      "problem": "The new upgrade-preview `?` line inserts the installed declaration parse error directly. `display.clean` preserves ordinary non-ASCII characters, so malformed project-controlled declaration data can bypass the preview rule that package-supplied strings use `display.ascii_text` and display lookalike Unicode.",
+      "severity": "minor",
+      "suggestion": "ASCII-escape `found` before adding it to the entry-change line (for example via `_show(found)` or `display.ascii_text(found)`), and add a regression test with an invalid declaration containing non-ASCII text."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The Increment D displays and previews otherwise implement the planned entry descriptions and change reporting. One upgrade-preview error path needs ASCII escaping.",
+  "verdict": "no_meaningful_changes"
+}

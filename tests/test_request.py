@@ -161,6 +161,47 @@ class ModuleRequestTest(Base):
         self.assertIn("  commands it offers (8):", text)
         self.assertIn("    c7 runs h/7 as exec; takes no argument", text)
 
+    def entries_module(self, provides=("plans",)):
+        commands = (declarations.Command("advisor", "h/advisor", "exec", None, ("resume", "advise")),)
+        return module_with(name="advisor", provides=provides, commands=commands,
+                           hooks=(declarations.ModuleHook("claude", "SessionStart", "compact", 30, "advisor", "resume"),),
+                           status_line=(declarations.StatusLine("claude", "advisor", "advise"),))
+
+    def test_the_hooks_and_status_line_a_module_declares_are_named_with_what_they_run(self):
+        """Plan ``2026-12-22-module-hook-rendering``, increment D, completion criterion 4."""
+        text = request.render_module("p", self.entries_module(), Hashes)
+        self.assertIn("  hooks and status line it declares (attach and wb rerender render them into the harness settings "
+                      "file) (2):\n", text)
+        self.assertIn("    hook of p/advisor for claude: SessionStart, matcher compact, timeout 30 s; runs env -u "
+                      "CLAUDE_ENV_FILE wb run --provides plans advisor resume; its output reaches the agent\n", text)
+        self.assertIn("    status line of p/advisor for claude; runs env -u CLAUDE_ENV_FILE wb run --provides plans advisor "
+                      "advise; its output is shown in the status line, not to the agent, and it is rendered only where "
+                      "the owner's settings opt in to it", text)
+
+    def test_a_long_command_line_is_shown_whole(self):
+        long = "c" * 64
+        commands = (declarations.Command(long, "h/advisor", "exec", None, ("a" * 64,)),)
+        module = module_with(name="advisor", provides=("p" * 60,), commands=commands,
+                             hooks=(declarations.ModuleHook("claude", "SessionStart", None, 30, long, "a" * 64),))
+        text = request.render_module("p", module, Hashes)
+        self.assertIn("runs env -u CLAUDE_ENV_FILE wb run --provides %s %s %s; its output reaches the agent"
+                      % ("p" * 60, long, "a" * 64), text)
+
+    def test_a_module_that_declares_none_says_none(self):
+        self.assertIn("  hooks and status line it declares (attach and wb rerender render them into the harness settings "
+                      "file): none", self.render("sample-notes"))
+
+    def test_an_entry_of_a_module_with_no_unprefixed_capability_says_it_is_not_rendered(self):
+        text = request.render_module("p", self.entries_module(provides=("p:advice",)), Hashes)
+        self.assertIn("timeout 30 s; not rendered: the module provides no capability without a package prefix", text)
+
+    def test_a_hostile_entry_is_shown_cleaned(self):
+        module = self.entries_module()._replace(
+            hooks=(declarations.ModuleHook(HOSTILE, HOSTILE, HOSTILE, HOSTILE, HOSTILE, HOSTILE),))
+        text = request.render_module("p", module, Hashes)
+        self.assertTrue(only_plain_ascii(text))
+        self.assertNotIn("\x1b", text)
+
     def test_the_commands_come_after_the_hashes(self):
         text = self.render("sample-notes")
         self.assertLess(text.index("tree hash:"), text.index("commands it offers"))

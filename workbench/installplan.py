@@ -27,7 +27,7 @@ import json
 import re
 
 from . import base as base_module
-from . import approvals, localmanifest, manifest, pinplan, pins, profiledefault
+from . import approvals, harnessplan, localmanifest, manifest, pinplan, pins, profiledefault
 from .wbkit import display, safefs
 
 Action = collections.namedtuple("Action", "kind path owner_class mode size hash detail data")
@@ -447,6 +447,8 @@ def _render_harness(harness):
         lines.append("  %s changes what the agent may do here: it denies the owner-run commands "
                      "and writes to the guarded store, and asks before the hard stops"
                      % _show(harness.settings))
+    for entry in getattr(harness, "module_entries", ()):
+        lines.append("  %s renders the %s" % (_show(harness.settings), harnessplan.describe_entry(entry)))
     for warning in harness.warnings:
         lines.append("  warning: %s" % _show(warning))
     for report in harness.reports:

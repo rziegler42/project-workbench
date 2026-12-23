@@ -18,7 +18,7 @@ import hashlib
 import json
 import shutil
 
-from . import (approve, attach, confirm, declarations, localmanifest, preview, projectfs, refresh, refusal, rendering,
+from . import (approve, attach, confirm, declarations, harnessplan, localmanifest, preview, projectfs, refresh, refusal, rendering,
                target)
 from .wbkit import display, safefs
 
@@ -36,7 +36,7 @@ def parse(tokens):
 # `kept` are the rules carried over; `removed` are ``(path, text)`` entries of the live file the new one will not have.
 Plan = collections.namedtuple(
     "Plan", "path token version files keys kept removed notes warnings inputs digest changes settings data record "
-            "manifest old_hash project old_manifest_hash rows", defaults=((),))
+            "manifest old_hash project old_manifest_hash rows entries", defaults=((), ()))
 
 NOTHING = "nothing to change"
 ALLOW = "allow"
@@ -225,7 +225,7 @@ def build(guarded, held, command, distribution=None, version=None, which=shutil.
             "manifest": new_manifest, "inputs": [list(item) for item in done.inputs]}
     return Plan(held.path, staged.token, staged.version, files, keys, carried, removed, notes, done.warnings,
                 done.inputs, digest_of(body), changes, path, data, new_record, new_manifest, state.hash, done.project,
-                old_manifest_hash, rows)
+                old_manifest_hash, rows, entry_changes(old_record, staged.module_entries))
 
 
 def pending(rows):
@@ -254,6 +254,24 @@ def _row_lines(row):
     return ["  %s: none -> %s (%s)" % (name, new, "missing; recreated" if row.state == refresh.MISSING else row.state)]
 
 
+def entry_changes(old_record, entries):
+    """``(sign, line)`` for each module entry: ``+`` one the rendering record does not list yet, ``=`` one it lists, and
+    ``-`` one it lists that is no longer rendered. The record keeps only an entry's module, kind, event and matcher, so a
+    change to an entry's timeout or command shows as the permissions file's hash, not here."""
+    recorded = rendering.module_entries(old_record) if old_record else []
+    known = {(item["module"], item["kind"], item["event"], item["matcher"]) for item in recorded}
+    found = set()
+    out = []
+    for entry in entries:
+        key = harnessplan.entry_key(entry)
+        found.add(key)
+        out.append(("=" if key in known else "+", harnessplan.describe_entry(entry)))
+    for item in recorded:
+        if (item["module"], item["kind"], item["event"], item["matcher"]) not in found:
+            out.append(("-", harnessplan.describe_recorded(item)))
+    return tuple(out)
+
+
 def render(plan):
     """The text of the preview."""
     lines = ["project: %s" % display.ascii_text(plan.path),
@@ -269,6 +287,10 @@ def render(plan):
             lines.append("  %s: %s -> %s" % (_shown(name), (old or "none")[:12], new[:12]))
     for row in plan.rows:
         lines.extend(_row_lines(row))
+    if plan.entries:
+        lines.append("module entries (+ added, = already recorded, - removed; a changed timeout or command shows only in "
+                     "the file's hash):")
+        lines.extend("  %s %s" % (sign, line) for sign, line in plan.entries)
     lines.extend("kept: %s" % _whole(rule) for rule in plan.kept)
     lines.extend("removed: %s = %s" % (_whole(".".join(where)), _whole(text)) for where, text in plan.removed)
     lines.extend("note: %s" % _shown(note) for note in plan.notes)

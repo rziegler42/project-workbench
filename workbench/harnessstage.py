@@ -24,9 +24,11 @@ _RESERVED = (".git", ".workbench")
 # `token` is ``<package>/<module>``; `files` are ``harnessplan.Planned`` sorted by path; `exclude`
 # the layout's entries; `document` the local manifest to write; `settings` the path of the
 # permissions file or None; `reports` the translation's; `warnings` and `notes` are text; `rendering` the record of
-# what the levels table rendered (``rendering.py``), which attach writes to the guarded store.
+# what the levels table rendered (``rendering.py``), which attach writes to the guarded store; `module_entries` the
+# ``harnessplan.ModuleEntry`` items rendered into the permissions file, which the previews name.
 Staged = collections.namedtuple(
-    "Staged", "token version files settings exclude document reports warnings notes rendering", defaults=(None,))
+    "Staged", "token version files settings exclude document reports warnings notes rendering module_entries",
+    defaults=(None, ()))
 
 
 def default_home():
@@ -204,6 +206,7 @@ def stage(store_root, harness, modules, snaps, source, version, home, root, proj
             > neutral.MAX_TOTAL_BYTES:
         raise Refused(["the overrides are too large (over %d bytes)" % neutral.MAX_TOTAL_BYTES])
     warnings = []
+    entries = ()  # the module entries rendered, which only a permissions file takes
     try:
         done = harnessplan.translate(neutral.read_items(tree), layout, overrides, excludes,
                                      provides=harness.module.provides, harness_name=harness.name,
@@ -279,4 +282,5 @@ def stage(store_root, harness, modules, snaps, source, version, home, root, proj
         raise Refused(["the local manifest cannot be written: %s" % exc])
     return Staged("%s/%s" % (harness.package, harness.name), harness.version, files,
                   settings.path if settings else None, list(layout.get("exclude", ())), document,
-                  done.reports, warnings, list(layout.get("notes", ())) + confinement_notes(done), record)
+                  done.reports, warnings, list(layout.get("notes", ())) + confinement_notes(done), record,
+                  tuple(entries))

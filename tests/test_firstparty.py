@@ -196,6 +196,21 @@ class PreviewTest(Base):
         self.assertIn("packages: 1\nmodules: 2\n", out)
         self.assertIn("not covered: ", out)
 
+    def test_the_preview_names_the_hooks_a_module_declares(self):
+        """Plan ``2026-12-22-module-hook-rendering``, increment D, completion criterion 4."""
+        path = os.path.join(self.package, "sample-notes", "module.json")
+        with open(path) as handle:
+            document = json.load(handle)
+        document["commands"] = {"notes": {"helper": "scripts/check.sh", "arguments": ["show"]}}
+        document["hooks"] = [{"harness": "claude", "event": "SessionStart", "matcher": "compact", "timeout": 30,
+                              "command": "notes", "argument": "show"}]
+        with open(path, "w") as handle:
+            json.dump(document, handle)
+        code, out, err = self.preview()
+        self.assertEqual((0, ""), (code, err))
+        self.assertIn("\n    declares hook of sample/sample-notes for claude: SessionStart, matcher compact, timeout 30 s; "
+                      "runs env -u CLAUDE_ENV_FILE wb run --provides plans notes show; its output reaches the agent\n", out)
+
     def test_the_preview_says_recorded_for_a_record_that_a_release_wrote(self):
         self.release()
         _, out, _ = self.preview()

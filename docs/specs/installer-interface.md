@@ -855,6 +855,26 @@ see its section). The split between a read-only
   record, the baselines, the pins).
 - Every pin the command makes for a declared helper: created, updated or replaced, with its path, hash, kit
   and declaration, and for an update or replacement the pin it had and who made it. The pins are in the digest.
+- Each hook and status line a first-party module declares, on one line: a hook or a status line, its module, the harness, a hook's
+  event, matcher (or `no matcher`) and timeout, the whole command line it runs, and what its output reaches. A hook says `its output
+  reaches the agent`; a status line says its output is shown in the status line, not to the agent, and that it is rendered only
+  where the owner's settings opt in to it. An entry whose module provides no capability without a package prefix says `not
+  rendered` and why. *(built by increment D of plan `2026-12-22-module-hook-rendering`; `harnessplan.describe_entry`)* Where each
+  is shown:
+  - **the approval display** (`wb approve`, `wb preview approve`): every module, under `hooks and status line it declares`,
+    `none` when it declares neither;
+  - **`wb preview release-approvals`:** a `declares` line under each module that declares one;
+  - **`wb preview install` and `wb preview attach`:** a line for each entry rendered into the permissions file, after the
+    sentence on what that file changes, only for the entries it renders (the status line only when opted in);
+  - **`wb preview rerender`:** `module entries`, each marked `+` added, `=` already recorded or `-` removed, against the entries
+    the rendering record lists. The record keeps only an entry's module, kind, event and matcher, so a removed entry is named by
+    those, and a changed timeout or command shows only as the permissions file's hash;
+  - **`wb preview upgrade` and `wb preview add`:** `module entries`, each marked `+` added, `~` changed (with what it was), `-`
+    removed or `?` not compared. A selected module whose declaration changed is compared with the declaration installed now, read
+    and checked against the manifest's declaration hash; a new module, which is every module `wb add` adds, has its entries as `+`;
+    an installed module its package no longer declares, which the next rerender no longer stages, has its entries as `-`. An
+    installed declaration that cannot be read, or differs from its hash, is one `?` line saying why, and what the module declares
+    now follows as `+`. An upgrade writes no harness file, so the preview says that each clone's next `wb rerender` renders them.
 - The digest, shown in full on the owner's terminal only.
 - **rule:** every path, name and package-supplied string in a preview is shown through
   `display.ascii_text`, with the backslash escaped, so look-alike letters and a literal `\n`

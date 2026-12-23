@@ -884,6 +884,7 @@ def module_hook_layout(**changes):
 RESUME_ENTRY = {"matcher": "compact", "hooks": [{"type": "command", "command": "env -u CLAUDE_ENV_FILE wb run --provides advice advisor resume",
                                                  "timeout": 30}]}
 ADVISE_ENTRY = {"type": "command", "command": "env -u CLAUDE_ENV_FILE wb run --provides advice advisor advise"}
+RESUME_LINE = 'hook of p/advisor: SessionStart, matcher compact, timeout 30 s; runs env -u CLAUDE_ENV_FILE wb run --provides advice advisor resume; its output reaches the agent'
 HOOK_RECORD = {"module": "p/advisor", "kind": "hook", "event": "SessionStart", "matcher": "compact"}
 STATUS_RECORD = {"module": "p/advisor", "kind": "status_line", "event": None, "matcher": None}
 
@@ -1052,6 +1053,39 @@ class ModuleEntries(Base):
         self.assertNotIn("module_entries", self.record())
         self.assertIn("the settings choose the status line of p/advisor", out + err)
         self.assertEqual([], self.doctor_differs())
+
+    def attach_preview(self):
+        argv = ["preview", "attach", self.place, "--harness", test_attach.support_harness.HARNESS, "--package", self.pkg,
+                "--package", self.synth]
+        out, err = io.StringIO(), io.StringIO()
+        code = cli.main(argv, out, err, store_root=self.store_root, home=self.home, distribution=self.dist)
+        self.assertEqual(0, code, err.getvalue())
+        return out.getvalue()
+
+    def test_the_attach_preview_names_each_entry_it_would_render(self):
+        """Plan ``2026-12-22-module-hook-rendering``, increment D, completion criterion 4."""
+        self.opted("p/advisor")
+        text = self.attach_preview()
+        self.assertIn(" would render the %s\n" % RESUME_LINE, text)
+        self.assertIn(" would render the status line of p/advisor; runs env -u CLAUDE_ENV_FILE wb run --provides advice "
+                      "advisor advise; its output is shown in the status line, not to the agent", text)
+
+    def test_the_rerender_preview_marks_each_entry_added_kept_or_removed(self):
+        self.opted()
+        self.attach_now()
+        self.opted("p/advisor")
+        code, out, err = self.preview()
+        self.assertEqual(0, code, err)
+        self.assertIn("module entries (+ added, = already recorded, - removed; a changed timeout or command shows only in "
+                      "the file's hash):\n", out)
+        self.assertIn("  = %s\n" % RESUME_LINE, out)
+        self.assertIn("  + status line of p/advisor; runs env -u CLAUDE_ENV_FILE wb run --provides advice advisor advise;", out)
+        code, out, err = self.rerender()
+        self.assertEqual(0, code, out + err)
+        self.opted()
+        code, out, err = self.preview()
+        self.assertEqual(0, code, err)
+        self.assertIn("  - status line of p/advisor\n", out)
 
     def test_without_declarations_the_file_is_what_it_was_before_them(self):
         """The gates' entries and the permission rules are rendered as before when no module declares an entry."""

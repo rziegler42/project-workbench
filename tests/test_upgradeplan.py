@@ -17,6 +17,112 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def entries_declaration(name="adv", timeout=30, status=False):
+    import json
+    from workbench import declarations
+    document = {"name": name, "version": "1.0.0", "description": "d", "provides": ["advice"], "ships": ["helper"],
+                "commands": {"adv": {"helper": "helper/adv", "arguments": ["resume", "advise"]}},
+                "hooks": [{"harness": "claude", "event": "SessionStart", "matcher": "compact", "timeout": timeout,
+                           "command": "adv", "argument": "resume"}]}
+    if status:
+        document["status_line"] = [{"harness": "claude", "command": "adv", "argument": "advise"}]
+    data = json.dumps(document).encode()
+    return data, declarations.parse_module(data, "p", name, first_party=True)
+
+
+class EntryChanges(unittest.TestCase):
+    """What an upgrade preview says of the hooks and status lines the modules declare (plan
+    ``2026-12-22-module-hook-rendering``, increment D)."""
+
+    def changes(self, old, new, readable=True, recorded=None, selected=True):
+        import types
+        from workbench import declarations, hashing
+        data, _ = old
+        if recorded is None:
+            recorded = hashing.declaration_hash(declarations.parse_json(data))
+        existing = types.SimpleNamespace(document={"packages": [{"name": "p", "modules": [
+            {"name": "adv", "declaration": recorded}]}]})
+
+        class Reader:
+            def read_file(self, rel):
+                if readable is None:
+                    return None
+                if not readable:
+                    raise ValueError("cannot be read")
+                assert rel == ".workbench/p/adv/module.json", rel
+                return types.SimpleNamespace(data=data)  # what projectfs.Writer.read_file returns
+
+        selection = types.SimpleNamespace(modules=[types.SimpleNamespace(
+            type="module", package="p", name="adv", declaration_hash="n" * 64, module=new[1])] if selected else [])
+        return upgradeplan.entry_changes(existing, Reader(), selection)
+
+    def test_a_module_the_upgrade_drops_has_its_entries_named_as_removed(self):
+        """The next rerender stages only the modules the package still declares (``attach.stage``)."""
+        found = self.changes(entries_declaration(status=True), None, selected=False)
+        self.assertEqual(["-", "-"], [sign for sign, _ in found])
+        self.assertTrue(found[0][1].startswith("hook of p/adv for claude: SessionStart"), found)
+        self.assertTrue(found[1][1].startswith("status line of p/adv for claude"), found)
+
+    def test_a_new_module_has_its_entries_named_as_added(self):
+        import types
+        _, parsed = entries_declaration()
+        existing = types.SimpleNamespace(document={"packages": [{"name": "p", "modules": []}]})
+        selection = types.SimpleNamespace(modules=[types.SimpleNamespace(
+            type="module", package="p", name="adv", declaration_hash="n" * 64, module=parsed)])
+        found = upgradeplan.entry_changes(existing, None, selection)
+        self.assertEqual(["+"], [sign for sign, _ in found])
+
+    def test_an_installed_declaration_that_differs_from_the_manifest_is_not_compared(self):
+        found = self.changes(entries_declaration(), entries_declaration(timeout=10), recorded="0" * 64)
+        self.assertEqual(("?", "p/adv: what the installed declaration declares is not compared: it differs from the "
+                               "declaration the manifest records"), found[0])
+        self.assertEqual("+", found[1][0])
+        self.assertIn("timeout 10 s", found[1][1])
+
+    def test_a_reason_with_a_lookalike_letter_is_shown_as_an_escape(self):
+        import types
+        existing = types.SimpleNamespace(document={"packages": [{"name": "p", "modules": [
+            {"name": "adv", "declaration": "x"}]}]})
+
+        class Reader:
+            def read_file(self, rel):
+                raise ValueError("bad r\u0443n")
+
+        found = upgradeplan.entry_changes(existing, Reader(), types.SimpleNamespace(modules=[]))
+        self.assertIn("bad r\\u0443n", found[0][1])
+        self.assertTrue(all(" " <= c <= "~" for c in found[0][1]), found)
+
+    def test_an_added_a_changed_and_a_removed_entry_are_each_named(self):
+        found = self.changes(entries_declaration(timeout=30), entries_declaration(timeout=10, status=True))
+        signs = [sign for sign, _ in found]
+        self.assertEqual(["~", "+"], signs)
+        self.assertIn("timeout 10 s", found[0][1])
+        self.assertIn("(was: hook of p/adv for claude: SessionStart, matcher compact, timeout 30 s;", found[0][1])
+        self.assertIn("status line of p/adv for claude; runs env -u CLAUDE_ENV_FILE wb run --provides advice adv advise",
+                      found[1][1])
+        found = self.changes(entries_declaration(status=True), entries_declaration())
+        self.assertEqual([("-", found[0][1])], list(found))
+        self.assertTrue(found[0][1].startswith("status line of p/adv for claude"))
+
+    def test_an_unchanged_declaration_names_nothing(self):
+        import types
+        _, parsed = entries_declaration()
+        existing = types.SimpleNamespace(document={"packages": [{"name": "p", "modules": [
+            {"name": "adv", "declaration": "same"}]}]})
+        selection = types.SimpleNamespace(modules=[types.SimpleNamespace(
+            type="module", package="p", name="adv", declaration_hash="same", module=parsed)])
+        self.assertEqual((), upgradeplan.entry_changes(existing, None, selection))
+
+    def test_a_declaration_that_cannot_be_read_is_one_line_saying_so(self):
+        found = self.changes(entries_declaration(), entries_declaration(timeout=10), readable=False)
+        self.assertEqual(["?", "+"], [sign for sign, _ in found])
+        self.assertIn("timeout 10 s", found[1][1])
+        self.assertIn("p/adv: what the installed declaration declares is not compared", found[0][1])
+        found = self.changes(entries_declaration(), entries_declaration(timeout=10), readable=None)
+        self.assertEqual(("?", "p/adv: what the installed declaration declares is not compared: it is not there"),
+                         found[0])
+
+
 class Upgrade(fixture.Fixture):
     """An installed project, and upgrades planned over it."""
 
@@ -35,6 +141,22 @@ class Upgrade(fixture.Fixture):
         self.existing, self.selection = self.read(), selection
         return upgradeplan.build(self.existing, self.writer(), baselines or self.baselines(),
                                  selection, snaps, self.base, version, mode)
+
+    def test_build_gives_the_plan_the_entry_changes(self):
+        import unittest.mock
+        with unittest.mock.patch.object(upgradeplan, "entry_changes", return_value=(("+", "marker"),)) as made:
+            plan = self.upgrade()
+        self.assertEqual((("+", "marker"),), plan.entries)
+        self.assertIs(self.existing, made.call_args.args[0])
+        self.assertIs(self.selection, made.call_args.args[2])
+
+    def test_the_preview_prints_the_entry_changes_under_their_heading(self):
+        plan = self.upgrade()._replace(entries=(("+", "hook of p/x for claude: SessionStart"),))
+        text = upgradeplan.render(plan, self.existing, self.selection, self.project, (0, 0))
+        self.assertIn("module entries (+ added, ~ changed, - removed, ? not compared); an upgrade writes no harness file, "
+                      "so each clone's next wb rerender renders them:\n  + hook of p/x for claude: SessionStart\n", text)
+        self.assertNotIn("module entries", upgradeplan.render(plan._replace(entries=()), self.existing, self.selection,
+                                                              self.project, (0, 0)))
 
     def rows(self, plan, kind=None):
         return {(r.path, r.block): r for r in plan.rows if kind is None or r.kind == kind}

@@ -1,0 +1,194 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-23T00:28:49Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The reason is now shown through ascii_text, and a test with a lookalike letter pins it"
+    }
+  ],
+  "format": 1,
+  "generation": 3,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-22-module-hook-rendering.md#D",
+  "rounds": [
+    {
+      "at": "2026-12-23T00:08:41Z",
+      "bridge": "ask-codex",
+      "document_sha256": "c3d881eb197c010a424ae4fb5d36f131120699f93f1050e02620d9d518162d40",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "minor"
+        }
+      ],
+      "head": "6f6fdc4091901e5eba9e23d11c4314a2bb6908a5",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "docs/specs/installer-interface.md",
+          "f1e3cb0714ab02d7e4aa642aa66b0145289838ada5267719492fda6b67a9eed0"
+        ],
+        [
+          "tests/test_firstparty.py",
+          "f04c622205f1839c97ec491c8a1ec4ab6d8dd4ffb5ee2724264ae84c73979bae"
+        ],
+        [
+          "tests/test_installplan.py",
+          "1751f67c2e41ae3469c429b24c5d5f534e340e7d4f0e742f154b6bcceb041fd8"
+        ],
+        [
+          "tests/test_request.py",
+          "0f17835a80ddeb33df7d3b6a02425b8d9e26d4a0e229f06f85bc4c4793f9b1f0"
+        ],
+        [
+          "tests/test_rerender.py",
+          "bf291fdf6d0e2de312467cac9dadb261cef175a0323b75645dfd7dd4a267c74b"
+        ],
+        [
+          "tests/test_upgradeplan.py",
+          "11aef37507771bb4c21293dd14bb37d241f4fb14ae550ddcd90f4582f0e10061"
+        ],
+        [
+          "workbench/attach.py",
+          "817de426a4bddfc3fe5ae565a1fafc57f5855677163330d887b375e9acec9b3d"
+        ],
+        [
+          "workbench/firstparty.py",
+          "4687012d7f10c8607fc69cd9007196973d6f3a592b2aee0357258cb6152128d2"
+        ],
+        [
+          "workbench/harnessplan.py",
+          "86e6e3211f22a10eedc17c4e184f97f400379922cac986a2203d90d926858c78"
+        ],
+        [
+          "workbench/harnessstage.py",
+          "d0bd60e515e4c6cc9c9c7775777b36ef64cb674d84d48bf1adc85d6ff15ddcec"
+        ],
+        [
+          "workbench/installplan.py",
+          "12e512b629bd3c201e56c4464593d100b9686be19c0bbd023b0fd6c3a5f18d16"
+        ],
+        [
+          "workbench/request.py",
+          "4fe7ac5307ffe9ee2276a79fdadd13a9cd3b1f638f791685739c2ca2d97d601b"
+        ],
+        [
+          "workbench/rerender.py",
+          "116f7615a0981184ef784473951d66c65fe943a015b106bf7296901c8612bdb9"
+        ],
+        [
+          "workbench/upgradeplan.py",
+          "72fefdbe9160f311720230f9252776766fa3ee7dbd70a92417ddff7f300af28d"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "8183477b1063e42ec5caf8342f4af018726d67254d60e0c7af81262bb2cd66b9",
+      "usage": {
+        "input_tokens": 713349,
+        "output_tokens": 5690,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    },
+    {
+      "at": "2026-12-23T00:31:50Z",
+      "bridge": "ask-codex",
+      "document_sha256": "92e3c2921da2d790f208bcf3c7b2b55e06f33fc3e2628f8898e25f30956ee752",
+      "file": "round-2.json",
+      "findings": [],
+      "head": "6f6fdc4091901e5eba9e23d11c4314a2bb6908a5",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "paths": [
+        [
+          "docs/specs/installer-interface.md",
+          "92fb9db95764c0e65baab25a8ce47b88dbe013fa85e2650a2b0657301de5aec8"
+        ],
+        [
+          "tests/test_firstparty.py",
+          "f04c622205f1839c97ec491c8a1ec4ab6d8dd4ffb5ee2724264ae84c73979bae"
+        ],
+        [
+          "tests/test_installplan.py",
+          "1751f67c2e41ae3469c429b24c5d5f534e340e7d4f0e742f154b6bcceb041fd8"
+        ],
+        [
+          "tests/test_request.py",
+          "25ef40a9f3a7e9528a5a119f4df02af9c088d2e0feea3ba3e1057a7ecdc57210"
+        ],
+        [
+          "tests/test_rerender.py",
+          "63cb4077a9f9e842a01984ad65012006bb93e2b3881ebcb0b9faa60f8bf79038"
+        ],
+        [
+          "tests/test_upgradeplan.py",
+          "03b948eb08ef2fa9502c47171c0f0460f7954944aec3c12ef57d91f48c026dd7"
+        ],
+        [
+          "workbench/attach.py",
+          "817de426a4bddfc3fe5ae565a1fafc57f5855677163330d887b375e9acec9b3d"
+        ],
+        [
+          "workbench/firstparty.py",
+          "4687012d7f10c8607fc69cd9007196973d6f3a592b2aee0357258cb6152128d2"
+        ],
+        [
+          "workbench/harnessplan.py",
+          "f02c701b1a225fc3a3e56cf5dd542abcc1253ccfa3866e88dc21b1a069e924ce"
+        ],
+        [
+          "workbench/harnessstage.py",
+          "d0bd60e515e4c6cc9c9c7775777b36ef64cb674d84d48bf1adc85d6ff15ddcec"
+        ],
+        [
+          "workbench/installplan.py",
+          "12e512b629bd3c201e56c4464593d100b9686be19c0bbd023b0fd6c3a5f18d16"
+        ],
+        [
+          "workbench/request.py",
+          "4fe7ac5307ffe9ee2276a79fdadd13a9cd3b1f638f791685739c2ca2d97d601b"
+        ],
+        [
+          "workbench/rerender.py",
+          "b891d62ee0bf31dd127d1c919afe349a332a8b25083e629b13e554c3803215b5"
+        ],
+        [
+          "workbench/upgradeplan.py",
+          "47c756c293ade0c214c452ccb0046ed0903f889213b0106a9eacdeb1da84dea1"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "67a0a878f4a4e05ce305e05f422c60ae33892d80e67aa33087116cd6afe8ac44",
+      "usage": {
+        "input_tokens": 685280,
+        "output_tokens": 5670,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "62e7e9a9b8b90de9187c3a14822348ab27c3c05de2d0c5e1ccbdcf855dd8cfbe",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

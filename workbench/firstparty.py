@@ -38,7 +38,7 @@ import collections
 import hashlib
 import os
 
-from . import approvals, declarations, hashing, store, verify
+from . import approvals, declarations, harnessplan, hashing, store, verify
 from .wbkit import display, safefs
 
 PACKAGES = "packages"
@@ -51,7 +51,8 @@ Release = collections.namedtuple("Release", "packages records warnings")
 # The release plan: what a release would record, built once by ``plan_release`` and written by ``write_release`` without a second
 # reading of the packages (``docs/specs/command-permissions.md``, "`wb release-approvals` at `ask`"). `recorded` is whether a valid
 # shipped record for those hashes exists now; `stale` is the full keys of the shipped records that this release leaves behind.
-PlannedModule = collections.namedtuple("PlannedModule", "name declaration_hash tree_hash recorded")
+# `entries` are the lines naming the hooks and the status line the module declares (``harnessplan.describe_entry``).
+PlannedModule = collections.namedtuple("PlannedModule", "name declaration_hash tree_hash recorded entries", defaults=((),))
 PlannedPackage = collections.namedtuple("PlannedPackage", "name declaration_hash tree_hash recorded modules")
 # `unreadable` is true when the shipped tree exists and could not be listed (a refused name, for one), so `stale` is not known.
 ReleasePlan = collections.namedtuple("ReleasePlan", "packages approver time stale unreadable", defaults=(False,))
@@ -206,7 +207,9 @@ def plan_release(distribution=None, approver=RELEASE_APPROVER, time=RELEASE_TIME
             for module in modules:
                 subject = "%s/%s" % (name, module.name)
                 recorded = approvals.check_module(shipped, subject, module.declaration_hash, module.tree_hash).approved
-                members.append(PlannedModule(module.name, module.declaration_hash, module.tree_hash, recorded))
+                entries = tuple(harnessplan.describe_entry(entry, harness)
+                                for harness, entry in harnessplan.declared_entries(name, module.module))
+                members.append(PlannedModule(module.name, module.declaration_hash, module.tree_hash, recorded, entries))
                 wanted.add(approvals.record_key("module", module.declaration_hash, module.tree_hash))
             recorded = approvals.check_package(shipped, name, decl, tree).approved
             planned.append(PlannedPackage(name, decl, tree, recorded, tuple(members)))
@@ -277,6 +280,7 @@ def preview_text(plan):
             lines.append("  module %s declaration %s tree %s record %s"
                          % (module.name, module.declaration_hash, module.tree_hash,
                             "recorded" if module.recorded else "new"))
+            lines.extend("    declares %s" % entry for entry in module.entries)
     lines.append("approver: %s" % display.clean(plan.approver))
     lines.append("time: %s" % display.clean(plan.time))
     lines.append("stale records: unreadable" if plan.unreadable else "stale records: %d" % len(plan.stale))

@@ -260,16 +260,23 @@ refused.
 **Outcome:** completion criterion 4 holds.
 **Dependencies:** C.
 **Affected areas:**
-- `workbench/approve.py`, `workbench/preview.py`, `workbench/upgradeplan.py`, and the shipped-approval display in `workbench/cli.py`;
-- `tests/test_approve.py`, `tests/test_preview.py`, `tests/test_upgrade_preview.py`, `tests/test_upgradeplan.py`,
-  `tests/test_release_ask.py`;
+- where each display is built (amended on the owner's word of 2026-12-22, after the code was read): `workbench/request.py` (the
+  approval display), `workbench/firstparty.py` (the shipped-approval preview), `workbench/installplan.py` (`wb preview install`),
+  `workbench/attach.py` (`wb preview attach`), `workbench/rerender.py` (`wb preview rerender`), `workbench/upgradeplan.py`
+  (`wb preview upgrade`), and `workbench/harnessstage.py`, whose `Staged` carries the rendered entries with their timeout and command
+  to the previews; and `workbench/harnessplan.py`, which holds the one line every display gives an entry (amended on the owner's
+  word of 2026-12-22, after the review found it missing);
+- `tests/test_request.py`, `tests/test_firstparty.py`, `tests/test_release_ask.py`, `tests/test_installplan.py`,
+  `tests/test_preview.py`, `tests/test_attach.py`, `tests/test_attach_ask.py`, `tests/test_rerender.py`, `tests/test_upgrade_preview.py`,
+  `tests/test_upgradeplan.py`;
 - `docs/specs/installer-interface.md`.
 **Steps:**
 1. Write the tests first, and see them fail. Each display and preview names each entry, its event, its matcher, its timeout and its
    command, and says that a hook's output reaches the agent. An upgrade preview names an entry that the next rerender would add,
    change or remove.
 2. Build the lines. Write the spec's display and preview lines as built.
-**Verification:** the five test files above, each as `python3 -B -m unittest discover -s tests -p <file>`, and `wb check`.
+**Verification:** the ten test files above, and `tests/test_hook_render.py` and `tests/test_harnessplan.py` because `Staged`
+gains a field, each as `python3 -B -m unittest discover -s tests -p <file>`, and `wb check`.
 **Evidence:** the one local commit, with the trailer `Plan: 2026-12-22-module-hook-rendering#D`.
 
 ### Increment E — `wb doctor` for declared entries
@@ -605,4 +612,44 @@ At the end, the confirmations are:
     - `wb check` and `wb run code-work check`: no problems.
   - **A misstep, no effect:** one `decide` ran with the scratch clone as its working directory. It was refused there, before any
     write, and the clone was checked unchanged. It was then run from the project.
+  - **Committed** under `delegated`, after `wb increment-check`, with the plan file and the review files.
+- **Increment D:**
+  - **Built,** tests first, in a scratch clone at `6f6fdc4`, then landed and checked byte-identical to the tree. One line per entry,
+    `harnessplan.describe_entry`, names a hook or a status line, its module, the harness, a hook's event, matcher and timeout, the
+    whole command line, and that a hook's output reaches the agent (a status line's is shown in the status line, rendered only on
+    the opt-in). It is used by the approval display, the release-approvals preview, `wb preview install` and `attach`, and the
+    `rerender` (`+`, `=` already recorded, `-`) and `upgrade` (`+`, `~`, `-`, `?`) previews. `Staged` carries the rendered entries.
+    The spec's "What a preview shows" says it as built.
+  - **Tests first:** the new tests failed before the code, except the no-entry line and the hostile-text test, which held already.
+    Two fixture slips of my own were corrected. The regression tests added for the review fixes were not run against the code
+    before those fixes.
+  - **A wider run, on the owner's word:** `test_approve` 59 OK, and `test_marker_record`, whose one error showed that the upgrade
+    preview read the installed declaration as bytes; it reads the record's data now, and says when the file is missing.
+  - **The plan amended:** the reviewer found `workbench/harnessplan.py` missing from D's affected areas. The owner said to add it,
+    and approved the plan again at `ask` (region `ebba74e9…`, digest `edf9aebf9cc674bff86d7d62b3164f41`).
+  - **Engine round 1 of 3:** converged, one minor finding. R1-F1, applied: the upgrade preview's reason for an unreadable
+    declaration could keep a lookalike letter; it goes through `ascii_text` now.
+  - **Reviewer agent, exchange 1 of 6:** one blocking finding and seven more, all applied:
+    - F1, blocking: an upgrade that drops a module its package no longer declares showed no removal of its entries, which the next
+      rerender removes. The installed modules left out of the selection now have their entries as `-`;
+    - F2: a long command line was cut at 129 characters; it is shown whole;
+    - F3: the same as R1-F1;
+    - F4: an unreadable installed declaration hid what the module declares now; its entries follow the `?` line as `+`;
+    - F5: the rerender preview's `=` read as kept for a changed timeout or command; its legend says what `=` means instead;
+    - F6: the spec's upgrade line now names `wb add`, a dropped module and `?`;
+    - F7: the amendment above;
+    - F8: tests for `build` passing the changes, the hash-mismatch branch, the new-module branch and the dropped module.
+  - **Engine round 2 of 3** and **reviewer agent, exchange 2 of 6,** on the final files: no findings, and no blocking findings. The
+    review has converged. Of the reviewer's two new notes:
+    - N1, deferred to the owner's todo list: a dropped module stays in the manifest, so each later upgrade preview names its
+      entries as removed again; telling that they are gone needs each clone's rendering record;
+    - N2, kept as built: `describe_entry` doubles backslashes after `ascii_text`, the reverse of `_show`; the command is already
+      checked to be ASCII with no backslash, so nothing prints differently.
+  - **Verification as run,** on files byte-identical to the tree's: `test_request` 53, `test_firstparty` 58, `test_release_ask` 37,
+    `test_installplan` 28, `test_preview` 17, `test_attach` 76, `test_attach_ask` 23, `test_rerender` 94, `test_upgrade_preview` 22,
+    `test_upgradeplan` 84, `test_hook_render` 53, `test_harnessplan` 93, and `test_marker_record` 14, all OK; `wb check`: no
+    problems.
+  - **Missteps, no effect:** the copy script first ran from the old scratch clone and wrote seven older files into the tree; it was
+    pointed at the new clone and every file copied again, and the tree's diff was checked equal to the tested one. The tree's
+    `workbench/upgradeplan.py` was edited with the edit tools, because the command gate refuses its name in a shell command.
   - **Committed** under `delegated`, after `wb increment-check`, with the plan file and the review files.

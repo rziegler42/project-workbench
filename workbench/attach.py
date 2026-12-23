@@ -37,7 +37,7 @@ import json
 import os
 import shutil
 
-from . import (__version__, acknowledgement, askdigest, declarations, firstparty, gate, harnessstage, installed,
+from . import (__version__, acknowledgement, askdigest, declarations, firstparty, gate, harnessplan, harnessstage, installed,
                localmanifest, manifest, preview, projectfs, refusal, rendering, snapshot, sources, target, upgrade,
                verify)
 from .wbkit import display, safefs
@@ -55,7 +55,7 @@ Command = collections.namedtuple("Command", "target harness packages digest", de
 # writes it to the guarded store before the files (``rendering.py``).
 Prepared = collections.namedtuple(
     "Prepared", "path harness version create kept exclude document reports warnings notes "
-                "settings rendering project_id", defaults=(None, None))
+                "settings rendering project_id module_entries", defaults=(None, None, ()))
 
 
 def parse(tokens, harness_required=True, digest_ok=False):
@@ -301,7 +301,7 @@ def prepare(guarded, held, command, distribution=None, version=None, which=shuti
     create, kept = preflight(writer, staged.files, staged.exclude, staged.settings)
     return Prepared(held.path, staged.token, staged.version, create, kept, staged.exclude,
                     staged.document, staged.reports, done.warnings, staged.notes, staged.settings,
-                    staged.rendering, done.project)
+                    staged.rendering, done.project, tuple(staged.module_entries))
 
 
 # --- the write ---------------------------------------------------------------------------------
@@ -446,6 +446,8 @@ def run_preview(guarded, command, out, err, distribution=None, version=None, whi
     if prepared.settings:
         out.write("%s changes what the agent may do here: it denies the owner-run commands and writes to the guarded store, and "
                   "asks before the hard stops\n" % display.ascii_text(prepared.settings))
+    for entry in prepared.module_entries:
+        out.write("%s would render the %s\n" % (display.ascii_text(prepared.settings), harnessplan.describe_entry(entry)))
     for note in prepared.notes:
         out.write("note: %s\n" % display.clean(note))
     out.write("digest: %s\n" % askdigest.ask_digest("attach", inner))

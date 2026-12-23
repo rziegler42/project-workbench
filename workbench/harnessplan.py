@@ -32,7 +32,7 @@ import json
 import re
 
 from . import declarations, floor, layout, neutral, rendering
-from .wbkit import safefs
+from .wbkit import display, safefs
 from . import rules as rules_module
 
 _PLAIN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._,()/=+-]*\Z")
@@ -527,13 +527,77 @@ def _token(item):
     return "%s/%s" % (item.package, item.name)
 
 
+def _plain_capability(provides):
+    """The first, in sorted order, of `provides` that carries no package prefix, or None."""
+    plain = sorted(cap for cap in provides if isinstance(cap, str) and ":" not in cap)
+    return plain[0] if plain else None
+
+
 def _capability(item):
     """The first, in sorted order, of the capabilities `item` provides that carry no package prefix, or ``PlanError``."""
-    plain = sorted(cap for cap in getattr(item.module, "provides", ()) if isinstance(cap, str) and ":" not in cap)
-    if not plain:
+    plain = _plain_capability(getattr(item.module, "provides", ()))
+    if plain is None:
         raise PlanError("the module %s declares a hook or a status line, and provides no capability without a package "
                         "prefix, which its entry must name" % shown_token(_token(item)))
-    return plain[0]
+    return plain
+
+
+# What each display says an entry's output reaches (plan ``2026-12-22-module-hook-rendering``, increment D).
+HOOK_OUTPUT = "its output reaches the agent"
+STATUS_OUTPUT = ("its output is shown in the status line, not to the agent, and it is rendered only where the owner's "
+                 "settings opt in to it")
+
+
+def declared_entries(package, declaration):
+    """``(harness, ModuleEntry)`` for each hook and status line that `declaration` (a parsed ``module.json`` of the package
+    named `package`) declares, in the order declared, hooks first, each naming the capability its command line would name
+    (None when the module provides no unprefixed one, which attach refuses)."""
+    token = "%s/%s" % (package, declaration.name)
+    capability = _plain_capability(getattr(declaration, "provides", ()))
+    found = [(hook.harness, ModuleEntry(token, "hook", hook.event, hook.matcher, hook.timeout, hook.command,
+                                        hook.argument, capability))
+             for hook in getattr(declaration, "hooks", ())]
+    found.extend((line.harness, ModuleEntry(token, "status_line", None, None, None, line.command, line.argument,
+                                            capability))
+                 for line in getattr(declaration, "status_line", ()))
+    return found
+
+
+def entry_key(entry):
+    """What the rendering record keeps of an entry: its module, kind, event and matcher."""
+    return (entry.module, entry.kind, entry.event, entry.matcher)
+
+
+def describe_entry(entry, harness=None):
+    """One line of printable ASCII naming `entry`: a hook or a status line, its module, the harness when given, a hook's
+    event, matcher and timeout, the command it runs, and what its output reaches. An entry that cannot be rendered says
+    why instead of a command."""
+    head = "%s of %s" % ("hook" if entry.kind == "hook" else "status line", shown_token(entry.module))
+    if harness is not None:
+        head += " for %s" % shown_token(harness)
+    if entry.kind == "hook":
+        head += ": %s, %s, timeout %s s" % (
+            shown_token(entry.event), "no matcher" if entry.matcher is None else "matcher %s" % shown_token(entry.matcher),
+            shown_token(entry.timeout))
+    if entry.capability is None:
+        return head + "; not rendered: the module provides no capability without a package prefix"
+    try:
+        command = _entry_command(entry)
+    except PlanError as exc:
+        return head + "; not rendered: %s" % shown_token(exc)
+    # Shown whole: nothing a package controls is shortened in a display (``request.py``); verified parts are ASCII.
+    return "%s; runs %s; %s" % (head, display.ascii_text(command).replace("\\", "\\\\"),
+                                HOOK_OUTPUT if entry.kind == "hook" else STATUS_OUTPUT)
+
+
+def describe_recorded(item):
+    """One line naming an entry that a rendering record lists (``rendering.module_entries``): only its module, kind, event
+    and matcher are recorded."""
+    head = "%s of %s" % ("hook" if item.get("kind") == "hook" else "status line", shown_token(item.get("module")))
+    if item.get("kind") == "hook":
+        head += ": %s, %s" % (shown_token(item.get("event")), "no matcher" if item.get("matcher") is None
+                              else "matcher %s" % shown_token(item.get("matcher")))
+    return head
 
 
 def shown_token(text):

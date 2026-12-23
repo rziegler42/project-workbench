@@ -34,7 +34,7 @@ import copy
 import hashlib
 
 from . import base as base_module
-from . import approvals, blocks, installed, installplan, manifest, pinplan, pins
+from . import approvals, blocks, declarations, harnessplan, hashing, installed, installplan, manifest, pinplan, pins
 from .wbkit import display, safefs
 
 MODES = ("upgrade", "add")
@@ -50,10 +50,11 @@ CONFLICT = "conflict"
 Row = collections.namedtuple("Row", "kind path block slot owner_class detail")
 # `op` is "create" or "replace"; `expected` is the hash the file must still have for a replace.
 Write = collections.namedtuple("Write", "op path data expected hash executable")
-# `pins` are the pinplan changes and `pins_data` the bytes of the pins file after them, or None.
+# `pins` are the pinplan changes and `pins_data` the bytes of the pins file after them, or None. `entries` are the
+# ``(sign, line)`` changes to the hooks and status lines the modules declare (``entry_changes``).
 UpgradePlan = collections.namedtuple(
-    "UpgradePlan", "mode rows writes dirs document manifest_bytes baselines pins pins_data",
-    defaults=((), None))
+    "UpgradePlan", "mode rows writes dirs document manifest_bytes baselines pins pins_data entries",
+    defaults=((), None, ()))
 
 
 class UpgradeError(Exception):
@@ -372,7 +373,73 @@ def build(existing, reader, baselines, selection, snapshots, base, workbench_ver
     recorded = {e["path"]: e["hash"] for e in existing.document["files"] if "block" not in e}
     made, pins_data = _pins(selection, writes, rows, baselines, recorded, held_pins or {}, mode, now)
     return UpgradePlan(mode, tuple(rows), tuple(writes), tuple(dirs), document, manifest_bytes,
-                       new_baselines, tuple(made), pins_data)
+                       new_baselines, tuple(made), pins_data, entry_changes(existing, reader, selection))
+
+
+def _installed_declaration(reader, package, item):
+    """The parsed ``module.json`` installed for the manifest entry `item` of `package`, after its declaration hash
+    equals the recorded one, or a string saying why it cannot be read."""
+    try:
+        state = reader.read_file(".workbench/%s/%s/module.json" % (package, item["name"]))
+        if state is None:
+            return "it is not there"
+        data = state.data
+        if hashing.declaration_hash(declarations.parse_json(data)) != item["declaration"]:
+            return "it differs from the declaration the manifest records"
+        return declarations.parse_module(data, package, item["name"], first_party=True)
+    except (safefs.SafeFsError, ValueError, declarations.DeclarationError) as exc:
+        return display.ascii_text(str(exc))[:200]
+
+
+def _unreadable(package, name, why):
+    return ("?", "%s/%s: what the installed declaration declares is not compared: %s" % (_show(package), _show(name), why))
+
+
+def entry_changes(existing, reader, selection):
+    """``(sign, line)`` for each hook and status line whose declaration the selected modules add (``+``), change
+    (``~``, with what it was) or drop (``-``) against the declaration installed now, a new module's entries included. An
+    installed module its package no longer declares is not selected, and the next rerender stages it no more, so its
+    entries are ``-`` too. An upgrade writes no harness file: the next ``wb rerender`` of each clone renders these changes
+    (plan ``2026-12-22-module-hook-rendering``, increment D). A module whose installed declaration cannot be read is one
+    ``?`` line, followed by what it declares now as ``+``."""
+    before = {(p["name"], m["name"]): m for p in existing.document["packages"] for m in p["modules"]}
+    selected = {(v.package, v.name) for v in selection.modules}
+    out = []
+    for v in selection.modules:
+        if v.type == "harness":
+            continue
+        now = {(harness, harnessplan.entry_key(entry)): (harness, entry)
+               for harness, entry in harnessplan.declared_entries(v.package, v.module)}
+        old = {}
+        item = before.get((v.package, v.name))
+        if item is not None and item["declaration"] != v.declaration_hash:
+            found = _installed_declaration(reader, v.package, item)
+            if isinstance(found, str):
+                out.append(_unreadable(v.package, v.name, found))
+            else:
+                old = {(harness, harnessplan.entry_key(entry)): (harness, entry)
+                       for harness, entry in harnessplan.declared_entries(v.package, found)}
+        elif item is not None:
+            old = dict(now)
+        for key, (harness, entry) in now.items():
+            if key not in old:
+                out.append(("+", harnessplan.describe_entry(entry, harness)))
+            elif old[key][1] != entry:
+                out.append(("~", "%s (was: %s)" % (harnessplan.describe_entry(entry, harness),
+                                                   harnessplan.describe_entry(old[key][1], harness))))
+        for key, (harness, entry) in old.items():
+            if key not in now:
+                out.append(("-", harnessplan.describe_entry(entry, harness)))
+    for (package, name), item in before.items():
+        if (package, name) in selected:
+            continue
+        found = _installed_declaration(reader, package, item)
+        if isinstance(found, str):
+            out.append(_unreadable(package, name, found))
+            continue
+        out.extend(("-", harnessplan.describe_entry(entry, harness))
+                   for harness, entry in harnessplan.declared_entries(package, found))
+    return tuple(out)
 
 
 def _pins(selection, writes, rows, baselines, recorded, held, mode, now):
@@ -538,6 +605,11 @@ def render(plan, existing, selection, target_path, identity, show_digest=False, 
     if plan.pins:
         lines.append("pins (the confirmed helpers the launcher may run, made by the installer):")
         lines.extend(pinplan.lines(plan.pins, _show))
+    entries = getattr(plan, "entries", ())
+    if entries:
+        lines.append("module entries (+ added, ~ changed, - removed, ? not compared); an upgrade writes no harness file, so "
+                     "each clone's next wb rerender renders them:")
+        lines.extend("  %s %s" % (sign, line) for sign, line in entries)
     lines.append("git: not run; nothing is committed")
     if show_digest:
         lines.append("digest: %s" % digest(plan, existing, selection, identity))

@@ -18,6 +18,30 @@ def decl(name, **fields):
     return out
 
 
+class HarnessEntriesTest(unittest.TestCase):
+    """``wb preview install`` names each module entry the harness file renders (plan ``2026-12-22-module-hook-rendering``,
+    increment D)."""
+
+    def test_each_rendered_entry_is_named_under_the_settings_file(self):
+        import unittest.mock
+        from workbench import harnessplan, harnessstage
+        entry = harnessplan.ModuleEntry("p/advisor", "hook", "SessionStart", None, 5, "advisor", "resume", "advice")
+        staged = harnessstage.Staged("p/h", "1.0.0", [], ".claude/settings.local.json", [], {}, [], [], [], None, (entry,))
+        with unittest.mock.patch.object(installplan, "_local_manifest", return_value=b"{}"):
+            lines = installplan._render_harness(staged)
+        self.assertIn("  .claude/settings.local.json renders the hook of p/advisor: SessionStart, no matcher, timeout 5 s; "
+                      "runs env -u CLAUDE_ENV_FILE wb run --provides advice advisor resume; its output reaches the agent",
+                      lines)
+
+    def test_no_entries_add_no_line(self):
+        import unittest.mock
+        from workbench import harnessstage
+        staged = harnessstage.Staged("p/h", "1.0.0", [], ".claude/settings.local.json", [], {}, [], [], [], None)
+        with unittest.mock.patch.object(installplan, "_local_manifest", return_value=b"{}"):
+            lines = installplan._render_harness(staged)
+        self.assertFalse([line for line in lines if "renders the" in line], lines)
+
+
 class PlanTest(unittest.TestCase):
     def setUp(self):
         holder = tempfile.TemporaryDirectory()

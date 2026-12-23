@@ -27,6 +27,7 @@ Rules this text follows, because the owner decides from it and a package wrote i
 
 import json
 
+from . import harnessplan
 from .wbkit import display
 
 NEEDS_OWN_APPROVAL = ("harness", "process")
@@ -89,6 +90,18 @@ def _command(command):
     allowed = ("first argument one of %s" % ", ".join(_shown(a) for a in command.arguments)
                if command.arguments else "takes no argument")
     return "%s runs %s as %s; %s" % (_shown(command.name), _shown(command.helper), how, allowed)
+
+
+ENTRIES_LABEL = "hooks and status line it declares (attach and wb rerender render them into the harness settings file)"
+
+
+def _entries(package, module):
+    """The hooks and the status line the module declares, one to a line (plan ``2026-12-22-module-hook-rendering``,
+    increment D)."""
+    found = [harnessplan.describe_entry(entry, harness) for harness, entry in harnessplan.declared_entries(package, module)]
+    if not found:
+        return ["  %s: none" % ENTRIES_LABEL]
+    return ["  %s (%d):" % (ENTRIES_LABEL, len(found))] + ["    " + line for line in found]
 
 
 def _check(check):
@@ -169,6 +182,7 @@ def render_module(package, module, hashes, source=None, executable=()):
     lines.extend(_section("ships code or executables", ships))
     lines.extend(_section("commands it offers", [_command(c) for c in module.commands]))
     lines.extend(_section("checks it offers (run by wb check)", [_check(c) for c in module.checks]))
+    lines.extend(_entries(package, module))
     lines.extend(_section("other executable files in the module (installed via files/ or "
                           "harness/)", [_shown(rel) for rel in other]))
     lines.extend(_section("helpers it expects on PATH", [_shown(h) for h in module.helpers]))
