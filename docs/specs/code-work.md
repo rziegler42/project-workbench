@@ -637,7 +637,8 @@ effect for `approve-plan` since increment D of `2026-10-23-delegated-approval`, 
   `compact` hook running `resume` (timeout 30), which attach and `wb rerender` render into the clone's
   `.claude/settings.local.json` as `env -u CLAUDE_ENV_FILE wb run --provides plans code-work resume`. Limits: it runs only
   in a clone the workbench rendered, so each clone needs a `wb rerender` after the upgrade; a test pins that the resume
-  output is never a JSON value.
+  output is never a JSON value. The live check, increment G, a `/compact` with Claude Code 2.1.357 on 2026-12-23 after a
+  restart, put the resume text once in the agent's next context.
 - Built, from plan `2026-10-23-delegated-approval`, increment C: the helper's `delegable` subcommand and the
   `approval.delegable` declaration (`"delegable": "delegable"`). Limits: the marker is a convention and defence in depth
   only; the package's shipped approval was stale until increment F released it.

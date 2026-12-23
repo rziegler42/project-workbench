@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "docs/specs/safe-git.md — “Live run, increment G”",
+      "problem": "The recorded observation documents that the status line was seen only below the threshold; the above-60% case was invoked directly with changed-tree input and returned `tree not checked`. Increment G requires a live clean-tree observation above 60% and then one with a changed file, so its required status-line walk-through was not completed.",
+      "severity": "major",
+      "suggestion": "Complete and record the required clean-tree, above-60% live status-line observation (and the changed-tree observation), or amend/approve the plan to explicitly defer that requirement before presenting G as complete."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The hook observation is recorded, but the required above-threshold clean-tree status-line observation was not performed live.",
+  "verdict": "changes_needed"
+}

@@ -789,9 +789,11 @@ looked at here:
 - Built, from plan `2026-12-22-module-hook-rendering`, increment F: `advise` and its `status_line` declaration (see
   "Advise"), with a security review on a copy whose fixes each have a test that failed first. Limits: the ones "Advise"
   lists; a submodule's own programs are tested only through the gate that checks nothing when a gitlink is recorded; the
-  advice follows the whole percentage shown, so a value above 60 and below 61 gives no `/compact` line; a live run is
-  increment G's.
-- No end-to-end run in a live session has been done.
+  advice follows the whole percentage shown, so a value above 60 and below 61 gives no `/compact` line.
+- Live run, increment G of that plan, with Claude Code 2.1.357 on 2026-12-23: the rendered status line showed the bare
+  `context 8%`; `advise` given a 75% input with one changed file printed `context 75% - tree not checked`, because the
+  owner's global git configuration defines the git-lfs clean and process filters, so on that machine the `/compact` and
+  uncommitted lines are seen in the tests only.
 
 ## Acceptance criteria
 

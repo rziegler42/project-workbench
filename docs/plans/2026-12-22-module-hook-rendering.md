@@ -414,6 +414,20 @@ At the end, the confirmations are:
   - **The size of C.** It is split, and the display and previews become D.
   - **F's verification.** It reruns the tests of B to E.
   - **The overlap with the 2026-11-03 plan.** It names step 3 as well as step 4.
+- **Increment G, reviewer agent, 3 rounds of 3:**
+  - **Round 1:** one blocking finding, that step 2's live readings above 60% were not taken. It was applied as a departure,
+    recorded in the Result with the owner's choice.
+  - **Applied from round 1:** two stale `safe-git.md` sentences, the missing live `/compact` in `code-work.md`, "confirms"
+    softened, the piped command named exactly, and the cause stated as sufficient rather than isolated.
+  - **Deferred from round 1:** the `docs/development.md` wording, which is outside G's affected areas.
+  - **Round 2:** no blocking findings. One new `safe-git.md` sentence about commits and pushes in a live session was false and
+    was removed. The other point was rejected, because both deferrals were already on the owner's list.
+  - **Round 3:** no findings.
+- **Increment G, review engine, codex `gpt-5.6-terra`:**
+  - **Round 1 of 3:** one finding, the same as the reviewer's first. It was rejected with the departure and the owner's choice as
+    the reason.
+  - **Round 2:** refused by the bridge for a codex usage limit, so no round was spent. The engine has not seen the final files.
+    On 2026-12-23 the owner gave the verdict on G instead, and G was committed on the owner's word with no increment check.
 
 ## Deferred work
 
@@ -753,3 +767,34 @@ At the end, the confirmations are:
       owner's settings); `wb check`: no problems.
   - **Missteps, no effect:** a `git` loop over package paths was refused by the command gate and run as separate calls; one test
     of A first checked the wrong window and was rewritten before the fix.
+- **G, the live walk-through (Claude Code 2.1.357):**
+  - **Compaction 1, session not restarted since the global entry was removed:** the rendered hook ran on `/compact`; the agent
+    received the resume text (plans under way from their headers and increment headings, then the step to run
+    `wb plan-status` and read the Result first), but twice. On disk, `~/.claude/settings.json` holds no `SessionStart` entry and
+    `.claude/settings.local.json` holds one group, so the second copy is taken to be the hand-pasted entry the unrestarted
+    session still held.
+  - **Compaction 2, after the restart:** the rendered hook ran on `/compact` and the agent received the same resume text once,
+    which is consistent with the second copy having come from the stale entry.
+  - The plans read `Proposed` in the text because it reads the `Status:` header; that matches the spec.
+  - **Status line, after the restart:** the owner read `context 8%`, the bare line below the threshold, as the spec says.
+  - **Status line above 60%:** the session was far below it, so the agent piped `{"context_window":{"used_percentage":75}}` into
+    `wb run --provides commit safe-git advise`, the status line's command without its `env -u CLAUDE_ENV_FILE` prefix, from the
+    tree with one changed file (the plan). It printed `context 75% - tree not checked`. The owner's global git configuration
+    defines the git-lfs clean and process filters (`filter.lfs.clean`, `filter.lfs.process`), and that alone is enough to give
+    this: a clean or process filter in any scope is read as not checked, as the spec says and as the owner chose in F's
+    security review. On this machine the line therefore never reaches `uncommitted changes` or `tree clean`; those two lines
+    are shown by the advise tests only.
+  - **Departure from step 2:** the owner read the live status line only below the threshold, and the clean-tree reading above
+    60% could not show the `/compact` line here, so the plan's headline behaviour was not seen live. The owner chose to
+    record `tree not checked` as G's result, leave the git configuration as it is, and defer to a later plan a way for the
+    owner to name trusted filters. The clean-tree reading is taken after G's commit and recorded at the plan's close.
+  - **`wb doctor`, at `36d3389` with the plan changed:** exit 1, the same as after F: its two problems are the unknown `kb` keys
+    in the owner's settings, the risks are the owner's `ask` and `delegated` levels, and it gives no module-entry or
+    status-line note.
+  - **Specs (step 3):** `safe-git.md` said that no end-to-end run in a live session had been done and that a live run was
+    G's; both are replaced by the live run as seen. `code-work.md`'s F entry now records the live `/compact`. No other
+    sentence of a spec was contradicted.
+  - **Not done in G:** `docs/development.md` describes the status line's `/compact` advice without saying that a global
+    clean or process filter, such as git-lfs, makes it read `tree not checked`; it is outside G's affected areas and is
+    deferred.
+  - **Changed files:** the plan, `docs/specs/safe-git.md`, `docs/specs/code-work.md`.
