@@ -1,6 +1,6 @@
 # Commit a delegated increment that changes only the plan like the close
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-27
 Candidate: none (a correction to the delegated increment loop, which stops at every increment that changes only the plan)
 Specs: code-work
@@ -181,3 +181,7 @@ Increment A, in progress:
 - No security review was asked for: no code or gate changed (the plan's Risks).
 - Not run: the whole suite, which the plan does not name.
 - The shipped approvals and the tracked `.workbench/` files of the owner's release go in a commit of their own.
+- Committed as `fee07fb`, after `wb increment-check` printed `ok:` for its 12 paths at head `06fe794`.
+
+Plan close: A is the only increment, and its recorded verification is the whole-plan verification; nothing changed after it
+ran, so nothing was rerun.
