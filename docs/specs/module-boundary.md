@@ -184,10 +184,11 @@ directories**:
 
 ### What the installer's own tests may use
 
-The installer's tests prove mechanism, so they run on **synthetic modules** they build in a temporary
-directory, with made-up names. They name no first-party module, package file or helper. The one
-exception is the test that the shipped package verifies and installs, which belongs to the release
-mechanism (`firstparty.py`) and may name the package directory.
+The installer's tests prove mechanism, so where a test does not need the real package it runs on **synthetic
+modules** it builds in a temporary directory, with made-up names. This is advice, and nothing enforces it: tests may
+name the first-party modules, and many that test a feature on the real modules do (decision
+`2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions`, item 7). The installer itself is
+scanned, below.
 
 ## Module commands
 
@@ -459,10 +460,15 @@ installer from there.
   and a test in a package-local directory that records its own execution shows it ran. Two modules with a
   same-named test file both run. The package still verifies after the run, with no `__pycache__` in it.
 - A boundary test (`tests/test_boundary.py`) fails if any file name, directory name or line of a file of
-  `workbench/` or `tests/` names a first-party module, a helper, a command, a harness name or a harness path.
+  `workbench/` names a first-party module, a helper, a command, a harness name or a harness path, unless an exact
+  (path, word) pair in the test allows that word in that file. Each pair names the accepted decision that needs
+  it, and a pair that matches nothing fails the test; the pairs are the `CLAUDE_ENV_FILE` prefix in
+  `harnessplan.py` and `doctor.py`, and the review engine's record folder in `reviewrecords.py` (decision
+  `2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions`). A new pair is the owner's decision.
+  `tests/test_run.py` applies the same rule to command names. `tests/` is not scanned.
   The words are derived from the `module.json` files under `packages/` and a short list of harnesses that
   have no module yet (`tests/fixtures/boundary-words.json`), so a new module widens the rule without editing
-  the test. It skips `tests/fixtures`, `workbench/shipped_approvals` and `__pycache__`, and fails on an
+  the test. It skips `workbench/shipped_approvals` and `__pycache__`, and fails on an
   unreadable or oversized file and on a symlinked directory. It cannot see a name built at run time or split
   across lines, and it ignores words of fewer than three characters.
 - With `packages/` emptied, the installer's own tests pass and none is skipped for want of a package.
@@ -499,7 +505,8 @@ installer from there.
 - Commands and checks come only from modules the committed manifest records. A module absent from the
   manifest declares none, so its leftover pin or files run nothing.
 - After the move, the installer's tests pass on synthetic modules with every first-party module absent
-  from the distribution.
+  from the distribution. Since decision `2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions` a test
+  may name a first-party module, so only a run with `packages/` emptied shows whether this still holds.
 
 ## Deferred
 
@@ -526,8 +533,9 @@ approves the specification.
    specification is approved.
 2. **`runtime`.** It is a value declared on the command, `python` or `exec`. It is not inferred from a
    file's first line.
-3. **Installer tests.** They use synthetic modules only. The cost is a fixture builder that module tests
-   can reuse.
+3. **Installer tests.** They use synthetic modules where they do not need the real package. The cost is a fixture
+   builder that module tests can reuse. Since decision `2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions`
+   this is advice and not a rule: a test may name the first-party modules, and the boundary scan reads the installer only.
 4. **Module check output.** Plain `problem:` and `warning:` lines, not a structured form, to keep a
    single-file helper simple.
 5. **Order of work.** The kit and the maintainer directories first (no behaviour change), then `wb run`

@@ -1,0 +1,199 @@
+# The whole test suite passes on a clean HEAD
+
+Status: Proposed
+Created: 2026-12-27
+Candidate: none (a correction: 47 tests fail and 1 errs on a clean checkout at `40d4ba2`, so no plan's verification can lean on the rest of the suite)
+Specs: module-boundary
+
+## Goal
+
+`python3 -B -W error tests/run_all.py` passes on a clean checkout on macOS, and the plan asks the owner for the same run on Linux.
+A run on 2026-12-27 at `40d4ba2` gave 47 failures and 1 error in four causes, besides the flaky tests; when the plan is done, these hold:
+
+- the boundary scan covers the installer with exact exceptions, as decision
+  `2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions` says (3 failures);
+- the action-review tests and the shipped test-set tool build their scratch package again, now that `safe-git` declares a status
+  line (41 failures and 1 error, a regression of plan `2026-12-22-module-hook-rendering`);
+- no test reads the owner's own launcher or the owner's secret-scan setting (3 failures);
+- the flaky tests on the owner's list are each fixed, or diagnosed and recorded, and the two that are deterministic are fixed.
+
+## Scope
+
+- `tests/test_boundary.py`, `tests/test_run.py`, the docstring of `workbench/agent_gate.py`, `docs/specs/module-boundary.md`.
+- `tests/test_ack_recover_ask.py`, and the test support it uses if the fix belongs there.
+- Package tests, in one package pass:
+  - `packages/workbench/action-review/tests/test_actionreview_dangerous.py` and `test_actionreview_rules.py`;
+  - `packages/workbench/ask-claude/tests/test_askclaude_guards.py`;
+  - `packages/workbench/safe-git/tests/test_safegit_advise.py`;
+  - `packages/workbench/groundwork/tests/test_groundwork_module.py`;
+  - the shipped approvals the owner's release writes, and the tracked `.workbench/` files.
+- Diagnosis of the flaky tests: the hook-store threaded writers test, the todo two-drops test, and the process left by
+  `tests/test_launch.py` or `tests/test_wbkit_identity.py`.
+
+## Non-goals
+
+- Restoring the boundary rule for tests, or moving `CLAUDE_ENV_FILE` and the engine's folder name into module declarations; the
+  decision keeps that open as later work.
+- Any change to installer or helper behaviour. Only tests, one docstring and the specs change. A flaky test whose cause is in
+  product code is recorded, not fixed here.
+- A run with `packages/` emptied; the decision's consequences name it, and it stays for later.
+- The Linux run itself, which is the owner's.
+
+## Assumptions and constraints
+
+- The decision record is accepted before increment A starts. If the owner declines it or changes it, this plan is revised.
+- A write under `packages/` locks the edit tools until the owner releases the approvals, upgrades and rerenders. So every package
+  edit is in increment C, built and tested in a scratch copy and applied in one pass.
+- The `code-work` module's declaration and helper do not change, so this plan's approval holds after the owner's upgrade.
+- The whole-suite run takes about 25 minutes on the owner's Mac (409 s for `tests/`, the rest in the packages, on 2026-12-27).
+
+## Completion criteria
+
+1. `tests/test_boundary.py` scans `workbench/` only, allows exactly the (path, word) pairs the decision lists, fails on a hit no pair
+   covers and on a pair that matches nothing; `tests/test_run.py` takes the same rule; `workbench/agent_gate.py` names no harness.
+2. `tests/test_ack_recover_ask.py` passes whatever launcher the owner's home holds.
+3. The action-review package tests pass, including the 29 dangerous cases and the test-set tool's tests, and the secret-scan test
+   passes whatever setting the owner's home holds.
+4. The ask-claude interrupt test is skipped when the runner ignores SIGINT; the safe-git advise submodule test records through a
+   program git would run; the groundwork module test turns off git maintenance before it plants its program.
+5. For each of the three flaky tests, the plan's Result records how many runs were made, whether it failed, and the cause or that
+   none was found; a cause outside `packages/` with a test-only fix is fixed.
+6. `python3 -B -W error tests/run_all.py` passes on macOS at the end, and `module-boundary.md` says what the scan covers.
+
+## Increments
+
+### Increment A — The boundary scan covers the installer, with exact exceptions
+
+**Outcome:** completion criterion 1 holds and `module-boundary.md` says so.
+**Dependencies:** the decision record is accepted.
+**Affected areas:** `tests/test_boundary.py`, `tests/test_run.py`, `workbench/agent_gate.py` (docstring only),
+`docs/specs/module-boundary.md`.
+**Steps:**
+1. Write the tests first and see them fail: an installer line with a listed (path, word) pair passes; the same word in another
+   installer file fails; a pair that matches nothing fails; a hit under `tests/` is not reported. Run them on a temporary tree with
+   made-up words, as the existing scan tests do.
+2. Change `scan` and its callers: `SCANNED` is `workbench` alone, the two conformance exemptions go, and a list of (path, word,
+   decision) pairs replaces them. Replace the test of the two exemptions with one that each pair still matches.
+3. Give the command scan of `tests/test_run.py` the pair for `workbench/reviewrecords.py`.
+4. Reword the docstring of `workbench/agent_gate.py` so it names no harness, in one edit that leaves the module importable.
+5. Update `module-boundary.md`: the installer's tests section and the boundary test's criterion.
+**Verification:** `python3 -B -m unittest tests.test_boundary tests.test_run tests.test_agent_gate`, and `wb check`.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-27-the-suite-passes-on-a-clean-head#A`.
+
+### Increment B — The acknowledge and recover tests do not read the owner's launcher
+
+**Outcome:** completion criterion 2 holds.
+**Dependencies:** none.
+**Affected areas:** `tests/test_ack_recover_ask.py`, and the test support it uses if the launcher path comes from there.
+**Steps:**
+1. Find where the warning "the `wb` launcher names the workbench in ..." reads its launcher from in these two tests, and confirm
+   it is the owner's real one.
+2. Point the tests at a launcher in their temporary home, as other launcher tests do, and see both pass. Then put a launcher that
+   names another workbench into the real-looking place the tests used, in a temporary home, and see them still pass.
+**Verification:** `python3 -B -m unittest tests.test_ack_recover_ask`, and `wb check`.
+**Evidence:** the one local commit, with the trailer `Plan: 2026-12-27-the-suite-passes-on-a-clean-head#B`.
+
+### Increment C — The package tests pass, in one package pass
+
+**Outcome:** completion criteria 3 and 4 hold.
+**Dependencies:** none.
+**Affected areas:** in `packages/workbench/`:
+- `action-review/tests/test_actionreview_dangerous.py` and `action-review/tests/test_actionreview_rules.py`;
+- `ask-claude/tests/test_askclaude_guards.py`;
+- `safe-git/tests/test_safegit_advise.py`;
+- `groundwork/tests/test_groundwork_module.py`.
+
+Outside the packages:
+- the shipped approvals the owner's release writes;
+- the tracked `.workbench/` files of this clone.
+**Steps:**
+1. In a scratch copy of the tree:
+   - leave `status_line` out of the copy of the `safe-git` declaration that the dangerous cases install, as `provides` already is,
+     with the reason in a comment; see the 41 tests and the error pass;
+   - find where the rules test reads a secret-scan setting from the owner's home, point it at its temporary home, and see it pass;
+   - skip the ask-claude interrupt test when `signal.getsignal(signal.SIGINT)` is `SIG_IGN`;
+   - give the safe-git advise submodule test a clean filter in the inner repository as its recorder, and see the recorder fire
+     when the runner's guard is taken away in a throwaway check;
+   - in the groundwork module test, turn off `maintenance.auto` in the test repository before the program is planted.
+2. Run each changed package's tests in the copy, then apply the copy to the tree in one pass.
+3. The owner's steps: `wb release-approvals`, then `wb upgrade`, then `wb rerender`, in this clone.
+**Verification:** in the copy and again after the owner's steps,
+`python3 -B -m unittest discover -s packages/workbench/<package>/tests -t packages/workbench/<package>/tests` for `action-review`,
+`ask-claude`, `safe-git` and `groundwork`; and `wb check`.
+**Evidence:** the local commit, with the trailer `Plan: 2026-12-27-the-suite-passes-on-a-clean-head#C`. The shipped approvals and
+the tracked `.workbench/` files go in a commit of their own.
+
+### Increment D — The flaky tests are diagnosed
+
+**Outcome:** completion criterion 5 holds.
+**Dependencies:** C, so the packages are in their final state.
+**Affected areas:** this plan's Result; a test file outside `packages/` if a test-only fix is found there.
+**Steps:**
+1. Run the hook-store threaded writers test 30 times alone and 5 times within the action-review package run; record failures
+   and their output.
+2. Run the todo two-drops test 50 times; record failures and their output.
+3. Run `tests/test_launch.py` and `tests/test_wbkit_identity.py` each alone, and list the processes their run leaves behind.
+4. For each, record the runs made, the failures seen and the cause, or that none was found. Fix a cause whose fix is a test outside
+   `packages/`. Record any other fix for later.
+**Verification:** the runs of steps 1 to 3, as recorded; and `wb check` if a file outside the plan changed.
+**Evidence:** the local commit, with the trailer `Plan: 2026-12-27-the-suite-passes-on-a-clean-head#D`.
+
+## Verification for the plan as a whole
+
+- Each increment's recorded verification still stands unless a later increment changed its inputs; only C changes package files,
+  and A, B and D change none.
+- At the end, `python3 -B -W error tests/run_all.py` on macOS. It is wider than any increment on purpose: the plan's purpose is
+  that the whole suite passes. Then the plan asks the owner to run the same command on Linux.
+
+## Risks and sensitive actions
+
+- C writes under `packages/`, which locks the edit tools until the owner releases the approvals, upgrades and rerenders.
+- A weakens a guard: installer tests may now name real modules, and nothing catches one that should use a made-up module. The
+  decision records it.
+- The whole-suite run takes about 25 minutes and starts many git and Python processes; D looks for one that is left behind.
+- No security review is asked for: no installer or helper behaviour changes, only tests, one docstring and specs.
+- No push.
+
+## Review record
+
+Increment A:
+
+- Reviewer: the `reviewer` agent (read-only). 4 rounds, the fourth past the cap of 3 on the owner's word; 4 exchanges of 6; no
+  blocking findings in any round.
+  - Round 1, applied: a pair counted as stale with `packages/` emptied (F1), and file and directory name hits not read as
+    hits (F2). Recorded for later: `review-profiles.md` still says the boundary test allows no exemption (F3).
+  - Round 2, applied: the round-1 fix let a pair whose module was renamed go unreported; the skip moved to the repository
+    test and applies only when no module is declared at all.
+  - Round 3: no findings.
+  - Round 4, after the engine's round-3 fix: one finding, not blocking, deferred: the emptied-packages criterion near the
+    middle of `module-boundary.md` is not qualified the way the later one now is. The two do not conflict with the decision;
+    applying it would have needed rounds past the extended cap.
+- Engine, `gpt-5.6-terra`, at head `40d4ba2`:
+  - round 1: converged, one minor finding (the same as reviewer F2), applied;
+  - round 2: converged, no findings;
+  - round 3, after the reviewer's round-2 fix: not converged, one finding, applied: two older statements in
+    `module-boundary.md` (the installer-tests item of its decisions list, and the emptied-packages criterion) still said
+    installer tests use synthetic modules only.
+  - the owner extended the bound to 4 (digest preview, then extend);
+  - round 4, on the final files: converged, no findings.
+- Outcome: both reviewers saw the final files; nothing blocking is open.
+
+## Deferred work
+
+- Restoring the boundary rule for tests and moving the installer's two module words into declarations, if the owner wants it.
+- A run of the installer's tests with `packages/` emptied.
+
+## Result
+
+Increment A, at head `40d4ba2`:
+
+- Done: `tests/test_boundary.py` scans `workbench/` only, with three exact (path, word) pairs, each naming its decision; a
+  pair outside the scanned tree is refused and a pair that matches nothing fails, unless no module is declared at all.
+  The conformance exemptions and their tests are gone. `tests/test_run.py` has the same rule with the one pair for
+  `reviewrecords.py`. The `agent_gate.py` docstring names no harness. `module-boundary.md` says the scan reads the
+  installer only, and that synthetic modules in tests are advice (four places).
+- Verification as run: `python3 -B -m unittest tests.test_boundary tests.test_run tests.test_agent_gate` ran 133 tests, OK
+  (3 of them failed at `40d4ba2`, and each new test failed before its code); `wb check`: no problems.
+- Not run: a run with `packages/` emptied (deferred work).
+- Not done, recorded for later: two other documents that still cite the old rule, and the qualification of one
+  emptied-packages criterion (review record).

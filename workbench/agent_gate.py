@@ -39,7 +39,7 @@ write or run and the template of the scratch directory. In order, for every call
 The gate cannot tell which run name the session gave the agent; keeping runs apart in one project rests on the agent
 using the name its prompt gives (decision ``2026-12-21-agent-scratch-keyed-by-project-and-run``). A refusal of a path or
 a command names the scratch directory. Nothing is written in the project or the store; the only writes are the levels
-of step 4, at most three for the Claude layout's template, and the run folder of step 8.
+of step 4, at most three for the attached harness layout's template, and the run folder of step 8.
 """
 
 import errno

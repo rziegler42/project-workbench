@@ -1,0 +1,228 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-28T02:50:01Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "unneeded now counts file and directory name hits, with a test for each, and ignores a pair whose word no module declares."
+    },
+    {
+      "at": "2026-12-28T03:02:54Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R3-F1",
+      "reason": "Both older synthetic-only statements in module-boundary.md now say the rule is advice since the 2026-12-27 decision, and that only a run with packages emptied shows the criterion."
+    }
+  ],
+  "format": 1,
+  "generation": 7,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-27-the-suite-passes-on-a-clean-head.md#A",
+  "rounds": [
+    {
+      "at": "2026-12-28T02:49:15Z",
+      "bridge": "ask-codex",
+      "document_sha256": "6524f4b051423da1e19aa99f98beef705c7637eebf6480ccbc0d4705b6a3d0cf",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "minor"
+        }
+      ],
+      "head": "40d4ba2d268c041deffbae60b40e01a0e2dcdbc6",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "docs/decisions/2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions.md",
+          "94033c5a52cdde85a57210ad776e7aae374527cd77b93ba507995bf91a016b05"
+        ],
+        [
+          "docs/specs/module-boundary.md",
+          "5fa1417aa8b30265b004150b91c3cc3190b5b50bed2e2ae7434f2794190fd122"
+        ],
+        [
+          "tests/test_boundary.py",
+          "8d30fddde45d9836b2292d34bcdd11a46b41d6f55e0e502ef1467632b16f8e2a"
+        ],
+        [
+          "tests/test_run.py",
+          "72d3939f5f8a43c9f7b18d6efec3c631acf8ecc4320a628541baffde0d36d38f"
+        ],
+        [
+          "workbench/agent_gate.py",
+          "1312b323320e34c77d15bbb2faa23eded347742bfaea5a3d40c1ef70e0e211ed"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "5be30c0958500ac22f9b2177e4b0d5071be4a1cead6c2aa8a581f25af801695d",
+      "usage": {
+        "input_tokens": 436942,
+        "output_tokens": 5714,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    },
+    {
+      "at": "2026-12-28T02:51:15Z",
+      "bridge": "ask-codex",
+      "document_sha256": "6524f4b051423da1e19aa99f98beef705c7637eebf6480ccbc0d4705b6a3d0cf",
+      "file": "round-2.json",
+      "findings": [],
+      "head": "40d4ba2d268c041deffbae60b40e01a0e2dcdbc6",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "paths": [
+        [
+          "docs/decisions/2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions.md",
+          "94033c5a52cdde85a57210ad776e7aae374527cd77b93ba507995bf91a016b05"
+        ],
+        [
+          "docs/specs/module-boundary.md",
+          "5fa1417aa8b30265b004150b91c3cc3190b5b50bed2e2ae7434f2794190fd122"
+        ],
+        [
+          "tests/test_boundary.py",
+          "491335d6cd2c4ef3ee2b960d9959252f4e3624191f0bcf813f11fe930820dea9"
+        ],
+        [
+          "tests/test_run.py",
+          "72d3939f5f8a43c9f7b18d6efec3c631acf8ecc4320a628541baffde0d36d38f"
+        ],
+        [
+          "workbench/agent_gate.py",
+          "1312b323320e34c77d15bbb2faa23eded347742bfaea5a3d40c1ef70e0e211ed"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "e8dbe74b22b6b670bcba32ef31138e6d43a49e8998890fb80dd57105b390094f",
+      "usage": {
+        "input_tokens": 342572,
+        "output_tokens": 2071,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    },
+    {
+      "at": "2026-12-28T02:53:38Z",
+      "bridge": "ask-codex",
+      "document_sha256": "6524f4b051423da1e19aa99f98beef705c7637eebf6480ccbc0d4705b6a3d0cf",
+      "file": "round-3.json",
+      "findings": [
+        {
+          "id": "R3-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "40d4ba2d268c041deffbae60b40e01a0e2dcdbc6",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 3,
+      "paths": [
+        [
+          "docs/decisions/2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions.md",
+          "94033c5a52cdde85a57210ad776e7aae374527cd77b93ba507995bf91a016b05"
+        ],
+        [
+          "docs/specs/module-boundary.md",
+          "5fa1417aa8b30265b004150b91c3cc3190b5b50bed2e2ae7434f2794190fd122"
+        ],
+        [
+          "tests/test_boundary.py",
+          "055f1e6d68b9dd873ca2ad64d808373549d332511987360f303d18eb1407f6da"
+        ],
+        [
+          "tests/test_run.py",
+          "72d3939f5f8a43c9f7b18d6efec3c631acf8ecc4320a628541baffde0d36d38f"
+        ],
+        [
+          "workbench/agent_gate.py",
+          "1312b323320e34c77d15bbb2faa23eded347742bfaea5a3d40c1ef70e0e211ed"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "785d0b5d1d3629591ee657b8fb828fdadb65845319b832b07d49a9faa2fc8fd8",
+      "usage": {
+        "input_tokens": 303398,
+        "output_tokens": 3553,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-28T04:09:57Z",
+      "bridge": "ask-codex",
+      "document_sha256": "0980f2d466b6f9c548592782df2679855664fbd79983d03f65809e68b8b35497",
+      "file": "round-4.json",
+      "findings": [],
+      "head": "40d4ba2d268c041deffbae60b40e01a0e2dcdbc6",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 4,
+      "paths": [
+        [
+          "docs/decisions/2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions.md",
+          "94033c5a52cdde85a57210ad776e7aae374527cd77b93ba507995bf91a016b05"
+        ],
+        [
+          "docs/specs/module-boundary.md",
+          "5cc9fa5cbe686f0e10ac338158057470c738c2dd251bf245ba8444c1f4231419"
+        ],
+        [
+          "tests/test_boundary.py",
+          "055f1e6d68b9dd873ca2ad64d808373549d332511987360f303d18eb1407f6da"
+        ],
+        [
+          "tests/test_run.py",
+          "72d3939f5f8a43c9f7b18d6efec3c631acf8ecc4320a628541baffde0d36d38f"
+        ],
+        [
+          "workbench/agent_gate.py",
+          "1312b323320e34c77d15bbb2faa23eded347742bfaea5a3d40c1ef70e0e211ed"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "fa384ab9188bc0de457df8aebbf46b993f22fc7e8bf087f07ab32c3bc0e4b4c0",
+      "usage": {
+        "input_tokens": 409113,
+        "output_tokens": 3086,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "6c35fd42018b2f93b50a1fbe51f5af2c4ec159edfa2d851b2f07c0d0a86e3345",
+  "window": {
+    "bound": 4,
+    "first": 1
+  }
+}

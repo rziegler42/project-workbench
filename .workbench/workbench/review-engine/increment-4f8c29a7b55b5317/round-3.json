@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R3-F1",
+      "location": "docs/specs/module-boundary.md:535",
+      "problem": "The retained binding rationale says installer tests “use synthetic modules only,” which conflicts with the updated section allowing tests to name first-party modules and with the newly accepted decision. The same old requirement is repeated in the acceptance criterion at line 507.",
+      "severity": "major",
+      "suggestion": "Revise or explicitly mark those older synthetic-only statements as superseded by decision 2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions, so the current specification has one consistent rule."
+    }
+  ],
+  "format": 1,
+  "round": 3,
+  "summary": "The implementation follows the new scan and exception policy, but the updated specification still contains contradictory synthetic-only requirements.",
+  "verdict": "changes_needed"
+}

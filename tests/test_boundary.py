@@ -1,6 +1,8 @@
-"""The installer and its tests name no first-party module, helper, command, harness or harness path.
+"""The installer names no first-party module, helper, command, harness or harness path, but by a listed pair.
 
-The words come from the `module.json` files under `packages/` (see `tests/support_words.py`), so adding a
+Decision `2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions`: the scan reads `workbench/`, a word an
+installer file names on purpose is allowed only by an exact (path, word) pair with the decision that needs it, and the tests
+are not scanned. The words come from the `module.json` files under `packages/` (see `tests/support_words.py`), so adding a
 module widens the rule without touching this file. A word is matched case-folded as a substring, so a
 name in a comment or docstring is caught as well as one in code."""
 
@@ -14,31 +16,43 @@ from tests import support_words
 ROOT = support_words.ROOT
 MAXIMUM = 1 << 20
 CACHE = "__pycache__"
-# Where the installer's own source and tests live, relative to the root. The fixtures hold made-up data
-# and a sample package, and the shipped approvals are records of the modules, so neither is scanned; each
-# is skipped by its exact path, so a directory of the same name elsewhere is.
-SCANNED = ("workbench", "tests")
+# The trees the scan walks, relative to the root. The fixtures hold made-up data and a sample package, and the
+# shipped approvals are records of the modules, so neither is scanned when its tree is; each is skipped by its exact
+# path, so a directory of the same name elsewhere is.
+#
+# The repository's scan reads the installer alone; its tests may name the first-party modules (decision
+# ``2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions``, items 1 and 7).
+SCANNED = ("workbench",)
 UNSCANNED = (os.path.join("tests", "fixtures"), os.path.join("workbench", "shipped_approvals"))
-# Two tests read the real shipped package against the registry, the documents and the skills, and so name its modules on purpose
-# (``docs/decisions/2026-11-03-conformance-tests-name-modules-and-module-pins-follow-the-levels.md``, decision 1). They are exempt by
-# exact path. No file of the installer (``workbench/``) is, and a new entry here is the owner's decision, not an edit.
-CONFORMANCE = (os.path.join("tests", "test_levels_facts.py"), os.path.join("tests", "test_permissions_drift.py"))
+# The words an installer file names on purpose, each by an exact (path, word) pair with the accepted decision that needs it
+# (the same decision, items 2 and 3). A new pair is the owner's decision, not an edit made to get the test to pass (item 6).
+ALLOWED = (
+    (os.path.join("workbench", "harnessplan.py"), "claude",
+     "2026-12-22-modules-declare-advisory-hooks-and-a-status-line, item 4: the rendered command's prefix env -u CLAUDE_ENV_FILE"),
+    (os.path.join("workbench", "doctor.py"), "claude",
+     "2026-12-22-modules-declare-advisory-hooks-and-a-status-line, item 4: doctor reads that prefix back"),
+    (os.path.join("workbench", "reviewrecords.py"), "review-engine",
+     "2026-11-16-acknowledge-counts-added-review-engine-records: the engine's record folder"),
+)
 
 
-def scan(root, sources, scanned=SCANNED, unscanned=UNSCANNED, exempt=CONFORMANCE):
+def scan(root, sources, scanned=SCANNED, unscanned=UNSCANNED, allowed=ALLOWED):
     """A line for each place under `root/<scanned>` where a file's name or a line of its text names a word of
     `sources` (a mapping of each word to where it came from), for each file that cannot be read or is too
     large, and for each symlink to a directory. An unreadable or oversized file is a failure, never a skip.
-    A file named by its exact path in `exempt` is not scanned; a path under ``workbench/`` there is a ``ValueError``."""
-    for path in exempt:
-        if path.split(os.sep)[0] == "workbench":
-            raise ValueError("no file of the installer may be exempt from the boundary scan: %s" % path)
+    A word in a file that a ``(path, word, decision)`` entry of `allowed` names by its exact path is not reported; any other
+    word in that file is. An entry whose path is not under a scanned tree is a ``ValueError``."""
+    pairs = set()
+    for path, word, _ in allowed:
+        if path.split(os.sep)[0] not in scanned:
+            raise ValueError("an allowed pair names a file outside the scanned trees: %s" % path)
+        pairs.add((path, word))
     found = []
 
     def names(rel, text, where):
         folded = text.casefold()
         found.extend("%s%s: %s (%s)" % (rel, where, word, source) for word, source in sources.items()
-                     if word in folded)
+                     if word in folded and (rel, word) not in pairs)
 
     for top in scanned:
         for folder, dirs, files in os.walk(os.path.join(root, top)):
@@ -57,8 +71,6 @@ def scan(root, sources, scanned=SCANNED, unscanned=UNSCANNED, exempt=CONFORMANCE
             for name in sorted(files):
                 path = os.path.join(folder, name)
                 rel = os.path.relpath(path, root)
-                if rel in exempt:
-                    continue
                 names(rel, name, ": the file name")
                 try:
                     if os.path.getsize(path) > MAXIMUM:
@@ -72,6 +84,20 @@ def scan(root, sources, scanned=SCANNED, unscanned=UNSCANNED, exempt=CONFORMANCE
                 for number, line in enumerate(lines, 1):
                     names(rel, line, ":%d" % number)
     return found
+
+
+def unneeded(root, sources, allowed, scanned=SCANNED, unscanned=UNSCANNED):
+    """The entries of `allowed` whose word their file no longer names: a pair that matches nothing has outlived its reason.
+    A hit in a file's text, its file name or a directory name all count. A pair whose word no module declares any more is
+    reported too; the repository test lets a distribution with no module at all off, as it declares no word."""
+    hits = set()
+    for line in scan(root, sources, scanned, unscanned, allowed=()):
+        where, rest = line.split(": ", 1)
+        for name_kind in ("the file name: ", "the directory name: "):
+            if rest.startswith(name_kind):
+                rest = rest[len(name_kind):]
+        hits.add((where.split(":")[0], rest.rsplit(" (", 1)[0]))
+    return [entry for entry in allowed if (entry[0], entry[1]) not in hits]
 
 
 class Synthetic(unittest.TestCase):
@@ -151,7 +177,8 @@ class Guard(Synthetic):
 
 class Scanning(Synthetic):
     def scanned(self):
-        return scan(self.root, self.sources())
+        # The walk itself is tested over both trees; the repository's own scan reads the installer alone.
+        return scan(self.root, self.sources(), scanned=("workbench", "tests"), allowed=())
 
     def hits(self):
         """The scan without the sources, as `where: word`."""
@@ -207,21 +234,45 @@ class Scanning(Synthetic):
         self.put("workbench/__pycache__/x.pyc", b"\xff\xfe")
         self.assertEqual([], self.scanned())
 
-    def test_an_exempt_file_is_not_scanned_and_the_file_beside_it_is(self):
-        self.put("tests/test_conformance.py", "x = 'zedharness'\n")
-        self.put("tests/test_other.py", "x = 'zedharness'\n")
-        found = [line.rsplit(" (", 1)[0] for line in scan(self.root, self.sources(), exempt=("tests/test_conformance.py",))]
-        self.assertEqual(["tests/test_other.py:1: zedharness"], found)
-
-    def test_an_exempt_file_is_matched_by_its_exact_path(self):
-        self.put("tests/sub/test_conformance.py", "x = 'zedharness'\n")
-        found = [line.rsplit(" (", 1)[0] for line in scan(self.root, self.sources(), exempt=("tests/test_conformance.py",))]
-        self.assertEqual(["tests/sub/test_conformance.py:1: zedharness"], found)
-
-    def test_no_file_of_the_installer_may_be_exempt(self):
+    def test_the_default_scan_reads_the_installer_and_not_its_tests(self):
+        # Decision 2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions, item 1.
+        self.put("tests/test_a.py", "x = 'zedharness'\n")
         self.put("workbench/a.py", "x = 'zedharness'\n")
+        found = [line.rsplit(" (", 1)[0] for line in scan(self.root, self.sources(), allowed=())]
+        self.assertEqual(["workbench/a.py:1: zedharness"], found)
+
+    def test_a_listed_pair_lets_its_word_through_in_its_file_only(self):
+        # The same decision, item 2: a (path, word) pair, never a whole file.
+        self.put("workbench/a.py", "x = 'zedharness'\ny = 'maker'\n")
+        self.put("workbench/b.py", "x = 'zedharness'\n")
+        pairs = ((os.path.join("workbench", "a.py"), "zedharness", "a made-up decision"),)
+        found = [line.rsplit(" (", 1)[0] for line in scan(self.root, self.sources(), allowed=pairs)]
+        self.assertEqual(["workbench/a.py:2: maker", "workbench/b.py:1: zedharness"], found)
+
+    def test_a_pair_outside_the_scanned_tree_is_refused(self):
         with self.assertRaises(ValueError):
-            scan(self.root, self.sources(), exempt=("workbench/a.py",))
+            scan(self.root, self.sources(), allowed=((os.path.join("tests", "a.py"), "zedharness", "a made-up decision"),))
+
+    def test_a_pair_that_matches_nothing_is_reported_as_not_needed(self):
+        # The same decision, item 3.
+        self.put("workbench/a.py", "x = 'zedharness'\n")
+        pairs = ((os.path.join("workbench", "a.py"), "zedharness", "a made-up decision"),
+                 (os.path.join("workbench", "a.py"), "maker", "a made-up decision"))
+        self.assertEqual([pairs[1]], unneeded(self.root, self.sources(), pairs))
+
+    def test_a_pair_matched_only_by_a_file_or_directory_name_is_needed(self):
+        self.put("workbench/zedharness_helpers.py")
+        self.put("workbench/maker/notes.txt")
+        pairs = ((os.path.join("workbench", "zedharness_helpers.py"), "zedharness", "a made-up decision"),
+                 (os.path.join("workbench", "maker"), "maker", "a made-up decision"))
+        self.assertEqual([], unneeded(self.root, self.sources(), pairs))
+
+    def test_a_pair_whose_word_no_module_declares_any_more_is_reported_as_not_needed(self):
+        # A renamed or removed module leaves its pair stale; only a distribution with no module at all is let off, in the
+        # repository test.
+        self.put("workbench/a.py", "x = 1\n")
+        pairs = ((os.path.join("workbench", "a.py"), "nosuchmodule", "a made-up decision"),)
+        self.assertEqual(list(pairs), unneeded(self.root, self.sources(), pairs))
 
     def test_a_directory_of_the_same_name_elsewhere_is_scanned(self):
         self.put("tests/shipped_approvals/x.json", '{"zedharness": 1}\n')
@@ -257,16 +308,18 @@ class Repository(unittest.TestCase):
         self.assertTrue(support_words.layout_paths())
         self.assertGreaterEqual(len(support_words.sources()), 10)
 
-    def test_the_installer_and_its_tests_name_no_module_helper_harness_or_path(self):
+    def test_the_installer_names_no_module_helper_harness_or_path_but_by_a_listed_pair(self):
         self.assertEqual([], scan(ROOT, support_words.sources()))
 
-    def test_the_exempt_files_are_the_two_the_decision_names_and_each_one_needs_it(self):
-        """``2026-11-03-conformance-tests-name-modules-and-module-pins-follow-the-levels``, decision 1: two tests read the real package
-        on purpose. The list is those two paths and no more, and without it the scan finds hits in each of them and in no other file."""
-        self.assertEqual((os.path.join("tests", "test_levels_facts.py"), os.path.join("tests", "test_permissions_drift.py")),
-                         CONFORMANCE)
-        hits = {line.split(":")[0] for line in scan(ROOT, support_words.sources(), exempt=())}
-        self.assertEqual(set(CONFORMANCE), hits)
+    def test_each_listed_pair_is_still_needed(self):
+        """Decision ``2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions``, items 2, 3 and 6: the pairs are the
+        three the decision lists, each matches a word the installer still names, and a new one is the owner's decision."""
+        self.assertEqual({(os.path.join("workbench", "harnessplan.py"), "claude"), (os.path.join("workbench", "doctor.py"), "claude"),
+                          (os.path.join("workbench", "reviewrecords.py"), "review-engine")},
+                         {(path, word) for path, word, _ in ALLOWED})
+        if not declared(support_words.PACKAGES):
+            return  # with `packages/` emptied no module declares a word, so no pair can match and none is stale
+        self.assertEqual([], unneeded(ROOT, support_words.sources(), ALLOWED))
 
 
 if __name__ == "__main__":

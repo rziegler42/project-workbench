@@ -250,13 +250,20 @@ class TheInstallerNamesNoModuleCommand(unittest.TestCase):
     """The installer knows no command by name. This is the check for the commands the modules declare;
     the whole boundary test is `test_boundary`."""
 
-    def test_no_installer_source_names_a_module_command(self):
+    # The command names an installer file names on purpose, by an exact (file, command) pair with the accepted decision that
+    # needs it (decision 2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions, item 4). A new pair is the
+    # owner's decision.
+    ALLOWED = {("reviewrecords.py", "review-engine"):
+               "2026-11-16-acknowledge-counts-added-review-engine-records: the engine's record folder"}
+
+    def commands_named(self):
+        """``{(file, command)}`` for each command name an installer source names, relative to the installer's folder."""
         root = os.path.dirname(os.path.abspath(cli.__file__))
         names = support_words.command_names()
         if not names:
-            return  # a distribution with no module declares no command, and an empty pattern matches all
-        pattern = re.compile("|".join(re.escape(name) + "(?!-module)" for name in names))
-        named = []
+            return None  # a distribution with no module declares no command, and an empty pattern matches all
+        pattern = re.compile("|".join(re.escape(name) + "(?!-module)" for name in sorted(names, key=len, reverse=True)))
+        found = set()
         for folder, dirs, files in os.walk(root):
             dirs[:] = [d for d in dirs if d not in ("shipped_approvals", "__pycache__")]
             for name in files:
@@ -264,9 +271,20 @@ class TheInstallerNamesNoModuleCommand(unittest.TestCase):
                     path = os.path.join(folder, name)
                     with open(path, encoding="utf-8") as handle:
                         # `<command>-module` is the name of a plan, not of the command.
-                        if pattern.search(handle.read()):
-                            named.append(os.path.relpath(path, root))
-        self.assertEqual([], named)
+                        found.update((os.path.relpath(path, root), hit) for hit in pattern.findall(handle.read()))
+        return found
+
+    def test_no_installer_source_names_a_module_command_but_by_a_listed_pair(self):
+        found = self.commands_named()
+        if found is None:
+            return
+        self.assertEqual([], sorted(found - set(self.ALLOWED)))
+
+    def test_each_listed_pair_is_still_needed(self):
+        found = self.commands_named()
+        if found is None:
+            return
+        self.assertEqual([], sorted(set(self.ALLOWED) - found))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "tests/test_boundary.py: unneeded",
+      "problem": "The stale-pair check parses only line-content hits correctly. For a filename or directory-name hit, it records values such as `the file name: <word>` rather than `<word>`, so an allowed pair that is genuinely needed solely by that filename/directory name is falsely reported as unused.",
+      "severity": "minor",
+      "suggestion": "Track structured `(path, word)` hits in `scan`/a helper instead of reparsing display strings, and add a test for an allowed pair matched by a filename or directory name."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The increment implements the installer-only scan, exact exceptions, command-scan exception, docstring rewording, and specification update. One edge case remains in stale-pair detection.",
+  "verdict": "no_meaningful_changes"
+}
