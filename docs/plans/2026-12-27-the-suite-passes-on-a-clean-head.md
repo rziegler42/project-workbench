@@ -307,4 +307,15 @@ Whole plan, at head `8bc32d2`:
   (2 skips in the installer tests and 2 in code-work; none in ask-claude, so its interrupt tests ran), exit 0.
 - Each increment's recorded verification stands: only C changed package files, and D's one test edit is in a module the
   whole run covers.
-- Not run: the same command on Linux, which is the owner's.
+- That macOS run had no terminal on its standard input. Run from a terminal, it does not finish: see the Linux run.
+- The owner's run of the same command on Linux (ned), at `3e1330b`, Python 3.14.4, git 2.53.0, umask 0002, from a
+  terminal: 9803 tests in 15 roots, FAILED in the installer tests (1 failure, 3 skips); every package root OK. Two
+  defects, not fixed by this plan:
+  - `test_a_submodule_is_not_entered`, changed in C, hung for 3 h 41 min: the `git add` its setup runs in the submodule
+    starts the file system monitor recorder, whose `cat` reads the terminal it inherits. Seen with `pstree` and
+    `/proc/<pid>/fd` over ssh; the run went on once the owner typed end of input, and safe-git then passed (739 tests,
+    1 skip, 13399.6 s). C's verification ran with no terminal, so it did not show this.
+  - `test_install.ProfileDefaultInstall.test_the_file_is_not_world_readable_beyond_the_stores_own_rules` failed: the
+    profile file was written with mode 0o664. The test assumes a umask of 022; whether the installer should set the mode
+    itself is not settled.
+- The plan's outcome, a suite that passes on a clean HEAD, holds on macOS without a terminal only.
