@@ -1,6 +1,6 @@
 # The whole test suite passes on a clean HEAD
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-27
 Candidate: none (a correction: 47 tests fail and 1 errs on a clean checkout at `40d4ba2`, so no plan's verification can lean on the rest of the suite)
 Specs: module-boundary
@@ -296,3 +296,15 @@ Increment D, at head `43b3157`:
     sleep with `exec` would likely stop the leak but would remove the child whose stopping the test covers, so the test
     is left as it is, and the leftover is recorded for later.
 - `wb check`: no problems.
+- After the commit, looking for the processes that once ran for days (a `yes` loop and a shell): `tests/test_fetch.py` and
+  `tests/test_approvalcmd.py`, whose fake programs run `yes`, each run alone, left nothing. The launch test whose helper
+  ignores TERM, INT and HUP and loops forever left nothing when the test runner's whole group was killed with SIGKILL at
+  1.7, 1.9, 2.1 and 2.3 seconds into it. Neither was reproduced; the item stays open for later.
+
+Whole plan, at head `8bc32d2`:
+
+- `python3 -B -W error tests/run_all.py` on macOS, Python 3.15.0, git 2.54.0 (Apple Git-157): 9803 tests in 15 roots, OK
+  (2 skips in the installer tests and 2 in code-work; none in ask-claude, so its interrupt tests ran), exit 0.
+- Each increment's recorded verification stands: only C changed package files, and D's one test edit is in a module the
+  whole run covers.
+- Not run: the same command on Linux, which is the owner's.
