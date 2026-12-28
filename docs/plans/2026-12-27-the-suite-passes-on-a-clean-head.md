@@ -99,7 +99,7 @@ A run on 2026-12-27 at `40d4ba2` gave 47 failures and 1 error in four causes, be
 **Dependencies:** none.
 **Affected areas:** in `packages/workbench/`:
 - `action-review/tests/test_actionreview_dangerous.py` and `action-review/tests/test_actionreview_rules.py`;
-- `ask-claude/tests/test_askclaude_guards.py`;
+- `ask-claude/tests/test_askclaude_guards.py` and `ask-claude/tests/test_askclaude_cleanup.py`;
 - `safe-git/tests/test_safegit_advise.py`;
 - `groundwork/tests/test_groundwork_module.py`.
 
@@ -111,7 +111,8 @@ Outside the packages:
    - leave `status_line` out of the copy of the `safe-git` declaration that the dangerous cases install, as `provides` already is,
      with the reason in a comment; see the 41 tests and the error pass;
    - find where the rules test reads a secret-scan setting from the owner's home, point it at its temporary home, and see it pass;
-   - skip the ask-claude interrupt test when `signal.getsignal(signal.SIGINT)` is `SIG_IGN`;
+   - skip the two ask-claude interrupt tests, in the guards and the cleanup tests, when `signal.getsignal(signal.SIGINT)` is
+     `SIG_IGN`;
    - give the safe-git advise submodule test a clean filter in the inner repository as its recorder, and see the recorder fire
      when the runner's guard is taken away in a throwaway check;
    - in the groundwork module test, turn off `maintenance.auto` in the test repository before the program is planted.
@@ -186,6 +187,17 @@ Increment B:
 - Engine, `gpt-5.6-terra`, at head `89cd86c`: round 1 converged, no findings; round 2, on the final file, converged, no
   findings.
 
+Increment C:
+
+- Reviewer: the `reviewer` agent (read-only). Round 1, on the copy's five files: nothing blocking; the sibling cleanup test
+  (confirmed by a run, then added by the owner), the throwaway check's description and the groundwork wording (both applied
+  in the Result). Round 2, on the six final files in the tree: nothing blocking; the ask-codex interrupt tests (recorded
+  for later), the unidentified groundwork failure and the per-call mechanism (both recorded in the Result). 2 rounds of 3,
+  2 exchanges of 6.
+- Engine, `gpt-5.6-terra`, at head `2c5dbea`: round 1 not converged, one finding, rejected: it asked for a control inside
+  the submodule test that runs with the guard taken out; the plan asks for that as a throwaway check, which was run. Round
+  2 converged, no findings.
+
 ## Deferred work
 
 - Restoring the boundary rule for tests and moving the installer's two module words into declarations, if the owner wants it.
@@ -220,3 +232,35 @@ Increment B, at head `89cd86c`:
   problems. Step 2's second check, run with HOME set to a scratch home holding a launcher that names another workbench:
   42 OK and that launcher unchanged. It shows only that HOME is not read, which the cause above already implies; it is
   not the evidence of the fix.
+
+Increment C, at head `2c5dbea`:
+
+- Made first in a scratch copy, where the four package runs passed: ask-claude 84, safe-git 739, groundwork 582,
+  action-review 1136 (42 failures and 1 error at HEAD). Run with interrupts ignored, a second interrupt test, in
+  `ask-claude/tests/test_askclaude_cleanup.py`, failed the same way at HEAD and in the copy. The owner added that file to the
+  increment and approved the amended plan on 2026-12-28.
+- Done, in six test files and no helper:
+  - the dangerous cases leave `status_line` out of the installed `safe-git` declaration, as they do `provides`;
+  - the rules test points HOME at a temporary home with an empty store, since the secret-level reader reads the owner's home;
+  - the two ask-claude interrupt tests skip when the runner ignores SIGINT;
+  - the safe-git submodule test adds a clean-filter recorder in the inner repository, on a file that must be read again;
+  - the groundwork module test passes `-c maintenance.auto=false -c gc.auto=0` on every git call it makes, not as
+    repository configuration: no automatic maintenance can start from the test's own commits. The cause was diagnosed from
+    the failure's timing, not reproduced.
+- Throwaway check, in the copy: with the `_tree_state` guard of the safe-git helper replaced by a false condition, the
+  submodule test fails because the recorder fired; with the guard in place it passes; the helper was restored. Before, my
+  check of plain `git status` showed only that git enters the submodule, not that the advisor's guard is what stops it.
+- Applied to the tree in one pass, after a check that only these six files differed; then the owner's release, upgrade and
+  rerender.
+- Verification as run, in the tree: ask-claude 84 OK; safe-git 739 OK; action-review 1136 OK; groundwork first run 582
+  with 1 failure whose test name the run did not keep, then 9 full runs OK, and `test_groundwork_module` alone 30 runs, 0
+  failures. The failure is unidentified; the known two-drops race in this package is the likely cause, not shown.
+  `wb check`: no problems. In the copy with the same files, ask-claude with interrupts ignored: 84 OK, 2 skipped.
+- Not done, recorded for later: the same two interrupt tests in ask-codex, found by reading, not seen failing.
+
+Increment D, diagnosis started in the scratch copy:
+
+- The hook-store threaded writers tests: 30 runs alone of each of the two, no failure.
+- The todo two-drops test: 1 failure in 50 runs; in 600 more runs with each thread's result kept, 36 failures, each a
+  drop refused because opening the drop log with create failed with "No such file or directory" while the log was being
+  created by another drop. The cause is in the todo helper (`open_log`), not the test, so it is recorded for later.

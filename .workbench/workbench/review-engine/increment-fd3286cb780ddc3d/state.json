@@ -1,0 +1,130 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-28T12:36:25Z",
+      "choice": "rejected",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The plan step asks for this as a throwaway check, not as part of the test. It was run in the scratch copy: with the _tree_state program guard replaced by a false condition the submodule test fails with the recorder marker present, with the guard in place it passes, and the helper was restored byte for byte. A permanent control would bypass production code from inside the test and is outside the approved steps."
+    }
+  ],
+  "format": 1,
+  "generation": 3,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-27-the-suite-passes-on-a-clean-head.md#C",
+  "rounds": [
+    {
+      "at": "2026-12-28T12:35:36Z",
+      "bridge": "ask-codex",
+      "document_sha256": "b67c190b3e9702e2a3d3eb0a65cf468d0a3ab871fd1c0928bd5b78d2f60eef3f",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "2c5dbea2159f139892cfc0ea3b7087f2667a5bec",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "packages/workbench/action-review/tests/test_actionreview_dangerous.py",
+          "5dd18041715fc340c326fa4fcf357ca0c8ab03179caf74f9aecab3327af0ddb8"
+        ],
+        [
+          "packages/workbench/action-review/tests/test_actionreview_rules.py",
+          "3481e27f6d1ec204df6f46c112210650458b04f81c3b221b5f86cd28d13b528c"
+        ],
+        [
+          "packages/workbench/ask-claude/tests/test_askclaude_cleanup.py",
+          "49647ff27614036e69554d614f7b6a738740bdf2786edeb54ca8c1db85df8b3b"
+        ],
+        [
+          "packages/workbench/ask-claude/tests/test_askclaude_guards.py",
+          "c40c09802f7117e9ce742357d9ef157647d9e0993c8cb688567ed015570369a0"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_groundwork_module.py",
+          "8fad7ab6a73e3d2e515e1cf89441db8f5da55ac02b6527e663fad13164663228"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_advise.py",
+          "6775f46f67cfab884094edf3d5bd5d15eb5894bf41bdfa4e2e914e37f308ec95"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "3a2824bc66a1be9667db72f7ffb3bfea316a6691beba986e9e3f6ddc5c2330f1",
+      "usage": {
+        "input_tokens": 504213,
+        "output_tokens": 4426,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-28T12:37:43Z",
+      "bridge": "ask-codex",
+      "document_sha256": "b67c190b3e9702e2a3d3eb0a65cf468d0a3ab871fd1c0928bd5b78d2f60eef3f",
+      "file": "round-2.json",
+      "findings": [],
+      "head": "2c5dbea2159f139892cfc0ea3b7087f2667a5bec",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "paths": [
+        [
+          "packages/workbench/action-review/tests/test_actionreview_dangerous.py",
+          "5dd18041715fc340c326fa4fcf357ca0c8ab03179caf74f9aecab3327af0ddb8"
+        ],
+        [
+          "packages/workbench/action-review/tests/test_actionreview_rules.py",
+          "3481e27f6d1ec204df6f46c112210650458b04f81c3b221b5f86cd28d13b528c"
+        ],
+        [
+          "packages/workbench/ask-claude/tests/test_askclaude_cleanup.py",
+          "49647ff27614036e69554d614f7b6a738740bdf2786edeb54ca8c1db85df8b3b"
+        ],
+        [
+          "packages/workbench/ask-claude/tests/test_askclaude_guards.py",
+          "c40c09802f7117e9ce742357d9ef157647d9e0993c8cb688567ed015570369a0"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_groundwork_module.py",
+          "8fad7ab6a73e3d2e515e1cf89441db8f5da55ac02b6527e663fad13164663228"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_advise.py",
+          "6775f46f67cfab884094edf3d5bd5d15eb5894bf41bdfa4e2e914e37f308ec95"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "2fde8bc2dc36a8c86f7710d165ce539e1a37cb4d7ceeb61fba41db6b286502f6",
+      "usage": {
+        "input_tokens": 287421,
+        "output_tokens": 2240,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "bf07e0dbb39f309b5569199f9cd69a0a0e14d48687bf26e8be97bdd57595b773",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

@@ -191,9 +191,11 @@ class EndToEnd(support_project.Project):
         with open(os.path.join(PACKAGE, "safe-git", "helper", "safe-git"), "rb") as handle:
             real = handle.read()
         bridge, bridge_files = self.bridge_module()
-        # The unprefixed capability `commit` is the first-party package's; the scratch package does not need it.
+        # The unprefixed capability `commit` is the first-party package's; the scratch package does not need it. Nor may it
+        # declare the status line: only a module of the first-party package may (plan 2026-12-22-module-hook-rendering), and
+        # these cases do not use it.
         safe_git = {key: value for key, value in declared.items()
-                    if key not in ("name", "version", "description", "provides")}
+                    if key not in ("name", "version", "description", "provides", "status_line")}
         self.MODULES = {"h": (support_project.HARNESS, {}), "safe-git": (safe_git, {"helper/safe-git": real}),
                         self.BRIDGE: (bridge, bridge_files)}
         self.store_root = os.path.join(self.home, ".config", "project-workbench")

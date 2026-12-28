@@ -148,6 +148,10 @@ class Signals(support_claude.Bridge):
         self.assertTrue(self.gone(child), "the program's child is still running")
 
     def test_an_interrupt_stops_the_program_too(self):
+        if signal.getsignal(signal.SIGINT) == signal.SIG_IGN:
+            # A runner started in the background ignores interrupts, and the helper keeps a signal its caller ignores, as
+            # the hang-up case below shows; the interrupt is then not the helper's to act on.
+            self.skipTest("this runner ignores interrupts, which the helper started from it inherits")
         process, child = self.start()
         process.send_signal(signal.SIGINT)
         process.wait(timeout=20)

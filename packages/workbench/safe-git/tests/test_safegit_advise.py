@@ -160,7 +160,19 @@ class Advise(support_git.Repo):
         git(self.repo, "update-index", "--add", "--cacheinfo", "160000,%s,sub" % commit)
         git(self.repo, "commit", "-q", "-m", "submodule")
         os.rename(inner, os.path.join(self.repo, "sub"))
-        git(os.path.join(self.repo, "sub"), "config", "core.fsmonitor", self.recorder("inner-monitor"))
+        sub = os.path.join(self.repo, "sub")
+        git(sub, "config", "core.fsmonitor", self.recorder("inner-monitor"))
+        # A recorder that a git entering the submodule would run: a clean filter on a file whose time changed, so that git
+        # must read it again. The file system monitor alone may never be asked for.
+        git(sub, "config", "filter.rec.clean", self.recorder("inner-clean"))
+        with open(os.path.join(sub, ".gitattributes"), "w") as handle:
+            handle.write("*.txt filter=rec\n")
+        git(sub, "add", ".gitattributes")
+        git(sub, "commit", "-q", "-m", "attributes")
+        with open(os.path.join(sub, "b.txt"), "w") as handle:
+            handle.write("b\n")
+        if os.path.exists(self.marker):
+            os.remove(self.marker)   # the setup's own git ran it; the advisor must not
         line = self.advise(session(80))
         self.assertFalse(os.path.exists(self.marker), "the submodule's configuration ran a program")
         self.assertEqual("context 80% - tree not checked", line)

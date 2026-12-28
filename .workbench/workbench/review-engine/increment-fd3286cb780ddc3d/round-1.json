@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "packages/workbench/safe-git/tests/test_safegit_advise.py:151",
+      "problem": "The strengthened submodule case installs a clean-filter recorder but never performs the planned throwaway run with the advisor's submodule guard removed and asserts that the recorder fires. Therefore an inert or non-triggered filter still lets this test pass, so it does not establish that entering the submodule would execute the planted program.",
+      "severity": "major",
+      "suggestion": "Add an isolated control run that temporarily bypasses the submodule safety finding, verifies the clean-filter marker is created, then clears it before the normal guarded assertion."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The submodule regression test omits the required positive control proving its new recorder is executable.",
+  "verdict": "changes_needed"
+}

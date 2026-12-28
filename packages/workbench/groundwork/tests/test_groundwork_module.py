@@ -643,8 +643,11 @@ class Install(support_install.InstallBase):
     def git(self, place, *args):
         env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
         env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        # No automatic maintenance: a detached run started by a commit here can outlive it and read a program a test plants
+        # in the configuration afterwards, which would look like the helper running it.
         done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.test",
-                               "-c", "commit.gpgsign=false"] + list(args), cwd=place, env=env,
+                               "-c", "commit.gpgsign=false", "-c", "maintenance.auto=false", "-c", "gc.auto=0"]
+                              + list(args), cwd=place, env=env,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.assertEqual(0, done.returncode, done.stderr)
 

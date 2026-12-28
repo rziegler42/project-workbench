@@ -504,7 +504,14 @@ class Keys(Base):
             described.append(args)
             return call.Result(0, DESCRIBED, b"", False, False)
 
-        with unittest.mock.patch.object(self.helper.call, "run_command", fake):
+        # The level of the secret scan is read from the guarded store under the home directory; a setting in the owner's own
+        # that does not match this scratch project would add a note to standard error. A temporary home with an empty store
+        # has no setting, which is `full` with no note (test_actionreview_secret_level tests the setting itself).
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        os.makedirs(os.path.join(home.name, ".config", "project-workbench"), mode=0o700)
+        with unittest.mock.patch.object(self.helper.call, "run_command", fake), \
+                unittest.mock.patch.dict(os.environ, {"HOME": os.path.realpath(home.name)}):
             code = self.helper.main(["review", self.text(self.COMMAND)], io.BytesIO(b""), out, err, root)
         self.assertEqual(0, code)
         self.assertEqual("decline", json.loads(out.getvalue())["verdict"])
