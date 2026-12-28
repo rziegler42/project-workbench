@@ -228,7 +228,13 @@ For each increment, in order:
    once its own review has converged, with no engine round and no check. The route and its stops are the `run-increment`
    skill's (decision `2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax`). An `ok:` covers the files as the
    check read them and not a later change (`trust-and-approval.md`, "The increment check"); the skill changes no file between
-   the check and the commit.
+   the check and the commit. A plan-only increment, one that changed no file but its plan and that the engine has no review
+   of (`record-paths` refuses with "there is no review of"; any other refusal stops the run), is committed at `delegated`
+   like the plan close. Once the Result is written, the `reviewer` agent reviews what the agent wrote into the plan; when its
+   last round has no blocking finding, no engine round and no check run, and the agent commits the plan file alone only if
+   `wb plan-status` says `approved`, read just before the commit with no file changed between them. Any other reading is a
+   missing approval and stops the run (decision
+   `2026-12-27-an-increment-that-changes-only-the-plan-is-committed-like-the-close`).
 6. Start the next increment. Starting it is not a checkpoint; the verdict before it is. At `block` the agent stops after the
    commit; at `delegated` or `none` it starts the next one, and after the last it verifies the whole plan, sets the status and
    commits the plan file alone, with the last increment's `Plan:` trailer, while its approval holds, with no engine round and

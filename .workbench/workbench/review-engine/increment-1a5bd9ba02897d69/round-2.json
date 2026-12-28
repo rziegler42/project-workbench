@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md:50-53; docs/specs/code-work.md:231-235; packages/workbench/code-work/tests/test_codework_skills.py:199-216",
+      "problem": "The plan-only condition cannot be satisfied by the current review-engine contract. `record-paths` does not print an empty path list when an increment has no engine review: it refuses with “there is no review ...” (see `packages/workbench/review-engine/helper/review-engine:1574-1585` and its corresponding test). Thus a genuinely plan-only increment cannot enter this exception and remains routed to the normal engine review with an empty reviewed list—the failure this increment is meant to remove.",
+      "severity": "major",
+      "suggestion": "Define the no-engine-review condition using the command's actual no-review refusal (and distinguish it from other failures), then update the spec and tests to exercise that behavior rather than asserting only the impossible “prints no path” wording."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The new route is specified and tested against an impossible record-paths result, so it would not unblock plan-only delegated increments.",
+  "verdict": "changes_needed"
+}

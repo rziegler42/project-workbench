@@ -1,0 +1,192 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-28T01:19:00Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The plan-only bullet now has the reviewer agent review the Result and review record after step 9, before the plan-status reading."
+    },
+    {
+      "at": "2026-12-28T01:19:00Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F2",
+      "reason": "Both edits outside step 5 are reverted and recorded as a later spec correction, since the plan names only step 5."
+    },
+    {
+      "at": "2026-12-28T01:27:35Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R2-F1",
+      "reason": "The condition now names the refusal that record-paths gives with no review, and any other refusal stops the run; the decision has a clarification note."
+    }
+  ],
+  "format": 1,
+  "generation": 6,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-27-commit-a-plan-only-increment-like-the-close.md#A",
+  "rounds": [
+    {
+      "at": "2026-12-28T01:18:18Z",
+      "bridge": "ask-codex",
+      "document_sha256": "c3e89c7291df6ff7573c7cb877799a65f4ee7e68561f5a7e9b24195751f31bdb",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        },
+        {
+          "id": "R1-F2",
+          "severity": "major"
+        }
+      ],
+      "head": "06fe7948a4ded07d44d9b4328c3335afe6bbc29d",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "docs/decisions/2026-12-27-an-increment-that-changes-only-the-plan-is-committed-like-the-close.md",
+          "2cdff12fefa503a562edaa49f1e4d0b83f59321a54252f3382a971f879fbee88"
+        ],
+        [
+          "docs/specs/code-work.md",
+          "4d41f6cc2003f5b661de4052af5ae1e8831d19aa28e06a38b46943d163f2de3a"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/draft-plan/SKILL.md",
+          "13ec5ee7908a50ec9945ed558f664e675437f44f141030365c7039d1c9997807"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "8469d22b224906f78951abc753cf3d5800e97992613feadf35b1f085e8052330"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_skills.py",
+          "9340733675cd5e8546704f6c707656a73a7d8c52a0d92ee6ed3e44cbe67bb676"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "7a2260e2d484327ea83e93c03cc00c9c8f279c503bbc1bdf73f1e2b210de61df",
+      "usage": {
+        "input_tokens": 191471,
+        "output_tokens": 3302,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-28T01:25:05Z",
+      "bridge": "ask-codex",
+      "document_sha256": "e878c043e3cf539d70f33c03e756895fe1c50f65a725a11ac21e85788e660d07",
+      "file": "round-2.json",
+      "findings": [
+        {
+          "id": "R2-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "06fe7948a4ded07d44d9b4328c3335afe6bbc29d",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "paths": [
+        [
+          "docs/decisions/2026-12-27-an-increment-that-changes-only-the-plan-is-committed-like-the-close.md",
+          "2cdff12fefa503a562edaa49f1e4d0b83f59321a54252f3382a971f879fbee88"
+        ],
+        [
+          "docs/specs/code-work.md",
+          "ab8f88816d2419744da269575eb3fee4eb5861e5ee9ebcf4a547719fe4dc5d9e"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/draft-plan/SKILL.md",
+          "13ec5ee7908a50ec9945ed558f664e675437f44f141030365c7039d1c9997807"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "1b0f72ebbb72b240b93a02e258aa3070ecc26e69e3a81d90ef622c0fb5ae1c96"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_skills.py",
+          "b3346eb59df2b371d85d04e4d8f1620fe723bbe523400609952c2ce104453769"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "3833d81f893e18913a95192c3b0883f1257852100d4f86b0ca717a15d38c5089",
+      "usage": {
+        "input_tokens": 333899,
+        "output_tokens": 3904,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-28T01:38:37Z",
+      "bridge": "ask-codex",
+      "document_sha256": "c16d8cf11877feb252a8ff5f4cf512630fec694d564c6960d85694a7f0b83da0",
+      "file": "round-3.json",
+      "findings": [],
+      "head": "06fe7948a4ded07d44d9b4328c3335afe6bbc29d",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 3,
+      "paths": [
+        [
+          "docs/decisions/2026-12-27-an-increment-that-changes-only-the-plan-is-committed-like-the-close.md",
+          "ae3ea7891f6fc1f71e6cc820ede99b9dca4253e16d0be87560c82a7ccf3ba1de"
+        ],
+        [
+          "docs/specs/code-work.md",
+          "a060d281329561784ddcf4d95c61ca28d02d1c722c00f8830cb49eb73c60bff9"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/draft-plan/SKILL.md",
+          "13ec5ee7908a50ec9945ed558f664e675437f44f141030365c7039d1c9997807"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "6b6de4df63838b629a65360d15c811bef5d68415d4a5edc35333cd6fcbadbe5c"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_skills.py",
+          "4481fb74ea74ffbc04490de685644b91d350547c374a8ef14df97b27fa36b8be"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "4b55e86435f2d52d0c7ff89bc54c4e182950a20bdcf7849a5b896f00f84b75a5",
+      "usage": {
+        "input_tokens": 257791,
+        "output_tokens": 3504,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "d695eb78ac6dd598450707b0b44a5fe84418593e1bab6a55f16f2ee4e9055965",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

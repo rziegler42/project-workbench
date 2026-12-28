@@ -32,8 +32,9 @@ ALLOWED = {"wb plan-status <plan>", "wb settings", "wb run code-work check", "wb
            CHECK, ROUND, CONVERGENCE, RECORDS,
            DECIDE, DELEGABLE}
 # The most lines a skill may have; `run-increment` carries the route at each level of `increment-verdict` (plan
-# `2026-12-08-continue-increments-without-the-owner`, increment F).
-LINES = {"run-increment": 80}
+# `2026-12-08-continue-increments-without-the-owner`, increment F), and since plan
+# `2026-12-27-commit-a-plan-only-increment-like-the-close` the plan-only route at `delegated` too.
+LINES = {"run-increment": 85}
 
 PHRASES = {
     "run-increment": (
@@ -194,6 +195,34 @@ class Skills(unittest.TestCase):
         self.assertIn("run no engine round and no increment check", none)
         for command in (ROUND, CHECK):
             self.assertNotIn("`%s`" % command, none, command)
+
+    def test_a_plan_only_increment_is_committed_like_the_close(self):
+        # Plan 2026-12-27-commit-a-plan-only-increment-like-the-close, increment A (decision
+        # 2026-12-27-an-increment-that-changes-only-the-plan-is-committed-like-the-close).
+        text = flat("run-increment")
+        self.assertIn("at `delegated`, the engine reviews too, but not for a plan-only increment (step 10)", text)
+        route = text.split("for a plan-only increment, one that", 1)[1].split("at `none`, for a plan reported delegable", 1)[0]
+        # With no review of the increment, `record-paths` refuses with "there is no review of ..." and prints no list.
+        self.assertNotIn("prints no path", route)
+        for phrase in ("changed no file but its plan",
+                       "for which `record-paths` refuses with \"there is no review of\" (any other refusal stops the run)",
+                       "after step 9, the `reviewer` agent reviews what you wrote into the plan, as step 6 says",
+                       "once its last round has no blocking finding",
+                       "run no engine round and no increment check",
+                       "run `wb plan-status <plan>` just before the commit and change no file between them",
+                       "commit the plan file alone only if it says `approved`",
+                       "any other reading is a missing approval and stops the run"):
+            self.assertIn(phrase, route, phrase)
+        self.assertIn("at `delegated`, for any other increment: the committed list is", text)
+        for command in (ROUND, CONVERGENCE, CHECK):
+            self.assertNotIn("`%s`" % command, route, command)
+        self.assertIn("for a plan-only increment, the current one", text)
+
+    def test_draft_plan_folds_a_step_that_only_records_an_observation(self):
+        # Plan 2026-12-27-commit-a-plan-only-increment-like-the-close, increment A (the decision's item 5).
+        text = " ".join(neutral_tree()["skills/draft-plan/SKILL.md"].decode().split())
+        self.assertIn("Put a step that only records an observation in the Result into the increment it observes, or into "
+                      "the plan's close, where that fits.", text)
 
     def test_the_delegable_check_comes_before_both_routes(self):
         text = flat("run-increment")

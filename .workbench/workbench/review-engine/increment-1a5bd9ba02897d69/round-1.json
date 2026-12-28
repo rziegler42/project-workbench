@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md:27-29,39-53",
+      "problem": "The required reviewer review of the plan-only increment's Result and review record is not actually scheduled. Step 6 asks the reviewer to review the reviewed list, which explicitly excludes the plan, and step 9 writes the Result/review record only afterward. The new route merely requires that a reviewer round on that content has no blocking finding, so an agent can reach it without ever obtaining that review.",
+      "severity": "major",
+      "suggestion": "Add an explicit plan-only branch that writes the permitted plan sections and has the reviewer review those changes (then evaluates findings and repeats as needed) before the plan-status read and commit."
+    },
+    {
+      "id": "R1-F2",
+      "location": "docs/specs/code-work.md:303-306 and docs/specs/code-work.md:664-667",
+      "problem": "These two edits are outside the increment's specified documentation target: Increment A step 3 and its scoped docs area limit the update to “The increment loop”, step 5. The changed Checkpoints paragraph and historical Built entry therefore make the increment do more than its stated steps authorize.",
+      "severity": "major",
+      "suggestion": "Revert the two out-of-scope spec edits, or obtain and record an approved plan revision that explicitly includes them before committing."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The plan-only route lacks an operational reviewer pass over the plan content, and the specification changes exceed Increment A's stated documentation scope.",
+  "verdict": "changes_needed"
+}
