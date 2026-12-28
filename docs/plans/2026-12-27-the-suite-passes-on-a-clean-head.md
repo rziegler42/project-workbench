@@ -178,6 +178,14 @@ Increment A:
   - round 4, on the final files: converged, no findings.
 - Outcome: both reviewers saw the final files; nothing blocking is open.
 
+Increment B:
+
+- Reviewer: the `reviewer` agent (read-only). Round 1, no blocking findings: the premise of step 1 was wrong (recorded in the
+  Result), and the new comment in `go` described the chain loosely (applied). Round 2, on the final file: no findings.
+  2 rounds of 3, 2 exchanges of 6.
+- Engine, `gpt-5.6-terra`, at head `89cd86c`: round 1 converged, no findings; round 2, on the final file, converged, no
+  findings.
+
 ## Deferred work
 
 - Restoring the boundary rule for tests and moving the installer's two module words into declarations, if the owner wants it.
@@ -197,3 +205,18 @@ Increment A, at head `40d4ba2`:
 - Not run: a run with `packages/` emptied (deferred work).
 - Not done, recorded for later: two other documents that still cite the old rule, and the qualification of one
   emptied-packages criterion (review record).
+
+Increment B, at head `89cd86c`:
+
+- Step 1 found a different cause than the plan expected: no test read the owner's launcher. The launcher is the test's own
+  store's `bin/wb`. `acknowledge`, `enroll` and `recover` write it for the default distribution, the real checkout, while every
+  other command uses the distribution `cli.main` is given; the test's distribution has no `__main__.py`, so its launcher read
+  as dead and was repointed at the checkout, and the next `preview` warned that it names another workbench.
+- Done: `Base.go` in `tests/test_ack_recover_levels.py`, the support the two tests use, patches the default distribution to
+  the test's own for the call. The installer is not changed (a non-goal); passing the given distribution through those
+  three commands is recorded for later.
+- Verification as run: `python3 -B -m unittest tests.test_ack_recover_ask` ran 42 tests, OK (2 failed at `89cd86c`);
+  `tests.test_ack_recover_levels` with it 85 OK; `tests.test_release_ask`, which shares the base, 37 OK; `wb check`: no
+  problems. Step 2's second check, run with HOME set to a scratch home holding a launcher that names another workbench:
+  42 OK and that launcher unchanged. It shows only that HOME is not read, which the cause above already implies; it is
+  not the evidence of the fix.

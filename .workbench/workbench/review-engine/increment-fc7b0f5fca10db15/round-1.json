@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 1,
+  "summary": "The shared CLI test helper now supplies its fixture distribution wherever acknowledge and recover resolve their launcher, covering both none- and ask-level tests without changing product behavior.",
+  "verdict": "no_meaningful_changes"
+}

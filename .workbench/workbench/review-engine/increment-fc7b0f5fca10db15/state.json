@@ -1,0 +1,77 @@
+{
+  "closed": null,
+  "decisions": [],
+  "format": 1,
+  "generation": 2,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-27-the-suite-passes-on-a-clean-head.md#B",
+  "rounds": [
+    {
+      "at": "2026-12-28T04:13:32Z",
+      "bridge": "ask-codex",
+      "document_sha256": "841fb863132c29daca5d895df8320a1c92acfd7ffb1a7bf1c3051040923ac274",
+      "file": "round-1.json",
+      "findings": [],
+      "head": "89cd86c9e6cfe17f52fff6191d13bc20df4454e3",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 1,
+      "paths": [
+        [
+          "tests/test_ack_recover_levels.py",
+          "3ddce44ff7ca25388d4790b5c91b085ffdbf523ec78a3e173a9efdce94dd7c04"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "05d4331e7b8f87f3cd99bde9620d73dbdf14fb74975fefc1bf36fd431196cad8",
+      "usage": {
+        "input_tokens": 226146,
+        "output_tokens": 3334,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    },
+    {
+      "at": "2026-12-28T04:14:39Z",
+      "bridge": "ask-codex",
+      "document_sha256": "841fb863132c29daca5d895df8320a1c92acfd7ffb1a7bf1c3051040923ac274",
+      "file": "round-2.json",
+      "findings": [],
+      "head": "89cd86c9e6cfe17f52fff6191d13bc20df4454e3",
+      "mismatch": false,
+      "model": "gpt-5.6-terra",
+      "n": 2,
+      "paths": [
+        [
+          "tests/test_ack_recover_levels.py",
+          "6e99050bc08d0a6e75766cdcb8678c33dcf067b926156a49ab7985c356058c87"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-5.6-terra",
+        "options": {}
+      },
+      "sha256": "a5fa411e39134332d75f18c237e2acf98a3626135754c0bf711cb567a5818b0e",
+      "usage": {
+        "input_tokens": 180511,
+        "output_tokens": 1291,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "c1ef6af6134e42c918a9ff4486210aed8eb96f1f62a9e0b61de86756a0af52e5",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

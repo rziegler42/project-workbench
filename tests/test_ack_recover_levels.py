@@ -56,7 +56,12 @@ class Base(Ask):
         previous = os.getcwd()
         os.chdir(cwd or self.real)
         try:
-            code = cli.main(list(argv), out, err, store_root=self.store_root, distribution=self.dist, stdin=NoInput())
+            # `acknowledge`, `enroll` and `recover` write the store's launcher for the default distribution, not the one
+            # `main` is given. The test's distribution holds no `__main__.py`, so its launcher reads as dead and they would
+            # repoint it at the real checkout; the next command run with the test's distribution would then find a live
+            # launcher naming another workbench and warn. Pointed at the test's own, they leave it as it is.
+            with unittest.mock.patch.object(firstparty, "default_distribution", lambda: self.dist):
+                code = cli.main(list(argv), out, err, store_root=self.store_root, distribution=self.dist, stdin=NoInput())
         finally:
             os.chdir(previous)
         return code, out.getvalue(), err.getvalue()
