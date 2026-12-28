@@ -321,7 +321,9 @@ class Invocation(unittest.TestCase):
         self.assertLess(len(str(seen.exception)), 400)
 
     def test_a_run_that_does_not_end_is_stopped(self):
-        self.stand_in("sleep 30\n")
+        # `exec`: the stand-in is itself the run that does not end. A shell that ran sleep as its child would leave it
+        # running when the stand-in is killed, which a real git reading its configuration does not do.
+        self.stand_in("exec sleep 30\n")
         with unittest.mock.patch.object(identity, "TIMEOUT", 0.5):
             with self.assertRaises(identity.IdentityError) as seen:
                 identity.read(home=self.home)

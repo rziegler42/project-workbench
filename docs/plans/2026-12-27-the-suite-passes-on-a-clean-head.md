@@ -198,6 +198,17 @@ Increment C:
   the submodule test that runs with the guard taken out; the plan asks for that as a throwaway check, which was run. Round
   2 converged, no findings.
 
+Increment D:
+
+- Reviewer: the `reviewer` agent (read-only). Round 1: one blocking finding, the Result not yet written (applied); the
+  launch leftover worded as an installer cause beyond the evidence (applied); whether the macOS git shim forks, which
+  would make the identity fix hide a product limit (checked: it does not fork); the identity test asserts the error, not
+  that nothing is left (not acted on, outside the step).
+  Round 2, on the same test file and the written Result: nothing blocking; the identity run counts, the names of the two
+  hook-store tests and one long line in the Result (all applied, in the Result only). 2 rounds of 3, 2 exchanges of 6.
+- Engine, `gpt-5.6-terra`, at head `43b3157`: round 1 not converged, one finding, the same as the reviewer's blocking one,
+  applied. Round 2 converged, no findings.
+
 ## Deferred work
 
 - Restoring the boundary rule for tests and moving the installer's two module words into declarations, if the owner wants it.
@@ -258,9 +269,30 @@ Increment C, at head `2c5dbea`:
   `wb check`: no problems. In the copy with the same files, ask-claude with interrupts ignored: 84 OK, 2 skipped.
 - Not done, recorded for later: the same two interrupt tests in ask-codex, found by reading, not seen failing.
 
-Increment D, diagnosis started in the scratch copy:
+Increment D, at head `43b3157`:
 
-- The hook-store threaded writers tests: 30 runs alone of each of the two, no failure.
-- The todo two-drops test: 1 failure in 50 runs; in 600 more runs with each thread's result kept, 36 failures, each a
-  drop refused because opening the drop log with create failed with "No such file or directory" while the log was being
-  created by another drop. The cause is in the todo helper (`open_log`), not the test, so it is recorded for later.
+- Step 1, the hook-store threaded writers tests, `test_writers_in_threads_do_not_interleave_their_rows` and
+  `test_writers_that_make_the_same_new_file_at_the_same_moment_all_get_their_row_in`: in the scratch copy, 30 runs alone
+  of each, no failure; in the tree, 5 runs of the whole action-review package, 1136 tests OK each time. No failure seen,
+  so no cause found.
+- Step 2, the todo two-drops test: in the scratch copy, 1 failure in 50 runs; in 600 more runs with each thread's result
+  kept, 36 failures, each a drop refused because opening the drop log with create failed with "No such file or directory"
+  while the log was being created by another drop. The cause is in the todo helper (`open_log`), a package file, not the
+  test, so it is recorded for later.
+- Step 3, each module run alone in the tree, listing the new processes reparented to PID 1, and their children, 2 and 12
+  seconds after the run (macOS Spotlight workers, which appear there too, left out):
+  - `tests/test_wbkit_identity.py`: 1 run before the fix, 45 tests OK and a `sleep 30` left behind. Cause: the timeout
+    test's stand-in for git is a shell that runs `sleep 30` as its child; `identity` kills the program it started, the
+    shell, and the sleep runs on. A real `git config` starts no such child, and the macOS `/usr/bin/git` shim replaces
+    itself with the real git (a git started through it that waits on input had the same process ID and no child). Fixed
+    in the test: the stand-in runs `exec sleep 30`, so it is itself the run that does not end. 1 run after the fix: 45
+    OK, nothing left.
+  - `tests/test_launch.py`: 101 tests OK in each of 2 runs, and a `sleep 60` left behind each time, from
+    `CapturedTest.test_an_interrupt_while_reading_stops_the_helper`, which leaves it in each of 2 runs alone too. With `os.killpg`
+    logged, the run sent SIGKILL once to the helper's group, and the surviving sleep was a member of that group. A plain
+    subprocess reproduction of the same shell text, killed right after its first output or 0.2 seconds later, left no
+    child in 40 runs. The cause is not established: a group kill should stop every member that exists, so the evidence
+    points to a fork in flight or a kernel race, not to wrong logic in `workbench/launch.py`. Running the helper's
+    sleep with `exec` would likely stop the leak but would remove the child whose stopping the test covers, so the test
+    is left as it is, and the leftover is recorded for later.
+- `wb check`: no problems.
