@@ -1,6 +1,6 @@
 # The whole test suite passes from a terminal on macOS and Linux
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-28
 Candidate: none (a correction: the owner's run on Linux at `3e1330b` hung in one test and failed one other, so the previous plan's outcome held only on macOS with no terminal)
 Specs: none
@@ -153,3 +153,17 @@ holding the three files and the approvals the release wrote.
   umask 022): 146 OK, no `ResourceWarning`; the same on ned in a throwaway copy of its HEAD with the two files, removed
   afterwards: 146 OK, no `ResourceWarning`, umask 0002. Also on macOS under `umask 002`: `test_install.ProfileDefaultInstall`
   11 OK.
+- Committed as `d6a0ff9`. On the owner's word, `3e1330b..d6a0ff9` was pushed to origin main and ned pulled it.
+
+### Whole plan, at head `d6a0ff9`
+
+- `python3 -B -W error tests/run_all.py` under the pseudo-terminal that types nothing:
+  - ned (Linux, Python 3.14.4, git 2.53.0, umask 0002), in its project folder: 9803 tests in 15 roots, OK, exit 0, no
+    `ResourceWarning`, in about 6.5 minutes (safe-git 739 OK in 58 s). The first try, from a plain ssh command, failed two doctor
+    tests that expect `wb` on PATH, which that shell lacked; with the owner's PATH set as the owner's shell sets it, it passed.
+    The PATH dependence went to the owner's todo list.
+  - macOS (Python 3.15.0, git 2.54.0, Apple Git-157): 9802 of 9803 passed and no `ResourceWarning`; groundwork failed
+    `test_todo_drop.TheLog.test_two_drops_at_once_leave_two_whole_lines`, one of 20 concurrent drops leaving no log line: the
+    known drop-log race, which the Non-goals keep out. The groundwork root alone under the pseudo-terminal, once: 582 OK.
+- Each increment's recorded verification stands: A and B touch different files, and the whole runs cover both.
+- Completion criteria 1 to 3 hold. Criterion 4 holds on ned; on macOS it holds but for the known flaky drop test.
