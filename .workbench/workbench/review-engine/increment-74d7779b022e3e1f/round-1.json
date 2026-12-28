@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 1,
+  "summary": "The named changes match Increment A; no defects were identified.",
+  "verdict": "no_meaningful_changes"
+}

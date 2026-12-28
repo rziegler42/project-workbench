@@ -543,7 +543,10 @@ class Handles(Base):
         env = {"PATH": bindir + ":/usr/bin:/bin", "HOME": work}
         line = "git diff -- " + " ".join(words)
         run = subprocess.run([shell, *flags, "-c", line], cwd=work, env=env, capture_output=True, timeout=60)
-        args = open(record, "rb").read().split(b"\0")[:-1] if os.path.exists(record) else []
+        args = []
+        if os.path.exists(record):
+            with open(record, "rb") as handle:
+                args = handle.read().split(b"\0")[:-1]
         return run, [a.decode() for a in args], sorted(os.listdir(work))
 
     def test_the_shown_words_give_a_shell_exactly_the_paths_and_run_nothing_else(self):

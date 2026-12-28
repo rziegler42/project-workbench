@@ -22,7 +22,9 @@ def git(where, *args, check=True):
     """Run the real git in `where` with a clean environment; return the completed process."""
     env = dict(_CLEAN)
     env["HOME"] = tempfile.gettempdir()
-    result = subprocess.run([REAL_GIT, *args], cwd=where, env=env, capture_output=True, text=True)
+    # No standard input: a program the test configures for git, such as a file system monitor recorder that runs `cat`,
+    # would otherwise read the terminal the suite was started from and wait forever.
+    result = subprocess.run([REAL_GIT, *args], cwd=where, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
     if check and result.returncode:
         raise AssertionError("git %s failed: %s" % (" ".join(args), result.stderr))
     return result

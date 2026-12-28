@@ -283,7 +283,8 @@ class Refusals(Digest):
     def untouched(self, result, text=None):
         self.assertRefused(result, text)
         self.assertUntouched(self.index_before)
-        self.assertEqual("two\n", open(os.path.join(self.repo, "a.txt")).read())
+        with open(os.path.join(self.repo, "a.txt")) as handle:
+            self.assertEqual("two\n", handle.read())
 
     def test_a_digest_of_the_wrong_form(self):
         for value in ("", "0" * 63, "0" * 65, "A" * 64, "g" * 64, "0" * 64 + "\n", " " + "0" * 63, "0x" + "0" * 62):
@@ -312,7 +313,8 @@ class Refusals(Digest):
         self.assertRefused((code, out, err), "state digest")
         self.assertEqual(self.first, self.head())
         self.assertEqual("", git(self.repo, "diff", "--cached", "--name-only").stdout)
-        self.assertEqual("three\n", open(os.path.join(self.repo, "a.txt")).read())
+        with open(os.path.join(self.repo, "a.txt")) as handle:
+            self.assertEqual("three\n", handle.read())
 
     def test_the_first_check_comes_before_the_whitespace_check(self):
         """A new file is not seen by the whitespace check made before staging, only by the cached one after it. A stale digest must be

@@ -1,0 +1,70 @@
+{
+  "closed": null,
+  "decisions": [],
+  "format": 1,
+  "generation": 1,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-28-the-suite-passes-from-a-terminal-on-macos-and-linux.md#A",
+  "rounds": [
+    {
+      "at": "2026-12-28T19:19:26Z",
+      "bridge": "ask-codex",
+      "document_sha256": "89dfbb04d16473ce08396bf86692ac91e07b275f8b2e99b02bc3652f39324b6a",
+      "file": "round-1.json",
+      "findings": [],
+      "head": "5ddd870db0c43d4cfbf0e50ac9a576a472355eee",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 1,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "c01e4da7daaf7fad2353b7519397536c55748825e1037227dd1275672bc7daf7"
+        ],
+        [
+          "packages/workbench/action-review/tests/test_tools_label.py",
+          "e9f2abf80e305ab620de92a5c2e6d82be07cb669942a3638ca637b0758a4d778"
+        ],
+        [
+          "packages/workbench/safe-git/tests/support_git.py",
+          "32c677969aacf4d978573401a2e1ad4edb9e36ef9dd85ae58f810c56b6781a7b"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_digest.py",
+          "920b2d7e4bddc040fa28b85126f23c14b5a02bab13d4335f1ef783d16c399fd0"
+        ],
+        [
+          "workbench/shipped_approvals/packages/ae4726f767288690e24e5f06aded820695a048dc4df340809c45e8b1f5669264/approval.json",
+          "c738a167be837fe6af1e139c2e4a46d85f1d0c59e7b13133b9dd4d5d16d0744b"
+        ],
+        [
+          "workbench/shipped_approvals/packages/af6c87d4d0b8c06dec40e0cc2e999a5131ab07d91776b253fcc10846210fd894/approval.json",
+          "67feacbfd85d9a32651ac39676d0850b5742bf22bcec8c727379e9efe056745a"
+        ],
+        [
+          "workbench/shipped_approvals/packages/d905b9f817f52e59860c662a06286e403b9886103c1b22e862e458b3fb466371/approval.json",
+          "2abb0601418d5a12aa2e5f90e9be6932da534a53fd5bd006be711ac4ef81c523"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "e2a61237e992b839fd5210601cef58c4fde7f652a020d038e984f35ddf1eb381",
+      "usage": {
+        "input_tokens": 80530,
+        "output_tokens": 874,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "3bc68b66ab5886f082a27634bb445b8f93797cbb7eeaf7eccd9aeb48b02ae8e4",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}
