@@ -112,6 +112,15 @@ holding the three files and the approvals the release wrote.
   no test relies on `git()` passing input, the assertions read the same, and the approvals agree with the manifest.
 - Review engine (`gpt-6.1-terra`), round 1 of bound 3 at head `5ddd870`: no findings, converged.
 
+### Increment B
+
+- `reviewer` agent, one exchange of 6: no blocking finding, nothing applied. Noted: with the umask fixed, the assertion catches
+  a mode the installer sets looser itself, and no longer a umask that would leave the file open, which is the store's rule
+  (F1); the umask is set for the whole test, not only around the install, which changes nothing the test checks, because
+  `with_bridges` sets its modes with `chmod` (F2). Confirmed: the cleanup restores the earlier umask, nothing in the install
+  starts a thread or a child, and `wait_for` reads the file twice as before.
+- Review engine (`gpt-6.1-terra`), round 1 of bound 3 at head `d46a49d`: no findings, converged.
+
 ## Deferred work
 
 - Whether files in the guarded store should get a fixed mode rather than the umask: a design question, not raised by any
@@ -133,3 +142,14 @@ holding the three files and the approvals the release wrote.
   `wb check`: no problems. On ned (Linux, Python 3.14.4, git 2.53.0), in a throwaway copy of its HEAD with the three files,
   removed afterwards on the owner's word: `test_safegit_advise` 24 tests OK in 1.9 s, no `ResourceWarning`.
 - Not run: the whole suite, which is the plan's close.
+- Committed as `1030b83`; the 3 deleted approval records, which no review can read, as `d46a49d` with the same trailer.
+
+### Increment B
+
+- Done: the profile mode test sets the umask to 022 with `os.umask` and restores it in a cleanup, with a comment naming the
+  store's rule; `wait_for` in `tests/test_launch.py` reads through `read_closed`, which closes the file, twice as before.
+- Before the change, on ned at its HEAD `3e1330b`, umask 0002: the profile mode test alone failed with `0 != 16 : 0o664`.
+- Verification as run: `PYTHONPATH=tests:. python3 -B -W error -m unittest test_install test_launch` on macOS (Python 3.15.0,
+  umask 022): 146 OK, no `ResourceWarning`; the same on ned in a throwaway copy of its HEAD with the two files, removed
+  afterwards: 146 OK, no `ResourceWarning`, umask 0002. Also on macOS under `umask 002`: `test_install.ProfileDefaultInstall`
+  11 OK.

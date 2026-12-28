@@ -1,0 +1,50 @@
+{
+  "closed": null,
+  "decisions": [],
+  "format": 1,
+  "generation": 1,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-28-the-suite-passes-from-a-terminal-on-macos-and-linux.md#B",
+  "rounds": [
+    {
+      "at": "2026-12-28T19:35:10Z",
+      "bridge": "ask-codex",
+      "document_sha256": "c793bac306fc2f6d7e3954992ca23e536cd9ef554959baec3b9370b40f39d48b",
+      "file": "round-1.json",
+      "findings": [],
+      "head": "d46a49d798efed6534b34d2b81032ac4dfb05657",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 1,
+      "paths": [
+        [
+          "tests/test_install.py",
+          "86f9e16a58b64da6ad7b70ca689b3d0f7368cbc3cfa7df8a97b869219beab3ff"
+        ],
+        [
+          "tests/test_launch.py",
+          "0499685f1bfe313e80be6ffc243769f704313cb30893d860f8a152b132388b42"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "b8bb019c2dc1455b8eb18f41f3e2d59d7c0d687776d7d2c951b3c0b3e2c7532e",
+      "usage": {
+        "input_tokens": 48388,
+        "output_tokens": 305,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "b09e046a7653a0fc2abfe7e7783c95c5939033f9ada44589add073de7e8f04c7",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

@@ -734,6 +734,9 @@ class ProfileDefaultInstall(InstallBase):
         self.assertEqual(("bridge-one",), found.ladders["default"])
 
     def test_the_file_is_not_world_readable_beyond_the_stores_own_rules(self):
+        # The store leaves a file's mode to the umask inside its 0700 directories (`workbench/store.py`), so the test sets the
+        # umask it checks against: under 0002, as on some Linux machines, the file is group-writable and still out of reach.
+        self.addCleanup(os.umask, os.umask(0o022))
         path, select = self.with_bridges("bridge-one")
         self.run_install(self.place(), path, select=select)
         mode = os.stat(os.path.join(self.store_root, self.FILE)).st_mode & 0o777

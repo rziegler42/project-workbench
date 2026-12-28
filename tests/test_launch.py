@@ -441,11 +441,16 @@ class StopTest(Base):
         return subprocess.Popen([sys.executable, "-B", "-c", WRAPPER, self.store.root, PROJECT, self.root] + list(args),
                                 env=env, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
+    @staticmethod
+    def read_closed(path):
+        with open(path) as handle:
+            return handle.read()
+
     def wait_for(self, path, seconds=10):
         deadline = time.monotonic() + seconds
         while time.monotonic() < deadline:
-            if os.path.exists(path) and open(path).read().strip():
-                return open(path).read().split()
+            if os.path.exists(path) and self.read_closed(path).strip():
+                return self.read_closed(path).split()
             time.sleep(0.02)
         self.fail("the helper did not start")
 
