@@ -20,8 +20,9 @@ every configuration scope, and one `git status` (see "Advise").
 Non-goals:
 
 - Any other git operation. There is no push, branch, worktree, merge, rebase, reset or tag, and the only
-  reads are the fixed shapes `push-check` uses, the few more that `describe` adds (see "Describe"), and the `status` and
-  configuration listing of `advise` (see "Advise"). A push is a checkpoint that a process module builds
+  reads are the fixed shapes `push-check` uses, the few more that `describe` adds (see "Describe"), and those of `advise`: the
+  repository's root, its configuration and index as a commit reads them, the listing of every configuration scope, and one
+  `git status` (see "Advise"). A push is a checkpoint that a process module builds
   (`code-work.md`, "Push") and the owner decides; merging into a shared branch is outside the agent.
 - Review, plans or approval. The module commits what it is told to commit; whether the work was reviewed is
   the process's business.

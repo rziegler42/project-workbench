@@ -90,7 +90,8 @@ needs in order to read untrusted repository content safely and to report:
   file and one over the limit are refused, and nothing is created. The kit has no lock, so a write inside the window between that
   comparison and the rename is overwritten without notice, and a read-back cannot show it; the staged file is compared with its open
   descriptor in the same instant, and a substitute swapped in after that is installed and shown by a read-back (rule 5 below: the installer's `replace_file` in `projectfs.py` and the `groundwork`
-  helper both need it; the installer is not changed to call it, and no helper uses it yet);
+  helper both need it; the installer is not changed to call it and keeps its own, and the `groundwork` helper uses it when `accept`
+  records a decision as accepted);
 - the confirmation code the owner types at a terminal (`wbkit/confirmcode.py`, plan
   `2026-12-22-one-confirmation-code-for-the-owner-typed-commands`, increment A): the code of a value (its first 12
   characters, shown in three groups of four), the three lines that end every such request, and the check of one answer

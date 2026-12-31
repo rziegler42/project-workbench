@@ -1,0 +1,50 @@
+{
+  "closed": null,
+  "decisions": [],
+  "format": 1,
+  "generation": 1,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-31-skill-and-spec-wording-that-matches-the-tools.md#A",
+  "rounds": [
+    {
+      "at": "2026-12-31T19:15:00Z",
+      "bridge": "ask-codex",
+      "document_sha256": "6abf8566ae3b3a20d45470be3d7462c1bb3d3ed9bdd1adeb036f95f55444d7f8",
+      "file": "round-1.json",
+      "findings": [],
+      "head": "9c4dfc2b40356cbb2b4dae3d1b551fbc1c105745",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 1,
+      "paths": [
+        [
+          "docs/specs/module-boundary.md",
+          "a9e871b463104d81d3d88842503a68360ec3ddc57ffb0d125451831d8da32353"
+        ],
+        [
+          "docs/specs/safe-git.md",
+          "727eab767431ecec9d3a53a2c1c1e5ae9e49b975655ebfe5245b645f858eaf1e"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "2476d324ce43957c7b4a85b6734b5cf970f40821147834b4270cd2dd600be0c1",
+      "usage": {
+        "input_tokens": 73953,
+        "output_tokens": 470,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "070664e0966e839281f20ff9a485e04cfcdb21938173759f744ab47b25856fde",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}
