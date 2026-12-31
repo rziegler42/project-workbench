@@ -545,7 +545,7 @@ def _adopt(tokens, out, err, store_root, distribution, stdin):
                        distribution, adopt=True)
 
 
-def _acknowledge(tokens, err, out, store_root, stdin):
+def _acknowledge(tokens, err, out, store_root, stdin, distribution=None):
     try:
         spelling, digest = acknowledge.parse_args(tokens, digest_ok=True)
     except sources.UsageError as exc:
@@ -561,13 +561,13 @@ def _acknowledge(tokens, err, out, store_root, stdin):
                           ask="acknowledge", digest=digest)
     if code is not None:
         return code
-    notes = opened[1] + launch.install_wrapper(opened[0], firstparty.default_distribution())
+    notes = opened[1] + launch.install_wrapper(opened[0], distribution or firstparty.default_distribution())
     for note in notes:
         err.write("warning: %s\n" % _clean(note))
     return acknowledge.run(opened[0], spelling, stdin, out, err, log=log, digest=digest)
 
 
-def _enroll(tokens, out, err, store_root, stdin):
+def _enroll(tokens, out, err, store_root, stdin, distribution=None):
     try:
         spelling = enroll.parse(tokens)
     except sources.UsageError as exc:
@@ -581,13 +581,13 @@ def _enroll(tokens, out, err, store_root, stdin):
     opened = _open_store(store_root, err)
     if opened is None:
         return 1
-    notes = opened[1] + launch.install_wrapper(opened[0], firstparty.default_distribution())
+    notes = opened[1] + launch.install_wrapper(opened[0], distribution or firstparty.default_distribution())
     for note in notes:
         err.write("warning: %s\n" % _clean(note))
     return enroll.run(opened[0], spelling, stdin, out, err)
 
 
-def _recover(tokens, err, out, store_root, stdin):
+def _recover(tokens, err, out, store_root, stdin, distribution=None):
     try:
         spelling, digest = recover.parse_args(tokens, digest_ok=True)
     except sources.UsageError as exc:
@@ -602,7 +602,7 @@ def _recover(tokens, err, out, store_root, stdin):
     log, code = _levelled(opened[0], "wb recover", recover.TERMINAL_ONLY, stdin, out, err, ask="recover", digest=digest)
     if code is not None:
         return code
-    notes = opened[1] + launch.install_wrapper(opened[0], firstparty.default_distribution())
+    notes = opened[1] + launch.install_wrapper(opened[0], distribution or firstparty.default_distribution())
     for note in notes:
         err.write("warning: %s\n" % _clean(note))
     return recover.run(opened[0], spelling, stdin, out, err, log=log, digest=digest)
@@ -894,11 +894,11 @@ def main(argv, out=None, err=None, *, store_root=None, distribution=None, stdin=
     if argv and argv[0] == "preview":
         return _preview(argv, out, err, store_root, distribution, home)
     if argv and argv[0] == "acknowledge":
-        return _acknowledge(argv[1:], err, out, store_root, stdin)
+        return _acknowledge(argv[1:], err, out, store_root, stdin, distribution)
     if argv and argv[0] == "recover":
-        return _recover(argv[1:], err, out, store_root, stdin)
+        return _recover(argv[1:], err, out, store_root, stdin, distribution)
     if argv and argv[0] == "enroll":
-        return _enroll(argv[1:], out, err, store_root, stdin)
+        return _enroll(argv[1:], out, err, store_root, stdin, distribution)
     if argv and argv[0] == "attach":
         return _moved(_attach(argv[1:], out, err, store_root, distribution, home, stdin), err, store_root, distribution)
     if argv and argv[0] == "check":

@@ -16,7 +16,7 @@ import unittest.mock
 
 from tests.test_approve_levels import Ask
 from tests.test_delegation import process_module
-from workbench import acknowledgement, approve, attach, cli, firstparty, levellog, levelrun, levels, projectfs, rendering
+from workbench import acknowledgement, approve, attach, cli, firstparty, launch, levellog, levelrun, levels, projectfs, rendering
 from workbench import unfinished
 
 FIRST, SECOND = "acknowledge-first-tier", "acknowledge-second-tier"
@@ -56,12 +56,7 @@ class Base(Ask):
         previous = os.getcwd()
         os.chdir(cwd or self.real)
         try:
-            # `acknowledge`, `enroll` and `recover` write the store's launcher for the default distribution, not the one
-            # `main` is given. The test's distribution holds no `__main__.py`, so its launcher reads as dead and they would
-            # repoint it at the real checkout; the next command run with the test's distribution would then find a live
-            # launcher naming another workbench and warn. Pointed at the test's own, they leave it as it is.
-            with unittest.mock.patch.object(firstparty, "default_distribution", lambda: self.dist):
-                code = cli.main(list(argv), out, err, store_root=self.store_root, distribution=self.dist, stdin=NoInput())
+            code = cli.main(list(argv), out, err, store_root=self.store_root, distribution=self.dist, stdin=NoInput())
         finally:
             os.chdir(previous)
         return code, out.getvalue(), err.getvalue()
@@ -107,6 +102,10 @@ class AcknowledgeAtNone(Base):
         before = self.tree(self.real)
         self.assertEqual(0, self.go(["acknowledge", self.real])[0])
         self.assertEqual(before, self.tree(self.real))
+
+    def test_the_launcher_names_the_distribution_it_was_given(self):
+        self.assertEqual(0, self.go(["acknowledge", self.real])[0])
+        self.assertEqual(os.path.realpath(self.dist), os.path.realpath(launch.named_directory(self.guarded.read("bin/wb"))))
 
     def test_the_log_has_the_attempt_before_the_write_and_the_outcome_after(self):
         seen = []
@@ -248,6 +247,10 @@ class RecoverAtNone(Base):
         self.assertIn("nothing is asked", out)
         self.assertFalse(self.marker_present())
         self.assertFalse(os.path.exists(os.path.join(self.real, "scratch")))
+
+    def test_the_launcher_names_the_distribution_it_was_given(self):
+        self.assertEqual(0, self.go(["recover", self.real])[0])
+        self.assertEqual(os.path.realpath(self.dist), os.path.realpath(launch.named_directory(self.guarded.read("bin/wb"))))
 
     def test_the_log_has_the_attempt_before_the_removal_and_the_outcome_after(self):
         seen = []

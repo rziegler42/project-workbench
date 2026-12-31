@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "tests/test_ack_recover_levels.py:249",
+      "problem": "Adding the launcher test moved the existing scratch-removal assertion out of the recovery test. The original test can now pass without checking that recovery removed the scratch directory.",
+      "severity": "minor",
+      "suggestion": "Keep the scratch-removal assertion in the original recovery test; retain it in the new test too if useful."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The launcher changes match Increment A; one existing recovery test lost an assertion.",
+  "verdict": "no_meaningful_changes"
+}
