@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 1,
+  "summary": "Increment B’s changes match the plan, and the installed copies and approval records are consistent with the package changes.",
+  "verdict": "no_meaningful_changes"
+}

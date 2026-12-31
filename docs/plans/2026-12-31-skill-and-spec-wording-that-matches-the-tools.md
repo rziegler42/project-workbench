@@ -116,6 +116,17 @@ Increment A, at `increment-verdict: delegated`:
   outside the plan.
 - Left for the owner: nothing.
 
+Increment B, at `increment-verdict: delegated`:
+
+- Review engine (`gpt-6.1-terra`, key `increment-6ad97d2e6e93cf52`), 1 round of the bound 3: no findings, converged.
+- Reviewer agent (`reviewer`, read only), 1 exchange of 6: no blocking findings. It found all eight places changed and no other step
+  missed, the title limit equal to the helper's, the quoting tests still whole, and the installed copies and approval records consistent.
+- Deferred: that `run-increment`, which the Non-goals leave out as already saying it, has only part of the wording in step 7 and none in
+  step 8. It is on the owner's list; the plan's text is not changed after approval.
+- Rejected: rewrapping the lengthened lines. No test enforces a width, some lines there were already long, and a rewrap costs another
+  release.
+- Left for the owner: `wb rerender`, and removing the approval records this release superseded.
+
 ## Deferred work
 
 None.
@@ -129,3 +140,26 @@ None.
   kit's when `accept` records a decision as accepted.
 - Verification as run at `9c4dfc2` plus the change: `wb check`: no problems; `wb run code-work check`: 160 plans, no problems; each
   sentence read against its source (the safe-git overview, lines 16 to 18; the groundwork helper near line 245).
+- Committed as `dbc2cd7`.
+
+### Increment B (done)
+
+- Edited in a scratch copy: the six skills at the eight places the Scope names (`recall-memory` has three), and the todo rule of the
+  groundwork policy block.
+- Tests that quote the changed sentences: `test_codework_module.py` line 323 and `test_groundwork_module.py` line 464 quote "The level
+  is read each time", which is unchanged; `test_mempalace_guidance.py` lines 240 and 242 and `test_mempalace_notes_guidance.py` line 125
+  quote text that is still whole in the new sentences; `tests/test_permissions_drift.py` line 448 is a made-up skill text, not a read of
+  the file. No test was changed. The scratch copy holds only the seven files, so the module tests run on the real tree after the upgrade.
+- The seven files were copied in one pass, and the owner released the approvals (5 records: the package and the four modules). The
+  acknowledge ran at `ask` (8 review record paths, digest `565a650884b189f330dfe9480873dfd8`), then the upgrade at `ask` (digest
+  `b3053feebd1566c3b2b505c7991ea154`): the seven installed copies, the manifest, and the groundwork policy block in `AGENTS.md`, which
+  still had its installed hash.
+- Verification as run on macOS at `dbc2cd7` plus the change, on the real tree after the upgrade: the module tests of `code-work`
+  (`Ran 413 tests`, `OK (skipped=2)`), `groundwork` (`Ran 606 tests`, `OK`), `mempalace` (`Ran 503 tests`, `OK`) and `review-engine`
+  (`Ran 507 tests`, `OK`); `wb verify packages/workbench`: the 14 modules; `wb check`: no problems; `wb run code-work check`: 160 plans,
+  no problems; `grep -c '120 characters' AGENTS.md`: 2.
+- Not run: Linux. The rendered skills under `.claude/` are the owner's to refresh with `wb rerender`.
+
+### The plan as a whole
+
+Each increment's recorded verification stands: B changed no file A changed, so nothing was rerun.
