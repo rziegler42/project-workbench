@@ -1,6 +1,6 @@
 # Skill and spec wording that matches the tools
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-31
 Candidate: none (wording corrections that follow from findings; no new behaviour)
 Specs: safe-git, module-boundary, groundwork
@@ -162,4 +162,5 @@ None.
 
 ### The plan as a whole
 
-Each increment's recorded verification stands: B changed no file A changed, so nothing was rerun.
+Each increment's recorded verification stands: B changed no file A changed, so nothing was rerun. Completed in `dbc2cd7` (A) and
+`dcaa088` (B).
