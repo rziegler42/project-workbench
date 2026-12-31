@@ -1,0 +1,170 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2026-12-31T22:25:32Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The byte size of the gathered diff is now measured in every case, so diff_size is named beside another limit; a new test pairs a cost limit with a multibyte diff over the cap."
+    }
+  ],
+  "format": 1,
+  "generation": 3,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-31-safe-git-bounds-strict-lines-describe-limits-and-the-signal-race.md#A",
+  "rounds": [
+    {
+      "at": "2026-12-31T22:19:53Z",
+      "bridge": "ask-codex",
+      "document_sha256": "61d089f144742178dacf5c2bb786302feed18ff4985b48334964a76eba7bf235",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "3322762f921a99711e8899ee8040858acfc56ce8",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 1,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "4eab1aafb80ad8b2059c060154f1f6b0220ee12bc613f10c19b612b41890d7a9"
+        ],
+        [
+          ".workbench/workbench/safe-git/helper/safe-git",
+          "16fcfc5eaba74815424826a15a5fb535c7c8699e248a6960bab262d04febf7b3"
+        ],
+        [
+          "docs/specs/safe-git.md",
+          "ccedab1f6da958fbf39ec9aaed07e8aa3243aaa67474d515956e0bd76087df08"
+        ],
+        [
+          "packages/workbench/safe-git/helper/safe-git",
+          "16fcfc5eaba74815424826a15a5fb535c7c8699e248a6960bab262d04febf7b3"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_commit.py",
+          "60354c78392e5251df9ccf7fec7b8032624f7629c78648a2f0312dfd0881545d"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_describe_changes.py",
+          "22137b51ad02546554af8c801558dc2a7e7ed728848e939c7c95e790c99f88c1"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_describe_commit.py",
+          "548c5a2cdebf1c39e9a52353960bd11ee902c93c0c38abaaf34fe2690affd990"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_describe_pass.py",
+          "a48259c3794e27c6bc772b345cf7251f6657d05ef568eb24022468733f1f7b63"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_git.py",
+          "6e22a1522652b0fa65921983515d7e23027fd77303f1acd94bcc59363c639ba3"
+        ],
+        [
+          "workbench/shipped_approvals/packages/1f7e56e5a04ec3b8053f502f29a85363e08e6ab6562a773e853f04a22a5bff91/approval.json",
+          "4121a2adb98f8ff5d76d02ffdf60f64570fbdfa75b3bc1f19d003069ec8bb153"
+        ],
+        [
+          "workbench/shipped_approvals/packages/96c5ec25b558db71e4388b0cd7578c07f3845f10515b3bae3cb8e2cebb417995/approval.json",
+          "ced4df28da0fe67b346fd658f79cb9eac7c79c3b11d94f785b9a39b8b1da67ee"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "3387c70d793334e5dffc10e20ed6e2353af4906cb353213b4671c1bd1588a1f3",
+      "usage": {
+        "input_tokens": 275165,
+        "output_tokens": 1144,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2026-12-31T22:51:00Z",
+      "bridge": "ask-codex",
+      "document_sha256": "61d089f144742178dacf5c2bb786302feed18ff4985b48334964a76eba7bf235",
+      "file": "round-2.json",
+      "findings": [],
+      "head": "3322762f921a99711e8899ee8040858acfc56ce8",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 2,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "8d61473ae408b79407146d48a3f4d425143d8f38b7d7b88ae12a6925f141d343"
+        ],
+        [
+          ".workbench/workbench/safe-git/helper/safe-git",
+          "cb39a3476e355b19cd7c1279280e893f25d5a61ab71bca122ad6c8113ea3a049"
+        ],
+        [
+          "docs/specs/safe-git.md",
+          "c55d8871a0b724c317c285e759083afd1bae49366a90de7bef278633fc3f3e1a"
+        ],
+        [
+          "packages/workbench/safe-git/helper/safe-git",
+          "cb39a3476e355b19cd7c1279280e893f25d5a61ab71bca122ad6c8113ea3a049"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_commit.py",
+          "60354c78392e5251df9ccf7fec7b8032624f7629c78648a2f0312dfd0881545d"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_describe_changes.py",
+          "66155955046e7f88bec424013466b944cbe6f837f02728887f387b1cfe271c81"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_describe_commit.py",
+          "548c5a2cdebf1c39e9a52353960bd11ee902c93c0c38abaaf34fe2690affd990"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_describe_pass.py",
+          "a48259c3794e27c6bc772b345cf7251f6657d05ef568eb24022468733f1f7b63"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_git.py",
+          "6e22a1522652b0fa65921983515d7e23027fd77303f1acd94bcc59363c639ba3"
+        ],
+        [
+          "workbench/shipped_approvals/packages/583c73a02e179f68dc57a8bf623ab4788cc611703b6d0bfeb2e8056c0a509927/approval.json",
+          "3ed50fb4bff24c078c9997c0f724242dac29cf365ba244573ee7faf7327ce6db"
+        ],
+        [
+          "workbench/shipped_approvals/packages/b3bb3942734056d4ea445ff76e3b7e9bdeae2043f04f69d10a61b1eccb70603a/approval.json",
+          "e3e9e44fdc9f1d5973d5662c558e103a23cb684a6dfdbac4671fcb522b62e0d3"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "656b50bed05dd63e04a781d27198a53b997a8874a9a9bcf207255c3a4510d0e2",
+      "usage": {
+        "input_tokens": 223606,
+        "output_tokens": 1367,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "109f00471ff28560553b92dbe44ab9a9bcec3c5804c51277574e5761ad0b5c07",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

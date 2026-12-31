@@ -438,6 +438,14 @@ class State(Commit):
         self.assertFalse(os.path.exists(marker))
         self.assertUntouched()
 
+    def test_a_config_listing_over_its_bound_is_refused(self):
+        # What lies past the bound is not read, so it may name a program: the repository is not trusted.
+        self.write("a.txt", "two\n")
+        self.config("user.note", "n" * 200)
+        with unittest.mock.patch.object(H, "MAX_CONFIG_LISTING", 100):
+            self.assertRefused(self.simple("S", "a.txt"), "config:too-large")
+        self.assertUntouched()
+
     def test_a_signing_program_set_in_the_repository_is_refused(self):
         self.write("a.txt", "two\n")
         self.config("commit.gpgsign", "true")

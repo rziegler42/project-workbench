@@ -347,7 +347,7 @@ def run(argv, cwd, check=True, timeout=None, env_extra=None):
     return result
 
 
-def run_capped(argv, cwd, limit, timeout=None, separator="\n"):
+def run_capped(argv, cwd, limit, timeout=None, separator="\n", env_extra=None):
     """Run `argv` like `run`, reading at most `limit` bytes of its output. Returns ``(text, truncated)``:
     when the output is longer, git and anything it started are stopped and the text ends at the last
     `separator`. Standard error is discarded. Raises ``Refused`` for a shape that is not allowed, a missing git, a
@@ -360,7 +360,7 @@ def run_capped(argv, cwd, limit, timeout=None, separator="\n"):
     deadline = time.monotonic() + (GIT_TIMEOUT if timeout is None else timeout)
     try:
         child = subprocess.Popen([found] + argv[1:], cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                 stderr=subprocess.DEVNULL, env=git_environment(entries), start_new_session=True)
+                                 stderr=subprocess.DEVNULL, env=git_environment(entries, env_extra), start_new_session=True)
     except OSError as exc:
         raise Refused("git %s could not be started (%s)" % (argv[1], display.ascii_text(exc.strerror or "error")))
     chunks, size, truncated = [], 0, False
@@ -460,15 +460,22 @@ def _without_subsection(key):
     return "%s.*.%s" % (section, variable) if dot else key
 
 
+MAX_CONFIG_LISTING = 1048576   # bytes of `git config --list` read; a longer listing is the finding `config:too-large`
+
+
 def repo_program_findings(root, redact=False):
     """The names, never the values, of repository settings and hooks that make a commit run a program. With `redact`
     a key is named without its subsection, before it is cut to length, so no part of a URL in a subsection is kept."""
     findings = []
     quiet = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
-    listing = run(["git", "config", "--list", "-z"], root, check=False, env_extra=quiet)
-    if listing.returncode:
+    try:
+        listing, cut = run_capped(["git", "config", "--list", "-z"], root, MAX_CONFIG_LISTING, separator="\0",
+                                  env_extra=quiet)
+    except Refused:
         return ["config:unreadable"]
-    for entry in listing.stdout.split("\0"):
+    if cut:
+        return ["config:too-large"]   # what lies past the cap is not known, so the repository is not trusted
+    for entry in listing.split("\0"):
         key, separator, value = entry.partition("\n")
         lowered = key.lower()
         if lowered == "core.fsmonitor" and not git_bool_is_true(bool(separator), value):
@@ -1664,7 +1671,8 @@ MAX_SIDE = 262144         # bytes of one side of a diff that are read (the appro
 _CHANGE_LISTS = ("new_paths", "modified_paths", "deleted_paths", "unchanged_paths", "binary_paths", "not_regular_paths")
 _COMMIT_FACTS = ("head", "expected_head", "leave_other_staged", "path_count", "subject", "trailers", "body",
                  "attribution_allowed", "program_findings", "staged_paths", "requested_paths", "paths") \
-    + _CHANGE_LISTS + ("diff", "state_digest", "given_state_digest")
+    + _CHANGE_LISTS + ("diff", "diff_limits", "state_digest", "given_state_digest")
+_DIFF_LIMITS = ("file_size", "comparison_cost", "time", "diff_size")   # the order `diff_limits` names them in
 
 
 def _read_work(root_fd, parts):
@@ -1768,8 +1776,9 @@ def _head_side(root, path, may_be_absent):
 
 def _lines(data):
     """The lines of `data` as git splits them, on the line feed only; a last line with none is marked. Only UTF-8 text
-    is shown (`_change_facts` sets any other aside as binary)."""
-    pieces = data.decode("utf-8", "backslashreplace").split("\n")
+    is shown (`_change_facts` sets any other aside as binary), and it is decoded strictly: a replacement would let two
+    different byte strings give the same lines, and so an empty diff for a real change. Raises ``UnicodeDecodeError``."""
+    pieces = data.decode("utf-8").split("\n")
     lines = [piece + "\n" for piece in pieces[:-1]]
     if pieces[-1]:
         lines.append(pieces[-1] + "\n\\ No newline at end of file\n")
@@ -1899,7 +1908,7 @@ def _change_facts(checked, facts):
     root, paths, entries = checked.root, checked.request.paths, checked.entries
     in_head = checked.request.expected is not None
     lists = {name: [] for name in _CHANGE_LISTS}
-    pieces, length, left_out = [], 0, False
+    pieces, length, left_out, limits = [], 0, False, set()
     digest_entries, digest_ok, carriage = [], True, []     # for the state digest; a path it cannot cover turns it off
     deadline = time.monotonic() + DIFF_BUDGET
     intent = _intent_to_add(checked.before)
@@ -1947,15 +1956,18 @@ def _change_facts(checked, facts):
             lists[kind].append(path)
             if "large" in (old[0], new[0]):
                 left_out = True
+                limits.add("file_size")
                 continue
             before = old[1] if old[0] == "blob" else b""
             after = new[1] if new[0] == "file" else b""
             if b"\0" in before or b"\0" in after or not (_utf8(before) and _utf8(after)):
                 lists["binary_paths"].append(path)
             elif length <= MAX_DIFF:     # counted in characters, never more than bytes; past the cap the diff is left out whole, so the rest is not worked out
-                text = _text_diff(path, before, after) if time.monotonic() <= deadline else None
+                spent = time.monotonic() > deadline
+                text = None if spent else _text_diff(path, before, after)
                 if text is None:
                     left_out = True      # too much differs to compare, or the budget is spent
+                    limits.add("time" if spent else "comparison_cost")
                     continue
                 piece = _mode_line(path, old_mode, new_mode) + text
                 pieces.append(piece)
@@ -1969,6 +1981,9 @@ def _change_facts(checked, facts):
     facts["state_digest"] = state_digest(checked.request.expected, digest_entries) if digest_ok else None
     facts.update(lists)
     facts["diff"] = OMIT if left_out else "".join(pieces)
+    if _bytes("".join(pieces)) > MAX_DIFF:
+        limits.add("diff_size")     # over its cap in bytes, as `build_description` measures it, whatever else left it out
+    facts["diff_limits"] = [name for name in _DIFF_LIMITS if name in limits]
 
 
 def _given_commit(argv):
@@ -1993,7 +2008,8 @@ def describe_commit(argv, cwd):
     facts = {"head": None, "expected_head": None, "leave_other_staged": leave,
              "path_count": len(given), "subject": None, "trailers": [], "body": None,
              "attribution_allowed": None, "program_findings": [], "staged_paths": [],
-             "requested_paths": given, "paths": [], "diff": None, "state_digest": None, "given_state_digest": None}
+             "requested_paths": given, "paths": [], "diff": None, "diff_limits": [], "state_digest": None,
+             "given_state_digest": None}
     facts.update((name, []) for name in _CHANGE_LISTS)
     errors = []
     try:

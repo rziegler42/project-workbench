@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "packages/workbench/safe-git/helper/safe-git:1984",
+      "problem": "When another limit has already set left_out, the byte-size check is skipped. For example, a diff made from multibyte text can exceed MAX_DIFF in bytes while remaining below it in characters; if another path also exceeds the file read cap, diff_limits reports file_size but misses diff_size.",
+      "severity": "major",
+      "suggestion": "Measure the accumulated diff pieces in bytes even when another limit has set left_out, and add a test combining an oversized multibyte diff with another omission reason. Update the installed helper copy as well."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "Increment A misses a diff-size limit when it occurs together with another omission reason.",
+  "verdict": "changes_needed"
+}

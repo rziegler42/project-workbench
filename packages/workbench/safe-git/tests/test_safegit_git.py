@@ -587,6 +587,20 @@ class Findings(support_git.Repo):
         self.assertEqual(["core.fsmonitor"], self.found())
         self.assertFalse(os.path.exists(marker))
 
+    def test_a_configuration_listing_over_the_bound_is_the_one_finding_too_large(self):
+        self.config("user.note", "n" * 200)
+        self.assertEqual([], self.found())
+        with unittest.mock.patch.object(H, "MAX_CONFIG_LISTING", 100):
+            self.assertEqual(["config:too-large"], self.found())
+
+    def test_the_bound_of_the_configuration_listing_is_one_mebibyte(self):
+        self.assertEqual(1048576, H.MAX_CONFIG_LISTING)
+
+    def test_the_listing_reads_no_global_or_system_configuration(self):
+        with open(os.path.join(self.home, ".gitconfig"), "w") as handle:
+            handle.write("[core]\n\tsshCommand = /bin/false\n")
+        self.assertEqual([], self.found())
+
     def test_a_file_system_monitor_set_to_false_is_not_a_finding(self):
         self.config("core.fsmonitor", "false")
         self.assertEqual([], self.found())

@@ -199,6 +199,14 @@ class Diffs(DCH.Changes):
 
 
 class Hunks(unittest.TestCase):
+    def test_lines_that_are_not_utf_8_are_refused_and_not_written_out_as_text(self):
+        # A raw 0xff byte and the four characters backslash, x, f, f would otherwise give the same line.
+        self.assertEqual(["\\xff\n"], H._lines(b"\\xff\n"))
+        for data in (b"\xff\n", b"a\x80b", b"\xed\xa0\x80"):
+            with self.subTest(data=data):
+                with self.assertRaises(UnicodeDecodeError):
+                    H._lines(data)
+
     def test_the_diff_made_here_is_the_diff_difflib_makes_where_the_lines_are_distinct(self):
         generator = random.Random(7)
         for trial in range(300):

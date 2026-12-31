@@ -113,8 +113,8 @@ status-line update with the session data on standard input, and shows the one li
   installed, before its own, ends the run as one before the run starts would: with a traceback and no line, though the
   handlers already installed are put back.
 - **Its limits.** A file marked `assume-unchanged` or `skip-worktree` and then changed is not seen, so the line can say the tree
-  is clean. The repository-level listing that `repo_program_findings` reads, shared with a commit, has no size bound of its
-  own beyond the 5-second bound of each call. Standard input is read until Claude Code closes it, with no time bound of its own. Extra arguments are ignored.
+  is clean. The repository-level listing that `repo_program_findings` reads, shared with a commit, is read up to 1 MiB
+  (`MAX_CONFIG_LISTING`); a longer one is the finding `config:too-large`, so the line checks nothing and a commit refuses. Standard input is read until Claude Code closes it, with no time bound of its own. Extra arguments are ignored.
 - **Not built:** a status line for another harness, and any line beyond the context and the tree.
 
 ## Push check
@@ -203,7 +203,7 @@ One code for each refusal class of the real command. A `message` is the real ref
 | commit | `message_character_refused` | a control, combining, private-use or invisible character; a look-alike letter; a word that mixes scripts; the real command makes this check only where the attribution setting does not allow attribution, and so does `describe` |
 | commit | `attribution_refused` | tool attribution in the message, where `.workbench/safe-git.json` does not allow it |
 | commit | `setting_invalid` | the attribution setting cannot be read, is not valid, or has the wrong shape or size |
-| commit | `repo_selects_program` | the repository would make git run a program: a hook, a filter, a file system monitor, signing, a gitlink, or an unreadable config, hooks directory or index |
+| commit | `repo_selects_program` | the repository would make git run a program: a hook, a filter, a file system monitor, signing, a gitlink, an unreadable config (its listing failed, timed out or could not start: `config:unreadable`), hooks directory or index, or a repository config listing over 1 MiB (`config:too-large`) |
 | commit | `operation_in_progress` | a merge, revert, cherry-pick, rebase or sequencer in progress |
 | commit | `path_unmerged` | a path with an unresolved merge state |
 | commit | `path_in_nested_repository` | a path inside a nested repository |
@@ -250,6 +250,7 @@ in the order they are added to the object, which is the order that decides what 
 | `binary_paths` | array of strings | paths with a NUL byte or bytes that are not UTF-8 in the old or new content, whose diff is not given |
 | `not_regular_paths` | array of strings | paths that are not a regular file, or that lie under a linked directory |
 | `diff` | string | the unified diff of the text paths, `HEAD/<path>` against `work/<path>`, computed by the module without any filter, text conversion or external diff |
+| `diff_limits` | array of strings | the limits that made the module leave `diff` out, each at most once and in this order: `file_size` (a side over the read bound, not read), `comparison_cost` (a file past `MAX_COST`), `time` (the time budget of the diffs was spent) and `diff_size` (the diff over its cap); empty when it left nothing out, and when only the object cap left `diff` out (then `omitted` names it) |
 | `state_digest` | string or null | the digest of the state the commit would record ("The state digest"); null when it cannot be worked out |
 | `given_state_digest` | string or null | the `--state-digest` as given when valid, else null |
 | `omitted` | array of strings | the names of facts left out at a cap; empty when `truncated` is false |
@@ -349,6 +350,7 @@ allows 100,000 entries; a removal between the two always declines and the owner 
 | an array | 200 elements, each at most 1,024 bytes | the approver's outgoing-path cap, 200; the real command allows 2,000 paths |
 | a whole number | 0 to 2<sup>53</sup> − 1 | it must survive a JSON reader that uses a double |
 | the comparison of one file (`MAX_COST`) | 200,000: the sum, over the regions compared, of the product of their two sides | the cost of `difflib` grows with that product; at the worst shapes found, one comparison is no slower than at the old bound of 500 lines a side (plan `2026-12-08-describe-bounds-the-lines-that-differ`); a file past it has `diff` omitted, as at the other caps |
+| the repository config listing (`MAX_CONFIG_LISTING`) | 1 MiB (1,048,576 bytes) | the listing `repo_program_findings` reads for every commit, describe, push check and status line; a longer one is the finding `config:too-large`, not read further |
 
 The arithmetic. The model bridge accepts a prompt of at most 262,144 bytes (`model-bridge.md`). The facts, the rubric,
 the questions and the framing travel in one prompt. Facts: 196,608. Remainder: 262,144 − 196,608 = 65,536. The approver's

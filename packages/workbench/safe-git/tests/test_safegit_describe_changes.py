@@ -69,7 +69,8 @@ class Lists(Changes):
         self.assertEqual(["head", "expected_head", "leave_other_staged", "path_count", "subject", "trailers", "body",
                           "attribution_allowed", "program_findings", "staged_paths", "requested_paths", "paths",
                           "new_paths", "modified_paths", "deleted_paths", "unchanged_paths", "binary_paths",
-                          "not_regular_paths", "diff", "state_digest", "given_state_digest", "omitted"], list(self.facts("a.txt")))
+                          "not_regular_paths", "diff", "diff_limits", "state_digest", "given_state_digest", "omitted"],
+                         list(self.facts("a.txt")))
 
     def test_a_list_keeps_the_order_the_paths_were_given_in(self):
         for name in ("z.txt", "b.txt", "m.txt"):
@@ -419,6 +420,7 @@ class Bounds(Changes):
         self.assertEqual(H.MAX_DIFF, len(built["facts"]["diff"]))
         self.assertFalse(built["truncated"])
         self.assertEqual([], built["facts"]["omitted"])
+        self.assertEqual([], built["facts"]["diff_limits"])
 
     def test_a_diff_one_byte_over_the_cap_is_left_out_whole_and_named(self):
         self.one_line(H.MAX_DIFF + 1)
@@ -428,6 +430,15 @@ class Bounds(Changes):
         self.assertNotIn("diff", built["facts"])
         self.assertEqual(["diff"], built["facts"]["omitted"])
         self.assertEqual(["n.txt"], built["facts"]["new_paths"])
+        self.assertEqual(["diff_size"], built["facts"]["diff_limits"])
+
+    def test_a_diff_under_the_cap_in_characters_and_over_it_in_bytes_names_the_diff_size(self):
+        head = "--- HEAD/n.txt\n+++ work/n.txt\n@@ -0,0 +1 @@\n+"
+        self.write("n.txt", "\u00e9" * ((H.MAX_DIFF - len(head)) // 2 + 10) + "\n")
+        built = self.describe(self.argv("S", "n.txt"))
+        self.assertTrue(built["ok"], built)
+        self.assertEqual(["diff"], built["facts"]["omitted"])
+        self.assertEqual(["diff_size"], built["facts"]["diff_limits"])
 
     def test_the_diffs_of_many_paths_add_up_to_one_diff_that_obeys_the_cap(self):
         for number in range(4):
@@ -436,6 +447,7 @@ class Bounds(Changes):
         self.assertTrue(built["truncated"])
         self.assertEqual(["diff"], built["facts"]["omitted"])
         self.assertEqual(4, len(built["facts"]["new_paths"]))
+        self.assertEqual(["diff_size"], built["facts"]["diff_limits"])
 
     def test_a_blob_over_the_read_bound_is_not_read_and_leaves_the_diff_out(self):
         self.write("big.txt", "b" * 3000 + "\n")
@@ -450,6 +462,7 @@ class Bounds(Changes):
         self.assertEqual(["big.txt"], built["facts"]["modified_paths"])
         self.assertEqual(["diff"], built["facts"]["omitted"])
         self.assertTrue(built["truncated"])
+        self.assertEqual(["file_size"], built["facts"]["diff_limits"])
         calls = [arguments[:2] for arguments, _ in self.runs() if arguments[0] == "cat-file"]
         self.assertEqual([["cat-file", "-s"]], calls)
 
@@ -479,6 +492,45 @@ class Bounds(Changes):
         with unittest.mock.patch.object(H, "MAX_SIDE", 1000):
             built = self.describe(self.argv("S", "big.txt"))
         self.assertEqual((["big.txt"], ["diff"]), (built["facts"]["modified_paths"], built["facts"]["omitted"]))
+
+    def test_a_file_past_the_comparison_cost_names_the_cost(self):
+        self.write("u.txt", "one\ntwo\nthree\n")
+        with unittest.mock.patch.object(H, "MAX_COST", 0):
+            built = self.describe(self.argv("S", "u.txt"))
+        self.assertTrue(built["ok"], built)
+        self.assertEqual(["diff"], built["facts"]["omitted"])
+        self.assertEqual(["comparison_cost"], built["facts"]["diff_limits"])
+
+    def test_a_spent_time_budget_names_the_time(self):
+        self.write("u.txt", "changed\n")
+        with unittest.mock.patch.object(H, "DIFF_BUDGET", -1.0):
+            built = self.describe(self.argv("S", "u.txt"))
+        self.assertTrue(built["ok"], built)
+        self.assertEqual(["diff"], built["facts"]["omitted"])
+        self.assertEqual(["time"], built["facts"]["diff_limits"])
+
+    def test_two_limits_are_named_once_each_in_their_order(self):
+        self.write("big.txt", "b" * 3000 + "\n")
+        self.write("u.txt", "changed\n")
+        with unittest.mock.patch.object(H, "MAX_SIDE", 1000), unittest.mock.patch.object(H, "DIFF_BUDGET", -1.0):
+            built = self.describe(self.argv("S", "u.txt", "big.txt"))
+        self.assertEqual(["file_size", "time"], built["facts"]["diff_limits"])
+
+    def test_a_diff_over_the_cap_in_bytes_is_named_also_when_another_limit_left_it_out(self):
+        # A new file has an empty side, which costs nothing; the changed file is past the cost.
+        head = "--- HEAD/n.txt\n+++ work/n.txt\n@@ -0,0 +1 @@\n+"
+        self.write("n.txt", "\u00e9" * ((H.MAX_DIFF - len(head)) // 2 + 10) + "\n")
+        self.write("u.txt", "changed\n")
+        with unittest.mock.patch.object(H, "MAX_COST", 0):
+            built = self.describe(self.argv("S", "n.txt", "u.txt"))
+        self.assertTrue(built["ok"], built)
+        self.assertEqual(["diff"], built["facts"]["omitted"])
+        self.assertEqual(["comparison_cost", "diff_size"], built["facts"]["diff_limits"])
+
+    def test_a_diff_that_is_given_names_no_limit(self):
+        self.write("u.txt", "changed\n")
+        built = self.describe(self.argv("S", "u.txt"))
+        self.assertEqual(([], []), (built["facts"]["omitted"], built["facts"]["diff_limits"]))
 
     def test_a_list_over_the_array_cap_is_left_out_whole(self):
         for number in range(201):
