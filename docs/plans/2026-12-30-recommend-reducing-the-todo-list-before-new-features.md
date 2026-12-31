@@ -1,6 +1,6 @@
 # Recommend reducing the todo list before new features
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-30
 Candidate: none (a one-sentence rule the owner gave for the policy block of the module that holds the todo list)
 Specs: todo-list
@@ -108,3 +108,9 @@ None.
   'test_groundwork_module.py'`: `Ran 54 tests`, `OK`; `wb verify packages/workbench`: the 14 modules; `wb check`: no problems;
   `wb run code-work check`: no problems (155 plans). `AGENTS.md` carries the sentence.
 - Not run: Linux; the change is text and a string test, with nothing that differs by platform.
+- Committed as `356b610`.
+
+### The plan as a whole
+
+The plan has one increment, and its recorded verification stands: nothing changed after it. Completion criteria 1 to 3 hold (the policy
+block and its test, the spec, `AGENTS.md`).
