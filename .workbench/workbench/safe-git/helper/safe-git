@@ -334,7 +334,7 @@ def run(argv, cwd, check=True, timeout=None, env_extra=None):
     timeout = GIT_TIMEOUT if timeout is None else timeout
     found, entries = _resolve_git(argv, cwd)
     try:
-        result = subprocess.run([found] + argv[1:], cwd=cwd, capture_output=True, text=True,
+        result = subprocess.run([found] + argv[1:], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                 encoding="utf-8", errors="surrogateescape", check=False,
                                 env=git_environment(entries, env_extra), timeout=timeout)
     except subprocess.TimeoutExpired:

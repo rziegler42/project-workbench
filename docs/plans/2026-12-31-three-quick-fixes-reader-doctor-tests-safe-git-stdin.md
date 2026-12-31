@@ -133,6 +133,15 @@ Increment B, at `increment-verdict: delegated`:
   it). It checked that no other doctor test in the two files depends on PATH, and that the import of `test_doctor` adds no tests.
 - Left for the owner: nothing.
 
+Increment C, at `increment-verdict: delegated`:
+
+- Review engine (`gpt-6.1-terra`, key `increment-3a8c86915c115977`), 1 round of the bound 3: no findings, converged.
+- Reviewer agent (`reviewer`, read only), 1 exchange of 6: no blocking findings. It found no allowed git shape that reads standard
+  input, and no way for the test to hang or leave a process (the pipe is closed after the write, and with the fix `cat` reads
+  `/dev/null`). Noted, outside the increment: older approval records sit beside the two the release wrote, as after earlier
+  releases.
+- Left for the owner: removing the approval records this release replaced, in a commit of its own.
+
 ## Deferred work
 
 None.
@@ -162,3 +171,15 @@ None.
   `Readers.test_the_doctor_says_that_the_approval_depends_on_a_hook_it_cannot_see`). After: the same command, 144 tests, OK; and
   `python3 -B -m unittest tests.test_doctor tests.test_delegated_action_rendering` with the ordinary PATH, OK.
 - Not run: the Linux run over a plain ssh command where the failure was first seen; the PATH-less run on macOS shows the same cause.
+
+### Increment C
+
+- Done: `run` in `packages/workbench/safe-git/helper/safe-git` passes `stdin=subprocess.DEVNULL`, as `run_capped` does. A test in
+  `Environment` of `test_safegit_git.py` runs `H.run` in a child whose standard input is a pipe holding data, with a git that copies
+  its standard input to a file, and asserts the file is empty. The owner released the approvals; the upgrade, run from its preview
+  at `ask` after an acknowledgement of the review records of A and B, replaced the installed helper and the manifest and updated
+  the safe-git pin.
+- Verification as run: in a scratch copy, the test failed before the fix (`b'' != b'held by the caller\n'`) and passed after. On
+  the real tree after the upgrade, the safe-git suite: 740 tests, OK. `wb verify packages/workbench`: 14 modules. `wb check`: no
+  problems. `wb run code-work check`: 161 plans, no problems.
+- Not run: the Linux run.

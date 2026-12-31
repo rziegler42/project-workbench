@@ -324,6 +324,27 @@ class Environment(support_git.Repo):
             result = H.run(["git", "show", "-s", "--format=%s", "HEAD"], self.repo)
         self.assertEqual("first", result.stdout.strip())
 
+    def test_git_reads_nothing_of_the_callers_standard_input(self):
+        # A program the repository configures for git, such as a monitor or a filter, reads git's standard input; under a
+        # terminal it would wait on the terminal. The run is made in a child whose standard input is a pipe holding data.
+        import subprocess
+        import sys
+        recorded = os.path.join(self.scratch, "stdin-read")
+        script = os.path.join(self.outside, "git")
+        with open(script, "w") as handle:
+            handle.write("#!/bin/sh\ncat > '%s'\nexec '%s' \"$@\"\n" % (recorded, support_git.REAL_GIT))
+        os.chmod(script, 0o755)
+        root = support_helpers.support_install.ROOT
+        code = ("import sys; sys.path.insert(0, %r)\n"
+                "from tests import support_helpers\n"
+                "H = support_helpers.load('safe-git')\n"
+                "H.run(['git', 'rev-parse', 'HEAD'], %r)\n" % (root, self.repo))
+        child = subprocess.run([sys.executable, "-B", "-c", code], cwd=root, input=b"held by the caller\n",
+                               capture_output=True, env=environment(self.outside), timeout=60)
+        self.assertEqual(0, child.returncode, child.stderr)
+        with open(recorded, "rb") as handle:
+            self.assertEqual(b"", handle.read())
+
 
 @needs_git
 class Allowed(support_git.Repo):
