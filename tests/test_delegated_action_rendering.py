@@ -12,7 +12,7 @@ import json
 import os
 import unittest
 
-from tests import support_harness, support_project, test_attach, test_rendering
+from tests import support_harness, support_project, test_attach, test_doctor, test_rendering
 from workbench import cli, doctor, levels, rendering, settings
 
 KEY = "wb run tool check"
@@ -168,6 +168,10 @@ class Rendering(Attached):
             self.assertNotIn(rule, self.permissions().get("ask", []))
 
 class Readers(Attached):
+    def setUp(self):
+        super().setUp()
+        test_doctor.wb_on_path(self)
+
     def effective(self):
         return settings.effective(settings.load(self.guarded), (), (), self.commands())
 

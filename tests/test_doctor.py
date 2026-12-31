@@ -24,6 +24,20 @@ def lines(found):
     return [finding.line for finding in found]
 
 
+def wb_on_path(case):
+    """Put a scratch folder holding a stand-in `wb` first on PATH for the rest of `case`, so the doctor's hook check finds a `wb`
+    (one that is not the store's launcher, a risk and not a problem) whatever the PATH of the shell that runs the suite holds."""
+    holder = tempfile.TemporaryDirectory()
+    case.addCleanup(holder.cleanup)
+    stand_in = os.path.join(holder.name, "wb")
+    with open(stand_in, "w") as handle:
+        handle.write("#!/bin/sh\nexit 0\n")
+    os.chmod(stand_in, 0o755)
+    patcher = unittest.mock.patch.dict(os.environ, {"PATH": holder.name + os.pathsep + os.environ.get("PATH", "")})
+    patcher.start()
+    case.addCleanup(patcher.stop)
+
+
 class TheKey(unittest.TestCase):
     def test_wb_doctor_is_an_agent_safe_key_that_reads_and_defaults_to_none(self):
         key = KEYS["wb doctor"]
@@ -435,6 +449,10 @@ class InAProject(test_rendering.Rendered):
 
     OFFERS = {"wb pin": ("ask", "none"), "wb recover": ("ask", "none"), "approve-plan": ("delegated", "ask"),
               "wb release-approvals": ("ask", "none")}
+
+    def setUp(self):
+        super().setUp()
+        wb_on_path(self)
 
     def doctor(self, *extra):
         out, err = io.StringIO(), io.StringIO()

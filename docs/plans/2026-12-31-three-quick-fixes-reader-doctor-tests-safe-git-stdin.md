@@ -124,6 +124,15 @@ Increment A, at `increment-verdict: delegated`:
   growth-test point as the engine. It found no caller that depends on the exact type. Round 2: no findings.
 - Left for the owner: nothing.
 
+Increment B, at `increment-verdict: delegated`:
+
+- Review engine (`gpt-6.1-terra`, key `increment-2bc15723340a1796`), 1 round of the bound 3: no findings, converged.
+- Reviewer agent (`reviewer`, read only), 1 exchange of 6: no blocking findings. Two notes, not applied: the environment patch
+  restores the whole environment, not PATH alone (harmless in these classes, and the safer behaviour); and the stand-in `wb` only
+  exits, which would hide a failure if a test ever ran it (the doctor's hook check only resolves it, and it found no test that runs
+  it). It checked that no other doctor test in the two files depends on PATH, and that the import of `test_doctor` adds no tests.
+- Left for the owner: nothing.
+
 ## Deferred work
 
 None.
@@ -142,3 +151,14 @@ None.
 - Verification as run: `python3 -B -m unittest tests.test_check tests.test_kit_readers`: 79 tests, OK. `wb check`: no problems.
   `wb run code-work check`: 161 plans, no problems.
 - Not run: nothing else.
+
+### Increment B
+
+- Done: `tests/test_doctor.py` has a function `wb_on_path` that puts a scratch folder holding a stand-in `wb` first on PATH for the
+  rest of a test, restored by a cleanup; `InAProject` and, through an import of `test_doctor`, `Readers` in
+  `tests/test_delegated_action_rendering.py` call it from their set-up.
+- Verification as run: before the change, `env PATH=/usr/bin:/bin /usr/bin/python3 -B -m unittest tests.test_doctor tests.test_delegated_action_rendering`:
+  144 tests, 2 failures (`InAProject.test_a_governing_key_set_looser_is_a_risk_and_the_exit_is_still_zero` and
+  `Readers.test_the_doctor_says_that_the_approval_depends_on_a_hook_it_cannot_see`). After: the same command, 144 tests, OK; and
+  `python3 -B -m unittest tests.test_doctor tests.test_delegated_action_rendering` with the ordinary PATH, OK.
+- Not run: the Linux run over a plain ssh command where the failure was first seen; the PATH-less run on macOS shows the same cause.
