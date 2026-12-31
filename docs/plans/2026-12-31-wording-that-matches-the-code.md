@@ -1,6 +1,6 @@
 # Wording that matches the code
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-31
 Candidate: none (corrections of comments, docstrings, documents and skill text that no longer match what is built)
 Specs: trust-and-approval, action-review, security-review, command-permissions
@@ -169,3 +169,10 @@ None.
   failure, its name not captured; two reruns `Ran 310 tests`, `OK` (no groundwork file changed); groundwork `test_groundwork_module.py`,
   mempalace `test_mempalace_*guidance.py`, code-work `test_codework_skills.py`, review-engine `test_review_increment.py`: `OK`;
   `wb verify packages/workbench`: the 14 modules; `wb check`: no problems; `wb run code-work check`: no problems (156 plans).
+- Committed as `9c3c90b`.
+
+### The plan as a whole
+
+Each increment's recorded verification stands: B changed no file A changed, so nothing was rerun. Completion criteria: 2 and 3 hold
+(the tests, and the mempalace sentence in `AGENTS.md`); 1 holds for every statement but the groundwork title limit, which the owner
+chose to leave out (Increment B above).
