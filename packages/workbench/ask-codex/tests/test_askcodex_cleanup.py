@@ -91,6 +91,10 @@ class Orphan(Process):
         self.stops(signal.SIGTERM, 143)
 
     def test_an_interrupt_kills_the_child_of_a_program_whose_main_process_has_exited(self):
+        if signal.getsignal(signal.SIGINT) == signal.SIG_IGN:
+            # As in the guards test: a runner started in the background ignores interrupts, and the helper it starts
+            # inherits that, so the interrupt is not the helper's to act on.
+            self.skipTest("this runner ignores interrupts, which the helper started from it inherits")
         self.stops(signal.SIGINT, 130)
 
     def test_a_timeout_kills_the_child_of_a_program_whose_main_process_has_exited(self):

@@ -109,6 +109,15 @@ Increment A, at `increment-verdict: delegated`:
   not before: `distribution` is set only by an in-process caller of `cli.main`, and a real run passes none. Round 2: no findings.
 - Left for the owner: nothing.
 
+Increment B, at `increment-verdict: delegated`:
+
+- Review engine (`gpt-6.1-terra`, key `increment-a57fa97bb9777b76`), 1 round of the bound 3: no findings, converged.
+- Reviewer agent (`reviewer`, read only), 1 exchange of 6: no blocking findings. The retry opens the same fixed name with the same
+  flags and folder; a link still fails with `ELOOP`, which is not retried, and the one-link check still runs on the descriptor;
+  the skips are word for word the ask-claude ones. Noted, outside the plan's scope: `open_log` checks neither the owner nor the
+  mode and sets no `O_CLOEXEC`, unlike the action-review store; it is on the owner's list.
+- Left for the owner: removing the 3 stale approval records the release reported.
+
 ## Deferred work
 
 None.
@@ -134,3 +143,30 @@ None.
   `ac12302f1b3b…`). The amended lines had all passed on the same files, so they were not rerun.
 - After the engine's round 1: the new `recover` test had been inserted inside an existing one and taken its scratch-removal
   assertion; the assertion is back where it was. The four level, ask, enroll and recover modules then ran 170 tests, OK.
+- Committed as `6eb0fc2`.
+
+### Increment B (done)
+
+- Built in a scratch copy: `open_log` tries a create that fails with "no such file" again, up to `CREATE_TRIES` (20) opens
+  `CREATE_PAUSE` (5 ms) apart; three tests in `test_todo_drop.py` (`TheLog`): a create answered twice with "no such file"
+  succeeds on the third open; a log that keeps failing is refused after exactly `CREATE_TRIES` opens and keeps the item; another
+  failure is not tried again. The first two failed before the retry (one open, then refused), the third passed (it guards the
+  behaviour that exists). The groundwork todo tests with `-W error` then ran 333, OK, in the scratch copy.
+- The real race: the existing two-drops test, run 300 times in one process, failed 22 times on the code before the change and 0
+  times on the changed code.
+- The two ask-codex interrupt tests, run under a runner that ignores `SIGINT`, failed before the skip and were skipped after it
+  (19 tests, OK, 2 skipped). The whole ask-codex suite cannot run in the scratch copy, which lacks the other packages; on the real
+  tree before the change it ran 122, OK.
+- `docs/specs/todo-list.md`, "The drop log": the retry sentence.
+- The four package files were copied in one pass. The owner released the approvals (digest `ff4cac3a793e30b1ef027bfbd92169bc`,
+  15 approvals, 3 stale records reported); 14 review-engine record paths were acknowledged at `ask` (digest
+  `bc54d6ecc1acbab3019920b18c082e65`); the upgrade ran at `ask` (digest `a7aefbdd41c6c429b391aa7d21adc7cb`): the installed todo
+  helper, the manifest and the `todo` pin.
+- Verification as run on macOS at `6eb0fc2` plus the change, on the real tree after the upgrade: groundwork `test_todo_*.py` with
+  `-W error`: `Ran 333 tests`, `OK`; ask-codex `test_askcodex_*.py`: `Ran 122 tests`, `OK`; `wb verify packages/workbench`: the 14
+  modules; `wb check`: no problems; `wb run code-work check`: no problems (159 plans).
+- Not run: Linux.
+
+### The plan as a whole
+
+Each increment's recorded verification stands: B changed no file A changed, so nothing was rerun.

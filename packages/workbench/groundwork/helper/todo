@@ -79,6 +79,10 @@ GIT_TIMEOUT = 60   # seconds for one git call
 GIT_OUTPUT = 64 * 1024 * 1024   # bytes of one git call's output; a longer one is not used
 LOG = "dropped.log"   # the drop log, in the list's folder; its name is reserved (an item file is ``<id>.md``)
 MAX_LOG = 262144   # bytes; a drop is refused while the log would pass this, and the owner trims the log by hand
+# macOS can answer "no such file" to a create of the drop log that another drop is making at the same moment, so that create is
+# tried again, as the action-review store does.
+CREATE_TRIES = 20
+CREATE_PAUSE = 0.005   # seconds
 LIST_SHOWN = 200  # at most this many lines of a list are printed; the rest is counted
 HEADER_KEYS = ("title", "added", "source", "step", "size", "owner", "about", "anchor", "confirmed")
 SIZES = ("quick", "sitting", "session", "large")
@@ -1908,11 +1912,19 @@ def drop_name(argument):
 
 def open_log(folder):
     """``(descriptor, size)`` of the drop log, opened for appending and made (mode 0600) when it is missing. A link, a file that is not a regular file and a
-    file with more than one link are refused."""
-    try:
-        descriptor = os.open(LOG, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600, dir_fd=folder)
-    except OSError:
-        raise Refused("the drop log cannot be opened (it may be a link or not a file); nothing was dropped")
+    file with more than one link are refused. An open that fails with "no such file", as macOS can answer a create that another drop is making at the
+    same moment, is tried again up to ``CREATE_TRIES`` opens in all, ``CREATE_PAUSE`` apart; any other failure, and the last, refuses."""
+    import time
+    for attempt in range(CREATE_TRIES):
+        try:
+            descriptor = os.open(LOG, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600, dir_fd=folder)
+            break
+        except FileNotFoundError:
+            if attempt + 1 == CREATE_TRIES:
+                raise Refused("the drop log cannot be opened (it may be a link or not a file); nothing was dropped")
+            time.sleep(CREATE_PAUSE)
+        except OSError:
+            raise Refused("the drop log cannot be opened (it may be a link or not a file); nothing was dropped")
     try:
         info = os.fstat(descriptor)
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:

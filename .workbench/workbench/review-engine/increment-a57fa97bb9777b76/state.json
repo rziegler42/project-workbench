@@ -1,0 +1,82 @@
+{
+  "closed": null,
+  "decisions": [],
+  "format": 1,
+  "generation": 1,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-31-three-small-fixes-from-the-triage.md#B",
+  "rounds": [
+    {
+      "at": "2026-12-31T18:06:09Z",
+      "bridge": "ask-codex",
+      "document_sha256": "769d55d4e771e209ca06711bfb8b6095f5b78ffccf86f8e6aa459092e34c9977",
+      "file": "round-1.json",
+      "findings": [],
+      "head": "6eb0fc23d4a42579d7b6cd46e6820802801d9fd3",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 1,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "2644d3a70739df9993eae8a2da172be2f0a912bc00ca9cc9d576e576830a9b5a"
+        ],
+        [
+          ".workbench/workbench/groundwork/helper/todo",
+          "06ebe228341152e77df2cf4628bf228923d9a2aec3f5df6178a457d0937b4553"
+        ],
+        [
+          "docs/specs/todo-list.md",
+          "5da083e2f0866e6562a1bf7496403d613b7c998a80803c6686e41bb6f59e8e95"
+        ],
+        [
+          "packages/workbench/ask-codex/tests/test_askcodex_cleanup.py",
+          "4f32574b295a3f39a90b57f322478ea486b0211f20c5e42f8ecd4ce7785eeebb"
+        ],
+        [
+          "packages/workbench/ask-codex/tests/test_askcodex_guards.py",
+          "0d93b3bb9b969acdea7b34baa51fcd0b32b648e9f6ee87c5206eb3535434c980"
+        ],
+        [
+          "packages/workbench/groundwork/helper/todo",
+          "06ebe228341152e77df2cf4628bf228923d9a2aec3f5df6178a457d0937b4553"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_drop.py",
+          "055f640a4396ce83624d02be600173e8358bf8bdee560da910892974c626d4b6"
+        ],
+        [
+          "workbench/shipped_approvals/packages/1f48cf6f872c8f2215de2625f28b021b0754fdfe498b552b3ebe011afdb12495/approval.json",
+          "837064640a5663ee96757eb022842dfd7e83e936031b7941642f4ee6520ae2cc"
+        ],
+        [
+          "workbench/shipped_approvals/packages/220aca8fe9aa11c1c5066025581f8af6a8d8775536a92debd3d1077812070db2/approval.json",
+          "ac3b050ac72d3ddb417a25a274a1f8dd88b3732f6a83d30d886a37e9217bd625"
+        ],
+        [
+          "workbench/shipped_approvals/packages/773779b33a9ed68565b765786ce7b5cf6342957e32f85c83f8acfb924ff24503/approval.json",
+          "0a34f7989a0ac63ac03c60ad22033e08f9114daebb204cd1473b44a6e97ae71b"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "6a61676495a925c62445610f08b3fc648dcb926713aad81a5178622464fe519d",
+      "usage": {
+        "input_tokens": 140789,
+        "output_tokens": 906,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "3e9d9edcd92b0b97ec013ea2277370194120c1da7d8c21d7c06b53b9caa306ec",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

@@ -4,6 +4,7 @@ Plan ``2026-11-11-todo-list``, Increment C (``docs/specs/todo-list.md``). The he
 synthetic project with a fixed date. The drop log is the file ``dropped.log`` in the list's folder."""
 
 import datetime
+import errno
 import io
 import json
 import os
@@ -261,6 +262,42 @@ class TheLog(Base):
         os.link(self.path("dropped.log"), os.path.join(self.outside, "copy.log"))
         self.assertIn("nothing was dropped", self.refused("drop", "a"))
         self.assertIn("a.md", self.files())
+
+    def log_opens_failing(self, times, error=errno.ENOENT):
+        """``os.open`` that fails with `error` for the first `times` opens of the drop log, as macOS answers a create that
+        another drop is making at the same moment; it counts the opens of the log in ``self.log_opens``."""
+        real = os.open
+        self.log_opens = 0
+
+        def opening(path, *args, **kwargs):
+            if path == todo.LOG:
+                self.log_opens += 1
+                if self.log_opens <= times:
+                    raise OSError(error, os.strerror(error))
+            return real(path, *args, **kwargs)
+        return unittest.mock.patch.object(todo.os, "open", opening)
+
+    def test_a_create_of_the_log_that_macos_answers_with_no_such_file_is_tried_again(self):
+        self.item("a", "Gone")
+        with unittest.mock.patch.object(todo, "CREATE_PAUSE", 0), self.log_opens_failing(2):
+            self.assertEqual(0, self.call("drop", "a")[0])
+        self.assertEqual(3, self.log_opens)
+        self.assertEqual(["dropped.log"], self.files())
+        self.assertIn("\ta\tGone\n", slurp(self.path("dropped.log")).decode("utf-8"))
+
+    def test_the_tries_are_bounded_and_the_last_failure_refuses_the_drop(self):
+        self.item("a", "Kept")
+        with unittest.mock.patch.object(todo, "CREATE_PAUSE", 0), self.log_opens_failing(1000):
+            self.assertIn("nothing was dropped", self.refused("drop", "a"))
+        self.assertEqual(todo.CREATE_TRIES, self.log_opens)
+        self.assertEqual(["a.md"], self.files())
+
+    def test_any_other_failure_to_open_the_log_is_not_tried_again(self):
+        self.item("a", "Kept")
+        with unittest.mock.patch.object(todo, "CREATE_PAUSE", 0), self.log_opens_failing(1, errno.ELOOP):
+            self.assertIn("nothing was dropped", self.refused("drop", "a"))
+        self.assertEqual(1, self.log_opens)
+        self.assertEqual(["a.md"], self.files())
 
     def test_a_log_that_is_not_a_file_is_refused(self):
         self.item("a", "Kept")
