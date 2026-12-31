@@ -6,9 +6,10 @@ import subprocess
 import unittest
 import unittest.mock
 
-from tests import support_harness
+from tests import support_harness, test_projectfs
 from tests.test_attach import Base
-from workbench import check, cli, firstparty, gitindex, harnesses, localmanifest, sources
+from workbench import check, cli, firstparty, gitindex, harnesses, localmanifest, projectfs, sources
+from workbench.wbkit import safefs
 
 LOCAL = localmanifest.PATH
 SETTINGS = ".fixture/settings.local.json"
@@ -645,6 +646,40 @@ class Tracked(Clone):
         self.assertNotIn("‮", err)
         for line in err.splitlines():
             self.assertTrue(line.startswith(("problem: ", "warning: ")), line)
+
+
+class TooLarge(test_projectfs.Fixture):
+    """The project reader refuses a file over its bound with its own error, which the document check tells apart by type."""
+
+    def setUp(self):
+        super().setUp()
+        self.path = os.path.join(self.root, "big")
+        original = safefs.MAX_FILE_BYTES
+        safefs.MAX_FILE_BYTES = 10
+        self.addCleanup(setattr, safefs, "MAX_FILE_BYTES", original)
+
+    def test_a_file_over_the_bound_is_refused_as_too_large(self):
+        with open(self.path, "wb") as handle:
+            handle.write(b"x" * 20)
+        with self.assertRaises(projectfs.FileTooLarge) as caught:
+            self.writer().read_file("big")
+        self.assertTrue(str(caught.exception).startswith("file too large"))
+
+    def test_a_file_that_grows_past_the_bound_after_its_size_check_is_refused_as_too_large(self):
+        with open(self.path, "wb") as handle:
+            handle.write(b"x" * 5)
+        real = projectfs.Writer._open_regular
+
+        def open_then_grow(writer, name, dirfd, shown):
+            got = real(writer, name, dirfd, shown)   # the size check sees 5 bytes
+            with open(self.path, "ab") as handle:
+                handle.write(b"x" * 15)
+            return got
+
+        with unittest.mock.patch.object(projectfs.Writer, "_open_regular", open_then_grow):
+            with self.assertRaises(projectfs.FileTooLarge) as caught:
+                self.writer().read_file("big")
+        self.assertTrue(str(caught.exception).startswith("file too large"))
 
 
 if __name__ == "__main__":

@@ -52,6 +52,11 @@ class MarkerMissing(safefs.SafeFsError):
     """The install marker is not there (as opposed to being unreadable or in the way)."""
 
 
+class FileTooLarge(safefs.SafeFsError):
+    """The reader (``read_file``, and the reads of ``git_entry``, ``git_bytes`` and ``replace_file``) refused a file over
+    ``safefs.MAX_FILE_BYTES``: from its size when opened, or because it grew past the bound while it was read."""
+
+
 def exclude_line(entry):
     """The line `add_exclude` writes for `entry`: the literal path, anchored with a leading ``/``.
 
@@ -295,8 +300,8 @@ class Writer:
                 # A name that is also another path may be a file outside the project.
                 raise WriteConflict("the file has more than one hard link: %s" % shown)
             if opened.st_size > safefs.MAX_FILE_BYTES:
-                raise safefs.SafeFsError("file too large (%d bytes, limit %d): %s"
-                                         % (opened.st_size, safefs.MAX_FILE_BYTES, shown))
+                raise FileTooLarge("file too large (%d bytes, limit %d): %s"
+                                   % (opened.st_size, safefs.MAX_FILE_BYTES, shown))
         except BaseException:
             os.close(fd)
             raise
@@ -316,7 +321,7 @@ class Writer:
         except OSError as exc:
             raise _os_error("read", shown, exc)
         if total > limit:
-            raise safefs.SafeFsError("file too large (over %d bytes): %s" % (limit, shown))
+            raise FileTooLarge("file too large (over %d bytes): %s" % (limit, shown))
         return b"".join(chunks)
 
     def read_file(self, rel):

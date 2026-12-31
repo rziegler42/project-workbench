@@ -201,14 +201,13 @@ def _pointers(writer, tracked, found):
     for path in documents[:MAX_DOCUMENTS]:
         try:
             state = writer.read_file(path)
-        except safefs.SafeFsError as exc:
+        except projectfs.FileTooLarge:
             # The reader refuses a file over its own bound (``safefs.MAX_FILE_BYTES``), from its size before it reads
-            # it; that document is over the bound for one too, so it is named like one.
-            if str(exc).startswith("file too large"):
-                problems.append("%s: larger than %d bytes, so it was not looked at"
-                                % (_shown(path), MAX_ONE_DOCUMENT_BYTES))
-            else:
-                unread += path not in tracked.links
+            # it or because it grew past it while read; that document is over the bound for one too, so it is named like one.
+            problems.append("%s: larger than %d bytes, so it was not looked at" % (_shown(path), MAX_ONE_DOCUMENT_BYTES))
+            continue
+        except safefs.SafeFsError:
+            unread += path not in tracked.links
             continue
         if state is None:
             continue
