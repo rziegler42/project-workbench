@@ -156,6 +156,17 @@ Increment A, at `increment-verdict: delegated` (the plan reported delegable):
   recorded at ask.
 - Left for the owner: the stale approval records the releases of this increment left untracked, and two committed ones from before it.
 
+Increment B, at `increment-verdict: delegated`:
+
+- Reviewers: the `reviewer` agent, and the review engine (`gpt-6.1-terra`, key `increment-b2f70c645aba2444`), both on the final files.
+- Rounds: 2 of 3. The engine converged in both rounds with no meaningful findings. The reviewer agent's round 1 raised two findings, and
+  its round 2 found no blocking findings.
+- Findings applied: the new `state` docstring wrongly counted an anchor older than a cut walk as unused, and the comment on its unknown
+  return said "not in the walk" (blocking); both now name an anchor off HEAD or not placed by git. A `todo-triage.md` sentence still said a
+  start "outside the walk" makes the count unknown; it now names the start that cannot be placed.
+- Findings not applied: an older inline comment on the placed anchors of a group names only an anchor off HEAD (not blocking, outside
+  the plan's scope); it is on the owner's list.
+
 ## Deferred work
 
 - One batched git call for the anchors older than a cut walk, if a large list makes `review` slow.
@@ -183,3 +194,18 @@ Increment A, done:
 - Known flake: `TheLog.test_two_drops_at_once_leave_two_whole_lines` failed once in a scratch run on macOS (a log line lost in a
   concurrent first create). It is older than this plan, already on the owner's list, and passed in every real-tree run.
 - Not done here: increment B.
+
+Increment B, done:
+
+- `todo` helper: when the ancestor check of a commit fails, the reason now reads "git could not place its anchor or confirmed commit";
+  "its anchor or confirmed commit is not in the history of HEAD" is kept for a commit off HEAD. The `find_start`, `state` and
+  `review_touched` docstrings and comments name what makes a start unknown: a commit off HEAD, one git could not place, or commit
+  dates out of order.
+- Tests in `test_todo_review.py`: the reason when the ancestor check fails, which failed before the code with the old reason; and an
+  item whose start is unknown from commit dates out of order, listed apart from the touched items, which passed before any change, as
+  it guards code that exists.
+- Spec: `todo-triage.md`, the count's unknown cases and "Placing a hash".
+- Verification, as run in this tree after the owner's last release and `wb upgrade`: the same todo tests, Ran 330 tests, OK;
+  `wb verify packages/workbench`: 14 modules listed; `wb check`: no problems; `wb run code-work check`: 157 plans, no problems. This run
+  of the todo tests on the code A left also confirms A's verification, as the plan says; nothing else was rerun.
+- Not run: the suite on Linux.

@@ -1,0 +1,125 @@
+{
+  "closed": null,
+  "decisions": [],
+  "format": 1,
+  "generation": 2,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-31-todo-helper-fixes-from-the-triage-reviews.md#B",
+  "rounds": [
+    {
+      "at": "2026-12-31T16:54:01Z",
+      "bridge": "ask-codex",
+      "document_sha256": "a61f4531330477919d6cff687ee258be9cf189cd2feff8d143e2604277e0ac81",
+      "file": "round-1.json",
+      "findings": [],
+      "head": "cf74d49cbce1c8657ec7c31f673aefb4db40fe45",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 1,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "3add24be8e493d75f6627283cd826efabf2b993ac10c099c199453da1278efca"
+        ],
+        [
+          ".workbench/workbench/groundwork/helper/todo",
+          "e67425dd777c4a043919c5330eb051b0252646fb85955331d06804c913c6a062"
+        ],
+        [
+          "docs/specs/todo-triage.md",
+          "c42a53602e247f09229f653ef38354a6a8de76b354caef59a5cda37e54fa4e97"
+        ],
+        [
+          "packages/workbench/groundwork/helper/todo",
+          "e67425dd777c4a043919c5330eb051b0252646fb85955331d06804c913c6a062"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_review.py",
+          "30122004ac1eca514336b26a03ab7b3acf3fa2cb1f00bf1318d4d6a759ca9c82"
+        ],
+        [
+          "workbench/shipped_approvals/packages/275a033eebef8e3c9bfaa5516da9bd7ce36aab34aa7df0a791aa1291612085cf/approval.json",
+          "26eb1f240f9b2c793f407cb2b7a92d5b859bb6d67dedf546eca0b2656eeeda9a"
+        ],
+        [
+          "workbench/shipped_approvals/packages/731b481c4bcbb965a9ddc0c7d68ce3acd7a683b6bfe2f44432efd90099e94a56/approval.json",
+          "a6ed45419c642eaff298d2caffed610ef5a04a2e44389a754b188247d8de808d"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "7f668fbeed611f8332a79f1ed9de3d25248b7df3bb6004b3fe9109f8e21f099b",
+      "usage": {
+        "input_tokens": 208685,
+        "output_tokens": 1035,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    },
+    {
+      "at": "2026-12-31T16:58:18Z",
+      "bridge": "ask-codex",
+      "document_sha256": "a61f4531330477919d6cff687ee258be9cf189cd2feff8d143e2604277e0ac81",
+      "file": "round-2.json",
+      "findings": [],
+      "head": "cf74d49cbce1c8657ec7c31f673aefb4db40fe45",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 2,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "56a4c69f0fe69450238616557741bf680608c0e1adfbd8961f45685bb218bc83"
+        ],
+        [
+          ".workbench/workbench/groundwork/helper/todo",
+          "7e1a5e47df7d63e0033ac641cda459f359142bab02db3d595fdb29a97755df0e"
+        ],
+        [
+          "docs/specs/todo-triage.md",
+          "1adfa16f8220f8679ad77e8f3b22f7250cd625a0b8f69c59addb9fd18cfeeee6"
+        ],
+        [
+          "packages/workbench/groundwork/helper/todo",
+          "7e1a5e47df7d63e0033ac641cda459f359142bab02db3d595fdb29a97755df0e"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_review.py",
+          "30122004ac1eca514336b26a03ab7b3acf3fa2cb1f00bf1318d4d6a759ca9c82"
+        ],
+        [
+          "workbench/shipped_approvals/packages/6c6f275aaf09bb0fe831933cca554e05e9f305e7fa5d7ff7304bbcefda0f4866/approval.json",
+          "36f825518bbdbb4755637b973a5300dc4e94e6ee297ccfead39b0991b2fc8e42"
+        ],
+        [
+          "workbench/shipped_approvals/packages/f39f1478a0b638603b319e81f82df8e15a9ea288f87d69a6fd55281921fbb765/approval.json",
+          "460b6cedb42ca5ace2c1b0308bb4e2ebae320958fb80e5bd9b87192e8088a8af"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "b94ac2120fa1dc6d30c9eedb13ec2ccef71de6d2e786b47386cfacdd5312a11f",
+      "usage": {
+        "input_tokens": 138239,
+        "output_tokens": 737,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "9e81cb69cc22f4036003fa5c5c2f6928af43130ccc0e0e4b089757995afaafa0",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

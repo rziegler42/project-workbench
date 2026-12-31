@@ -159,7 +159,8 @@ a document name; both pass the credential scan. [call]
   alone counts as the first commit dated after that day, as the `added` date does for an item with no anchor; with no such commit the
   later work is zero. A `confirmed` whose date is not `YYYY-MM-DD`, or whose hash is not a commit, is not used: the item is measured and
   ordered as if it had never been confirmed, and the report says so. The count is `unknown`, and says
-  so, when the start, or the commits of the item's plan, lie outside the walk (below). What the item is about, as files:
+  so, when the start cannot be placed (a commit off `HEAD` or one git could not place, or commit dates out of order), or the commits of
+  the item's plan lie outside the walk (below). What the item is about, as files:
   - for a `path:`, that path;
   - for a plan, the files changed by the commits whose `Plan:` trailer names that plan (or that increment, for `#<label>`), less the files
     that more than a quarter of the plans in the walk changed, so that files every plan touches, such as `AGENTS.md`, do not count;
@@ -298,11 +299,12 @@ above, it is what holds; where it gives a number they did not, the helper's cons
   block add the rule never to run a command with an ID or a reference that holds a character outside `[A-Za-z0-9:#._/-]`, and to stop and
   tell the owner instead.
 - **Placing a hash.** Each hash an item records is placed as in the walk, older than the walk (one fixed `git merge-base --is-ancestor`
-  call), or off `HEAD`. Later work is counted over the commits that `git log` (its default order, newest commit date first) lists before
-  the start. An item whose start is older than a cut walk counts its later work as "at least" the count in the walk. With merges in the
-  history either count is an estimate: a commit listed before the start need not descend from it, and a merge commit lists no files of
-  its own (the walk passes no `-m`), so only the commits on its branches count. A start that cannot be placed (a commit not in the history of `HEAD`) makes
-  the item's start unknown, and its counts `unknown`.
+  call), off `HEAD`, or unknown when that call fails. Later work is counted over the commits that `git log` (its default order, newest
+  commit date first) lists before the start. An item whose start is older than a cut walk counts its later work as "at least" the count
+  in the walk. With merges in the history either count is an estimate: a commit listed before the start need not descend from it, and a
+  merge commit lists no files of its own (the walk passes no `-m`), so only the commits on its branches count. A start that cannot be
+  placed makes the item's start unknown, and its counts `unknown`, with the reason "its anchor or confirmed commit is not in the history
+  of HEAD" for a commit off `HEAD` and "git could not place its anchor or confirmed commit" when the call failed.
 - **The report.** A status superseded in part is read in both forms the decisions use. A successor's name is printed only in ASCII and
   only when git tracks it. An item is grouped under every reference it has. A plan with no commits in the walk says "no commits of the
   plan". Every `unknown` is printed with its reason. `review --touched-by plan:<stem>` lists apart, under "start unknown, not checked: N",

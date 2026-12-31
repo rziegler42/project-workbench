@@ -703,6 +703,17 @@ class CutWalk(History):
             self.review()
             self.assertEqual([], [call for call in calls if call[:1] == ["merge-base"]])
 
+    def test_the_reason_for_unknown_says_git_could_not_place_a_commit_when_the_ancestor_check_fails(self):
+        self.anchored("a", "Alpha", "path:src/alpha.py")
+        real = todo.run_git
+
+        def failing(root, args, *rest, **more):
+            return None if args[:1] == ["merge-base"] else real(root, args, *rest, **more)
+        with unittest.mock.patch.object(todo, "run_git", failing):
+            with self.cut(1):
+                line = self.line_of(self.review(), "a")
+        self.assertIn("later work: unknown (git could not place its anchor or confirmed commit)", line)
+
     def test_the_reason_for_unknown_is_dates_out_of_order(self):
         self.commit("Backdated", {"src/alpha.py": "back\n"}, when=D(2026, 10, 1))
         self.item("b", "Back", added="2026-10-10", about="path:src/alpha.py")
@@ -854,6 +865,12 @@ class TouchedByCap(History):
         self.anchored("known", "Known", "path:src/promo.py")
         self.item("off", "Off", added="2026-09-22", about="path:src/promo.py", anchor=side)
         self.check_start_unknown("off")
+
+    def test_an_item_whose_start_is_unknown_from_commit_dates_out_of_order_is_not_listed_as_touched(self):
+        self.anchored("known", "Known", "path:src/promo.py")
+        self.commit("Backdated", {"src/backdated.py": "back\n"}, when=D(2026, 9, 1))
+        self.item("odd", "Odd", added="2026-09-22", about="path:src/promo.py")
+        self.check_start_unknown("odd")
 
     def test_an_item_with_an_off_head_confirmed_commit_is_not_listed_as_touched(self):
         side = self.side_commit()

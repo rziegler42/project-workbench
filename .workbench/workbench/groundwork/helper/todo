@@ -1323,8 +1323,9 @@ class Context:
         return False
 
     def state(self, reference, anchors, unplaced=False):
-        """``(word, printed)`` for the target of a group. `anchors` are the usable anchors of its items that lie in the walk, for a path;
-        `unplaced` says that an item has an anchor outside the walk, which is not used, so the state cannot be ``not-yet`` or ``absent``."""
+        """``(word, printed)`` for the target of a group. `anchors` are the usable anchors of its items, for a path: those in the walk or
+        older than it. `unplaced` says that an item has an anchor off HEAD or not placed by git, which is not used, so the state cannot be
+        ``not-yet`` or ``absent``."""
         self.repository.tracked()
         if not self.repository.ok or not self.repository.tracked_known:   # never "missing" or "absent" when git did not say what it tracks
             return "unknown", "unknown"
@@ -1352,7 +1353,7 @@ class Context:
         if any(existed):
             return "gone", "gone"
         if None in existed or unplaced or expired():
-            return "unknown", "unknown"   # git could not say, an anchor is outside the walk, or the time bound was passed
+            return "unknown", "unknown"   # git could not say, an anchor is off HEAD or not placed, or the time bound was passed
         return "not-yet", "not-yet"
 
     def printable_plan(self, stem):
@@ -1434,7 +1435,8 @@ class Entry:
 
     def find_start(self, context):
         """``(kind, count)``: the later of the anchor and the confirmed commit, as how many of the newest commits lie after it. `kind` is
-        ``exact``, ``at-least`` (a day before every commit of a cut walk) or ``unknown`` (a commit outside the walk, or no walk)."""
+        ``exact``, ``at-least`` (a day before every commit of a cut walk) or ``unknown`` (a commit not in the history of HEAD, one git could
+        not place, commit dates out of order, or no walk)."""
         if not context.known:
             self.reason = TIME_BOUND if expired() else "no history to read"
             return ("unknown", 0)
@@ -1443,7 +1445,9 @@ class Entry:
             if value is not None:
                 count = context.count_after(value)
                 if count is None:
-                    self.reason = TIME_BOUND if expired() else "its anchor or confirmed commit is not in the history of HEAD"
+                    self.reason = TIME_BOUND if expired() else (
+                        "its anchor or confirmed commit is not in the history of HEAD" if context.place(value) == "off"
+                        else "git could not place its anchor or confirmed commit")
                 found.append(("unknown", 0) if count is None else ("exact", count) if context.place(value) == "walk" else ("at-least", count))
         if self.confirmed_day is not None and self.confirmed_hash is None:
             found.append(self.day_start(context, self.confirmed_day.isoformat()))
@@ -1454,7 +1458,7 @@ class Entry:
                 self.notes[self.notes.index("anchor not used")] = "anchor not used; measured from after %s" % self.fields["added"]
             found.append(self.day_start(context, self.fields["added"]))
         if not found or any(start[0] == "unknown" for start in found):
-            return ("unknown", 0)   # a start that cannot be placed (a commit not in the history of HEAD) makes the whole start unknown
+            return ("unknown", 0)   # a start that cannot be placed (off HEAD, not placed by git, or dates out of order) makes it all unknown
         return min(found, key=lambda start: (start[1], start[0] == "exact"))   # the later start; at a tie, "at least"
 
     def day_start(self, context, day):
@@ -1689,7 +1693,9 @@ def review_run(args, out, cwd):
 
 
 def review_touched(out, plan, entries, context):
-    """The items, other than those about `plan` itself, whose files the plan's commits changed after the item's start."""
+    """The items, other than those about `plan` itself, whose files the plan's commits changed after the item's start. An item whose start
+    is unknown (an anchor or confirmed commit off HEAD or not placed by git, or commit dates out of order) is not listed as touched; when
+    the plan's commits changed its files at all, it is listed apart, under "start unknown, not checked"."""
     out.write("== items whose files %s changed, other than its own\n" % plan.text())
     if not context.known:
         out.write("there is no history to read here\n")
