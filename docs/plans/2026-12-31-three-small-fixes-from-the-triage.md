@@ -1,6 +1,6 @@
 # Three small fixes from the triage
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-31
 Candidate: none (defects found by earlier reviews and confirmed by the triage of 2026-12-31)
 Specs: todo-list
@@ -169,4 +169,5 @@ None.
 
 ### The plan as a whole
 
-Each increment's recorded verification stands: B changed no file A changed, so nothing was rerun.
+Each increment's recorded verification stands: B changed no file A changed, so nothing was rerun. Completed in `6eb0fc2` (A) and
+`98840f9` (B).
