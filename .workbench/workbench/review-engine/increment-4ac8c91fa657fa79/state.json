@@ -1,0 +1,66 @@
+{
+  "closed": null,
+  "decisions": [],
+  "format": 1,
+  "generation": 1,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-31-run-increment-wording-for-wb-settings-and-record-paths.md#A",
+  "rounds": [
+    {
+      "at": "2026-12-31T21:44:35Z",
+      "bridge": "ask-codex",
+      "document_sha256": "b3ccbfbc218e42577af812f369ee6d7fc0495b41a8de068d0ad9cadfc00ff440",
+      "file": "round-1.json",
+      "findings": [],
+      "head": "6ba6993888747bd050b56957c2fe619bd4a00cca",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 1,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "b3613b5e7a31a0c93d33c4905e4c2c909c14ebc2d0e3ec30375a2901b9f1942a"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "0b89684b630902fcdb855ece3ddc814239aec9bbd29fa886ddf3bdd33f6b46a2"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "0b89684b630902fcdb855ece3ddc814239aec9bbd29fa886ddf3bdd33f6b46a2"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_module.py",
+          "88d04ab6311ea179cd0fd9f95c54b7616bc4d83449216314fd142cdd21ae20f5"
+        ],
+        [
+          "workbench/shipped_approvals/packages/7acd0403b67193e5c71b85cd80a0cc921a080d3888971468ebe12f404ec633dc/approval.json",
+          "f86f705430b4f9180d79906de60a4aee234cbb0d44e9b9152556899d613c235f"
+        ],
+        [
+          "workbench/shipped_approvals/packages/9bfef52bd9482d52d3b7f8be3c1ce42600dcdbb9c45c97f2fcb891a5bb49a495/approval.json",
+          "be894e4a0f619597d3904d3c0c58a03faf72e277c40f93047f76a86155ae93f7"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "53eecb98de606b5e5ac9671af139dfe814f99b32b112a474d3e349211d852578",
+      "usage": {
+        "input_tokens": 78885,
+        "output_tokens": 563,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "5810952e2e75620195180e521a12ad52b27e2975a40e9c33010d3fb8986f5e19",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

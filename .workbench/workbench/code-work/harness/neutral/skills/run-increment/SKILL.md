@@ -27,15 +27,15 @@ only the owner's approval of the plan does.
 6. Review is mandatory. The reviewed list is the files the increment changed, other than the plan file and the review's own
    files. Follow `request-review` to ask a reviewer about it, then `evaluate-findings` to judge what comes back. Fix the findings
    you apply and rerun the checks the fix affects.
-7. Run `wb settings` and read the line `level increment-verdict:`; run it alone, as one command. At `delegated` or `none`, run
+7. Run `wb settings` and read the line `level increment-verdict:` from its whole output; run it alone, as one command. At `delegated` or `none`, run
    `wb run code-work delegable <plan>`: unless it reports the plan delegable, the level reads as `block`. At `delegated` with no
    module that provides `peer-review`, report and wait. At `delegated`, the engine reviews too, but not for a plan-only increment (step 10): run
    `wb run --provides peer-review review-engine review-increment '<plan>#<label>' --head <hash> -- <path>...` with the current HEAD,
    read as `commit-changes` reads the current commit, and the reviewed list, judge and record each finding as `evaluate-findings` says, and repeat until
    `wb run --provides peer-review review-engine convergence '<plan>#<label>'` says converged. If a fix follows a finding from either
    reviewer, both review the final files again. Give `<plan>#<label>` single-quoted in every call.
-8. Count the review rounds and the exchanges against the caps that `wb settings` prints, per increment and per reviewer, and the
-   engine's rounds against its bound. Stop and report at the round cap, when the same finding twice comes back, and when there is no reply.
+8. Count the review rounds and the exchanges, per increment and per reviewer, against the caps that `wb settings` prints: run it
+   alone, as one command, and read the cap lines from its whole output. Count the engine's rounds against its bound. Stop and report at the round cap, when the same finding twice comes back, and when there is no reply.
 9. Write what you did, the verification you ran and what you did not run, any recommendation the owner declined and the reason,
    what was not done and the review outcome under `## Result` in the plan, and the review record, with the edit tools only:
    never by appending through a command or a script.
@@ -52,8 +52,8 @@ only the owner's approval of the plan does.
      the plan, as step 6 says. Once its last round has no blocking finding, run no engine round and no increment check; run
      `wb plan-status <plan>` just before the commit and change no file between them. Commit the plan file alone only if it
      says `approved`; any other reading is a missing approval and stops the run.
-   - At `none`, for a plan reported delegable, once your own review has converged on the final files: run no engine round and
-     no increment check, and commit the reviewed list, the plan file and, if any, the changed files `record-paths` prints.
+   - At `none`, for a plan reported delegable, once your own review has converged on the final files: run no engine round and no increment check, and
+     commit the reviewed list, the plan file and, if any, the changed files `record-paths` prints: if `record-paths` refuses with "there is no review of", there are none; any other refusal stops the run.
    - Then start the next increment. After the last one, run the whole-plan verification and set the status to `Completed`; commit
      the plan file alone, with the last increment's `Plan:` trailer, while `wb plan-status <plan>` says `approved`, with no
      engine round and no check, and report.

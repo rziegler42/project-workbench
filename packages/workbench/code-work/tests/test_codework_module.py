@@ -107,6 +107,17 @@ class Declaration(unittest.TestCase):
             self.assertIn(clause, text)
         self.assertNotIn("Until this skill gives the route for those two levels", text)
 
+    def test_run_increment_reads_wb_settings_whole_and_reads_a_record_paths_refusal_at_none(self):
+        """Plan `2026-12-31-run-increment-wording-for-wb-settings-and-record-paths`: steps 7 and 8 say what the other skills say
+        about `wb settings`, and the `none` bullet of step 10 says how to read a refusal of `record-paths`."""
+        text = " ".join(neutral_tree()[os.path.join("skills", "run-increment", "SKILL.md")].decode("utf-8").split())
+        for clause in ("Run `wb settings` and read the line `level increment-verdict:` from its whole output; run it alone, as one "
+                       "command.",
+                       "against the caps that `wb settings` prints: run it alone, as one command, and read the cap lines from its "
+                       "whole output.",
+                       'if `record-paths` refuses with "there is no review of", there are none; any other refusal stops the run.'):
+            self.assertIn(clause, text)
+
     def test_the_declared_names_are_the_ones_the_spec_tables_list(self):
         with open(os.path.join(ROOT, "docs", "specs", "code-work.md"), encoding="utf-8") as handle:
             spec = handle.read()
