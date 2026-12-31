@@ -1,6 +1,6 @@
 # Spec wording that matches the code
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-31
 Candidate: none (corrections of spec and test text that no longer match what is built)
 Specs: code-work, command-permissions, clone-enrollment, module-boundary, trust-and-approval, review-profiles, safe-git, harness-rerender, harness-modules
@@ -120,4 +120,4 @@ None.
 
 ### The plan as a whole
 
-The increment's recorded verification is the plan's; nothing was rerun.
+The increment's recorded verification is the plan's; nothing was rerun. Completed in `69fc247`.
