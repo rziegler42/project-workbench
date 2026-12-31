@@ -75,7 +75,8 @@ needs in order to read untrusted repository content safely and to report:
 - the owner's git identity, `Name <email>` (`wbkit/identity.py`, plan `2026-10-29-accept-decision-at-ask`, Increment B): the reader,
   its grammar and its limits are those of `trust-and-approval.md`, "The approver and how it was authorized",
   moved from the installer so that a module helper that writes an approver's name and the installer share one implementation
-  (rule 5 below: the installer and the `groundwork` helper both need it; no helper uses it yet). The installer's `identity` module
+  (rule 5 below: the installer and the `groundwork` helper both need it, and the `groundwork` helper uses it to name the
+  approver of `accept`). The installer's `identity` module
   re-exports the kit's names. It adds a
   module to the kit and changes none that a helper imports, so it needs no new API number;
 - the owner's review profile file (`wbkit/profiles.py`, plan `2026-11-04-review-profiles`, Increment B; `review-profiles.md`): one strict
@@ -95,9 +96,9 @@ needs in order to read untrusted repository content safely and to report:
   characters, shown in three groups of four), the three lines that end every such request, and the check of one answer
   (typed-ahead input discarded, at most 200 characters read, ASCII spaces, tabs and line ends around it and the spaces inside
   removed, letters compared without case). The installer's owner-run commands and a helper that asks the owner at a
-  terminal share it (rule 5 below: the installer and the `groundwork` helper both need it; no helper uses it until
-  increment C of that plan). It adds a module to the kit and changes none that a helper imports, so it needs no new API
-  number;
+  terminal share it (rule 5 below: the installer and the `groundwork` helper both need it; since increment C of that plan the
+  `groundwork` helper uses it for `accept` at a terminal). It adds a module to the kit and changes none that a helper
+  imports, so it needs no new API number;
 - the report form of a module check (below) and the exit-code convention.
 
 Rules for the kit:
@@ -471,7 +472,9 @@ installer from there.
   the test. It skips `workbench/shipped_approvals` and `__pycache__`, and fails on an
   unreadable or oversized file and on a symlinked directory. It cannot see a name built at run time or split
   across lines, and it ignores words of fewer than three characters.
-- With `packages/` emptied, the installer's own tests pass and none is skipped for want of a package.
+- With `packages/` emptied, the installer's own tests pass and none is skipped for want of a package. Since decision
+  `2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions` a test may name a first-party module, so only a run
+  with `packages/` emptied shows whether this still holds.
 - A Python helper run by the launcher gets `sys.argv` as above, its exit code reaches the caller
   unchanged, and a helper that raises is not hidden by the runner. A `wbkit.py` in the project, in the
   current directory, beside the helper or on `PYTHONPATH` is never imported in place of the workbench's

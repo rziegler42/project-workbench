@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "docs/specs/command-permissions.md:1303",
+      "problem": "The statement that a compound command containing the key word but no launcher letters passes is too broad. The gap rule can still refuse such a command: for example, `* install && true` is refused for `wb install` because the wildcard can represent the launcher.",
+      "severity": "major",
+      "suggestion": "Limit the passing claim to the literal compound example, or qualify it to account for expansions, patterns and escapes checked by the gap rule."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "One gate behavior is described too broadly; the other reviewed changes have no confirmed findings.",
+  "verdict": "changes_needed"
+}

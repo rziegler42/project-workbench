@@ -976,7 +976,8 @@ area, therefore does not get a shell. It is given a **dedicated tool**.
 - A neutral rule list that contains an `allow` entry is rejected.
 - After attach, the rendered local settings deny writes to the guarded store and deny
   the command that records an approval, for a harness that provides `permissions`.
-- A hook appears only if the module ships it under `harness/<name>/`, and it is listed
+- A module hook (the edit, command and agent gate hooks the installer renders itself are outside this criterion) appears only
+  if the module ships it under `harness/<name>/`, and it is listed
   at approval, or if a first-party module declares it in `hooks` for that harness, for an
   event the harness layout lists in `module_events`. A status line appears only if a
   first-party module declares one in `status_line` for that harness, the owner's settings

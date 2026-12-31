@@ -303,7 +303,10 @@ reports the effective values. The owner may also set a key, `approve-plan` among
 allow; they do not make a checkpoint delegable until the installer builds it, and the installer builds `delegate` for
 `approve-plan` and `increment-verdict` only. For `increment-verdict` the installer reads the level and nothing more: the route
 at `delegated` and `none` is the `run-increment` skill's, with the review engine's review of an increment and
-`wb increment-check` (built by increments D to F of that plan; "The increment loop", step 5).
+`wb increment-check` (built by increments D to F of that plan; "The increment loop", step 5). A plan-only increment is the
+exception: at `delegated` it is committed like the plan close, after the `reviewer` agent's review of what was written into the
+plan, with no engine round and no increment check (the same step; decision
+`2026-12-27-an-increment-that-changes-only-the-plan-is-committed-like-the-close`).
 `delegated` is proven by the owner's live trial (increment G of that plan, 2026-12-08; its Result holds the evidence): the
 engine's reviewer read an uncommitted change and named a defect planted in it, and the agent carried a two-increment plan from
 one increment to the next. In Claude Code each commit still asks the owner, because the rendered harness puts
@@ -673,8 +676,9 @@ effect for `approve-plan` since increment D of `2026-10-23-delegated-approval`, 
   of `increment-verdict` (the two lists, the engine's rounds by capability, `wb increment-check` just before the commit, the
   stops that hold at every level), the engine as second reviewer in `request-review`, recording an engine round's findings in
   `evaluate-findings`, the stop on any security finding in both, and `delegate-approval`'s rule that `delegated` reaches
-  `increment-verdict` only as `run-increment` says. `run-increment` may run to 80 lines. Limits: the skills are advice; nothing
-  forces an agent to run the check or to leave the files alone between the check and the commit.
+  `increment-verdict` only as `run-increment` says. `run-increment` may run to 85 lines (the bound `test_codework_skills.py`
+  holds now; 80 when this was built). Limits: the skills are advice; nothing forces an agent to run the check or to leave the
+  files alone between the check and the commit.
 - Shown, from plan `2026-12-08-continue-increments-without-the-owner`, increment G (the owner's live trial, 2026-12-08): at
   `delegated`, in a throwaway project, the agent carried a two-increment plan from A to B; the engine's first round on B
   recorded the hash of an uncommitted, defective `calc.py` that no commit holds and named the defect; both increment checks

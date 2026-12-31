@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "docs/specs/command-permissions.md:1302",
+      "problem": "The statement that a single-word key is read as a launcher followed by its word omits the `approve-plan` exception. The gate reads that key as the word alone, so a compound command containing it can be refused even without a launcher.",
+      "severity": "major",
+      "suggestion": "Qualify the launcher-and-word rule to exclude `approve-plan`, and state that the example describes the behavior for `wb release-approvals`."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The changes match the increment except for an overgeneralization of the command gate’s single-word key behavior.",
+  "verdict": "changes_needed"
+}

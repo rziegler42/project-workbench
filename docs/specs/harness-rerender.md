@@ -179,6 +179,10 @@ built it also took their hashes and the entries of new files: [`harness-refresh.
 - **The shared settings file.** The record watches it. A re-render records it as it is now and does not write it, so the plan names
   it (path, old and new hash) when its recorded hash moves, because otherwise a change to it after attach would become accepted
   without the owner seeing it. The note shows hashes, not content.
+- **A harness module that differs from attach.** When the tree or the version of the harness module staged now is not the one the
+  local manifest recorded at attach (`rerender.harness_differs`), the preview notes "the harness module differs from the one
+  recorded at attach". It is a note, not a refusal: the re-render still goes ahead, compares the files with what the staged harness
+  module renders, and leaves the manifest's harness fields as attach wrote them.
 - **A failed write.** Nothing is written when the first replacement fails (a conflict, for example): exit 1. A failure after one
   replacement is exit 3 with the written and not-written lists, read against the disk, so a file renamed just before an interrupt is
   listed as written. An interrupt once the writes begin is exit 3 even if nothing was renamed yet; 130 is only before they begin.

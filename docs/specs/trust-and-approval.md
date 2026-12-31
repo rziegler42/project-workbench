@@ -193,7 +193,10 @@ The checkpoints that `delegate` can take effect for are `approve-plan` and, sinc
 `2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax`, `increment-verdict`, the verdict on an increment's
 review. That decision says what its delegate needs: both reviewers' reviews converged on the files committed, on a profile
 the owner allows, as `wb increment-check` (increment E of `2026-12-08-continue-increments-without-the-owner`; below, "The
-increment check") checks. At `none` the owner removes the second reviewer, and the agent's own review is still mandatory. `delegated` is
+increment check") checks. A plan-only increment, one that changed no file but its plan and that the engine has no review of,
+needs only the `reviewer` agent's review of what was written into the plan, with no engine round and no check, and is committed
+while `wb plan-status` says `approved` (decision `2026-12-27-an-increment-that-changes-only-the-plan-is-committed-like-the-close`).
+At `none` the owner removes the second reviewer, and the agent's own review is still mandatory. `delegated` is
 proven by the owner's live trial (increment G of that plan, 2026-12-08): the engine's reviewer read an uncommitted change and
 named a defect planted in it. In Claude Code each commit still asks the owner (`code-work.md`, "Checkpoints").
 

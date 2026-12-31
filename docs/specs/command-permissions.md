@@ -519,6 +519,10 @@ it, and the owner's prompt is the fall-back); `package` (a package tree that dif
 release, with the first place and the commands that clear it, from `harnesses.lock_cause`); `rendering` (the harness's permissions
 file differs from the record attach kept, or was rendered from another table than the settings give now, as `wb check` reports);
 `hook` (a hook that runs `wb` where `wb` does not resolve, or resolves to something other than the guarded store's launcher);
+`status-line` (the same two findings for a rendered status line that runs `wb`); `module-entries` (notes on the module hooks and
+the status line a rendering record holds: one the installed modules declare, or the settings opt in to, that the record lacks; an
+opt-in naming a module that is not installed or declares no status line; and a recorded entry whose module is gone, is no longer
+chosen or no longer declares it; `wb rerender` brings the record in line);
 `allow` (an `allow` rule in the harness settings that covers a key the registry does not class as `reads`; a broader rule is one
 finding that counts the keys it covers); `skill` (an installed skill or agent that says never to run a key offered at `ask` or
 `none`); and `gate-log` (the counts per rule, the lines not in the log's format counted and never printed, and a log that is full,
@@ -1295,8 +1299,13 @@ clarification note) and are tested where a test can show them (`tests/test_comma
   call of an agent-safe verb (`check`, `verify`, `plan-status`, `settings`, `doctor`, `increment-check`) for every key (see "The command
   gate"). The last rests on the approval and convergence helpers that `plan-status` and `increment-check` hand the plan path and label
   to taking their action from their first argument, which the installer fixes; a module helper that acted on its second argument
-  would be handed the words (decision `2026-12-22-command-gate-reads-a-literal-agent-safe-call-as-data`, point 3). A compound command (`echo start && grep -c 'release-approvals' file`) and a call of a differently named command that
-  holds the words of such a key (`wb run safe-git commit --subject 'review-engine extend'`) stay blocked.
+  would be handed the words (decision `2026-12-22-command-gate-reads-a-literal-agent-safe-call-as-data`, point 3). A key `wb <word>`
+  (not `approve-plan`, which is read as the word alone) is read as a launcher and its word, in either order, so a literal compound
+  command, one with no expansion, pattern or escape for the gap rule to read (above), that holds the word and no launcher's letters
+  anywhere in its text, inside a longer word or across a word break included, passes
+  (`echo start && grep -c 'release-approvals' file`, as `git add docs/x.md && npm install` does in `tests/test_command_gate.py`);
+  one that also names a launcher (`npm install && wb check`), and a call of a differently named command that holds the words of a
+  `wb run <command> <argument>` key (`wb run safe-git commit --subject 'review-engine extend'`), stay blocked.
 - **A false positive of the gap rule, ended for one shape (found in the walk-through of Increment M; plan
   `2026-11-08-python-heredoc-gate`):** the gap rule reads a pair of backticks as a command substitution, so a heredoc to a script whose
   docstrings use double backticks (reStructuredText) was refused for a word it never names; a 3 KiB script of that kind was refused for

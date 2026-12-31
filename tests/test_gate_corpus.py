@@ -196,8 +196,7 @@ class Corpus(unittest.TestCase):
 
     def test_the_relaxed_keys_are_the_ones_of_the_owners_ask_settings(self):
         """The eight keys that the owner's settings gave the level ``ask`` when the corpus was made: the plan approval, the release,
-        and six arguments of module commands (one that accepts a decision, five of a review engine). The fixture holds their names;
-        this file names no module (``tests/test_boundary.py``)."""
+        and six arguments of module commands (one that accepts a decision, five of a review engine). The fixture holds their names."""
         keys = self.corpus["relaxed_keys"]
         self.assertEqual(8, len(keys))
         self.assertEqual(["approve-plan", "wb release-approvals"], keys[:2])

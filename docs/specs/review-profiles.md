@@ -170,8 +170,9 @@ fails as a timeout and yields no verdict.
 ### The default `wb install` writes
 
 *(Built by increments J and J-A. The first text of this section named two vendors and gave an effort ramp and a profile per endpoint
-record; the installer may not name a module (`module-boundary.md`; `tests/test_boundary.py` allows no exemption), and the owner chose
-the generic default below on 2026-11-05.)*
+record; the installer may not name a module except by an exact pair `tests/test_boundary.py` lists with the accepted decision that
+needs it (`module-boundary.md`; decision `2026-12-27-the-boundary-scan-covers-the-installer-with-exact-exceptions`), and the owner
+chose the generic default below on 2026-11-05.)*
 
 - It writes the file only when it is absent, as part of the install's preview; the preview prints the file exactly as it will be
   written, and the digest at `ask` binds its bytes as one of the plan's store writes; an existing file is never overwritten or changed,

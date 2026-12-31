@@ -13,8 +13,9 @@ launcher, the kit and the pin in `module-boundary.md`; the authority rules in `t
 one local commit of exactly the named files, and delete exact paths the owner has approved. It has no
 process of its own. A project with a process module (`code-work`) gets it as a hard requirement; a project
 with none (a CAD or electronics project that uses `groundwork` and domain modules) can install it alone. Its
-reads of the repository are the credential check before a push (`push-check`), the facts `describe` adds, and the status
-line's one `git status` (`advise`).
+reads of the repository are the credential check before a push (`push-check`), the facts `describe` adds, and, for the status
+line above its threshold (`advise`), the repository's root, its configuration and index as a commit reads them, the listing of
+every configuration scope, and one `git status` (see "Advise").
 
 Non-goals:
 
