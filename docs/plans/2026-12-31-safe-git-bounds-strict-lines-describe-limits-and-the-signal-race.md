@@ -150,6 +150,16 @@ Increment A:
     every time, with a test.
   - Round 2: no findings, converged.
 
+Increment B:
+
+- The reviewer agent, two exchanges, nothing blocking.
+  - Applied: the guard passed no kind, so it checked only that the line was caught. It now asks for `high_entropy`, the check that holds
+    the character-set exemption.
+  - Noted in the Result: B's affected areas leave out the approval records that its release writes.
+  - Round 2, on the final file: no findings. It noted that the replaced tracked records are due for removal, which the close does.
+- The review engine (gpt-6.1-terra), 2 rounds of a bound of 3. Neither round found anything. Round 2 ran on the final files and
+  converged.
+
 ## Deferred work
 
 - The action-review engine naming the limit from `diff_limits` in its reason.
@@ -178,3 +188,16 @@ Increment A:
     `wb check` found no problems. The full safe-git suite was not rerun after the fix: it changed one condition in
     `_change_facts`, which only the describe tests reach.
 - Two approval records from the first release were replaced by the second and are not committed.
+
+Increment B:
+
+- What was done: a guard test in `CharacterSet`. A random key followed by a run of 4, 10 or 26 consecutive characters still hits
+  the entropy check in a code, a test and a plan file. The scan is unchanged.
+- Verification as run.
+  - The test passed against the current scan.
+  - In a scratch copy, `_alphabet_runs` was loosened to judge only the last run. The guard then failed in all 12 subtests, and no
+    other test in the file failed. The scan was restored.
+  - On the tree after the release and upgrade, the scan-shapes file ran 11 tests, OK, and `wb check` found no problems. The
+    action-review suite had run 592 tests, OK, before the kind was pinned. The kind changes only this test.
+- B also carries the approval records its release wrote, which its affected areas leave out. The approval records of the first
+  release for B were replaced and are not committed.

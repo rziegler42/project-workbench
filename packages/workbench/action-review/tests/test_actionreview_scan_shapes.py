@@ -131,6 +131,12 @@ class CharacterSet(Base):
             self.caught(path, piece('SAFE = "', ALPHABET[:10], RANDOM40, '"'))
             self.caught(path, piece('SAFE = "', ALPHABET[:26], RANDOM40[:20], '"'))
 
+    def test_guard_a_random_key_that_ends_in_a_run_of_consecutive_characters_still_hits(self):
+        for path in (CODE, TEST, PLAN):
+            for run in (ALPHABET[:4], ALPHABET[26:36], ALPHABET[52:62], ALPHABET[:26]):
+                with self.subTest(path=path, run=run):
+                    self.caught(path, piece('KEY = "', RANDOM40, run, '"'), "high_entropy")
+
 
 class ReviewKey(Base):
     """#4: the name of a review directory or key, `<plan|spec|roadmap|adr|increment>-<16 lowercase hex>`, alone or as a

@@ -1,0 +1,93 @@
+{
+  "closed": null,
+  "decisions": [],
+  "format": 1,
+  "generation": 2,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-31-safe-git-bounds-strict-lines-describe-limits-and-the-signal-race.md#B",
+  "rounds": [
+    {
+      "at": "2026-12-31T22:53:06Z",
+      "bridge": "ask-codex",
+      "document_sha256": "066e3f00313d63f1a1b75d37802cd9f063b6120ca94d0543250ff49234f36cf9",
+      "file": "round-1.json",
+      "findings": [],
+      "head": "52baa3b78fbe946910d45edd4c4dd2951c123aed",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 1,
+      "paths": [
+        [
+          "packages/workbench/action-review/tests/test_actionreview_scan_shapes.py",
+          "c0870479f86ade557547adc715f7f0599637be5a56fe630689b6d3b225ca25e3"
+        ],
+        [
+          "workbench/shipped_approvals/packages/effe31b7b5d265ada45a4a8338035a4cbc2c2493b31457c6da4e59dd5bb58ce9/approval.json",
+          "c7ba080b811068d2fc25d42fc4be09d8df965343206eeac62b0e90fe24775ee0"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "001b8674da4874a9fcd543af2afde00f16c77c943055ad8ac1789d333573aeac",
+      "usage": {
+        "input_tokens": 183217,
+        "output_tokens": 942,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    },
+    {
+      "at": "2026-12-31T23:04:42Z",
+      "bridge": "ask-codex",
+      "document_sha256": "066e3f00313d63f1a1b75d37802cd9f063b6120ca94d0543250ff49234f36cf9",
+      "file": "round-2.json",
+      "findings": [],
+      "head": "52baa3b78fbe946910d45edd4c4dd2951c123aed",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 2,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "873850360bd106f4d78b99c1151f9a3aef905c9082cd9e1423933eab23dc0ae5"
+        ],
+        [
+          "packages/workbench/action-review/tests/test_actionreview_scan_shapes.py",
+          "f26e9e1493bc48bf5f3429c3e423c33df97fea8eb3ecf16788f6c74f2aaf348d"
+        ],
+        [
+          "workbench/shipped_approvals/packages/39fbcec8528aa3d515c62c303700cf46d4fcd955d92883820b3c27905b960050/approval.json",
+          "2df5d7dab00ec0cf874a366130b6b4a455032addaa9d11b242bf2a0d5176cd78"
+        ],
+        [
+          "workbench/shipped_approvals/packages/5ab0ec91f8efa37b44520f37daeb0ba1de02a37cef93ece4c5d646dc8b87606c/approval.json",
+          "692caac08f596f537758730f16e5f5372383415b3796689bc626b185f28069ba"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "973faa98d21e28e1f8b9a3d4ddc3fb7f8589244607ea1486fc5c59f6bd454cff",
+      "usage": {
+        "input_tokens": 82121,
+        "output_tokens": 853,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "ce32ccf6f3a0d7e07017a726190783556b322898b6e679c074c4a758c978ecff",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}
