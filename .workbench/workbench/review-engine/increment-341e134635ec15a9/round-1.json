@@ -1,0 +1,29 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "packages/workbench/groundwork/helper/todo:393",
+      "problem": "A matching log line does not prove that the batch completed. An interrupted or short log write can leave complete lines in the log while the batch is rolled back. If the put-back is also interrupted, the note can label an item that was not dropped as dropped and instruct the owner to remove its only remaining copy.",
+      "severity": "major",
+      "suggestion": "Treat log evidence as inconclusive when it cannot establish that the entire batch committed, and give recovery advice that preserves the item. Add a test covering a partial log write followed by an interrupted put-back."
+    },
+    {
+      "id": "R1-F2",
+      "location": "packages/workbench/groundwork/helper/todo:340",
+      "problem": "An unreadable, non-regular, or truncated drop log is treated as an empty log. A file left after a completed batch can consequently be reported as not dropped and moved back into the list, even though its drop was committed.",
+      "severity": "major",
+      "suggestion": "Distinguish an unavailable or incomplete log from a successfully read empty log and report the item's status as unknown in that case. Test the recovery note with an unreadable log."
+    },
+    {
+      "id": "R1-F3",
+      "location": "packages/workbench/groundwork/helper/todo:387",
+      "problem": "The increment calls for a hidden file with more than one link to receive second-link advice, but this checks only whether it shares an inode with the expected item name. A hidden file with another hard link under a different name is instead reported as not dropped and offered for restoration.",
+      "severity": "minor",
+      "suggestion": "Handle the hidden file's link count as specified, and add a test where its other link has a different name."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "Increment A has recovery-advice defects that can misclassify interrupted or completed drops, plus a gap in the specified hard-link handling.",
+  "verdict": "changes_needed"
+}

@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "packages/workbench/groundwork/helper/todo:340",
+      "problem": "A truncated drop log can still be treated as complete. For example, if the final committed entry is truncated before its second tab, the parser silently skips it and advises moving the corresponding hidden file back as not dropped. This leaves the truncated-log case from the earlier finding unresolved.",
+      "severity": "major",
+      "suggestion": "Treat incomplete or malformed log records as an unreadable log and advise checking it before restoration. Add a test with a truncated final record."
+    },
+    {
+      "id": "R2-F2",
+      "location": "packages/workbench/groundwork/helper/todo:335",
+      "problem": "The hidden file's change time is not a durable staging date: changing its permissions or adding and removing a hard link after staging updates it. If that happens on a later day after a completed drop, the matching log entry is ignored and the note incorrectly says the item was not dropped.",
+      "severity": "major",
+      "suggestion": "Avoid treating a later change time as proof that earlier log entries are unrelated; retain uncertainty when the staging date cannot be established reliably."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The leftover advice can misclassify completed drops when the log is truncated or the hidden file's change time changes.",
+  "verdict": "changes_needed"
+}

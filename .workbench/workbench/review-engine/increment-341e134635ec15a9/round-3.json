@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R3-F1",
+      "location": "packages/workbench/groundwork/helper/todo:392",
+      "problem": "When the hidden file has another hard link and a different item already exists at the original name, the advice says to copy the hidden file to that name and then remove it. Following that advice can overwrite the item that came back, contrary to the plan’s guarantee that a put-back never replaces an existing name.",
+      "severity": "major",
+      "suggestion": "Check whether the original name exists and refers to a different file. In that case, advise comparing or preserving both files instead of copying over the existing name; cover this case in the tests and rendered helper."
+    }
+  ],
+  "format": 1,
+  "round": 3,
+  "summary": "The recovery advice can cause an existing item to be overwritten.",
+  "verdict": "changes_needed"
+}

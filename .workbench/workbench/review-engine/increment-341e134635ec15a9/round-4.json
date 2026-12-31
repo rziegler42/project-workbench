@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R4-F1",
+      "location": "packages/workbench/groundwork/helper/todo:419",
+      "problem": "When the drop log cannot be read whole, the advice says to check the log before moving the hidden file back even if an item already exists at its original name. Following that advice can overwrite the item that came back.",
+      "severity": "major",
+      "suggestion": "When the original name exists, advise checking the log and comparing the two files instead of moving the hidden file back."
+    }
+  ],
+  "format": 1,
+  "round": 4,
+  "summary": "The unreadable-log recovery advice can lead to overwriting an item that has returned under its original name.",
+  "verdict": "changes_needed"
+}

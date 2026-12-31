@@ -13,7 +13,7 @@ from test_todo_about import FOLDER, Base, todo
 
 UNSAFE = ("$x", "a;b", "a`b", "a'b", 'a"b', "a b", "a(b)", "a*b", "a?b", "a~b", "a&b", "a|b", "a<b", "a>b", "a\\b", "a!b", "a{b}",
           "a[b]", "a%b", "a+b", "a=b", "a@b", "a,b", "a^b")
-ID_SAFE = re.compile(r"\A[A-Za-z0-9._-]+\Z")
+ID_SAFE = re.compile(r"\A[A-Za-z0-9][A-Za-z0-9._-]*\Z")
 REFERENCE_SAFE = re.compile(r"\A[A-Za-z0-9:#._/-]+\Z")
 
 
@@ -74,6 +74,24 @@ class Identifiers(Base):
             self.assertIn("there is no item", self.refused("show", name))
             self.assertIn("there is no item", self.refused("confirm", name))
             self.assertIn("there is no item", self.refused("drop", "--preview", name))
+
+    def test_a_file_whose_name_does_not_start_with_a_letter_or_a_digit_is_never_offered_as_an_id(self):
+        names = ["-x", "--digest", "-", "_a"]   # a command would read the first three as options
+        for name in names:
+            self.put("%s/%s.md" % (FOLDER, name), "title: Hidden title\nadded: 2026-11-01\n\n")
+        self.item("fine", "Fine")
+        out = self.lines("list")
+        self.assertEqual(["unreadable: (a file whose name is not shown)"] * len(names), [line for line in out if line.startswith("unreadable")])
+        review = "\n".join(self.lines("review"))
+        for text in ("\n".join(out), review):
+            self.assertNotIn("Hidden title", text)
+            for name in names:
+                self.assertNotIn("[%s]" % name, text)
+        for name in names:
+            code, shown, err = self.call("drop", "--preview", name)
+            self.assertNotEqual(0, code, (name, shown, err))
+            self.assertNotIn("Hidden title", shown + err)
+            self.assertNotIn("id: %s" % name, shown)
 
     def test_every_id_the_helper_prints_is_made_of_safe_characters(self):
         self.call("add", "--title", "Fix the $PATH; then `run` it & stop (now)")

@@ -288,13 +288,15 @@ above, it is what holds; where it gives a number they did not, the helper's cons
   `unknown`, with the reason "commit dates out of order". A failed `git ls-files` reads as `unknown`, not as "not tracked". A file is
   shared, and leaves a plan's own files, only when more than a quarter of the plans in the walk changed it (`SHARED_FRACTION`) and at least
   two plans did (`SHARED_LEAST`), so a file that one plan alone changed is never shared.
-- **Characters an agent copies into a command.** Every ID the helper offers holds only `[A-Za-z0-9._-]`: `add` makes no other, and a file
-  whose name holds any other character is counted as unreadable by `list`, `show`, `review`, `drop --preview` and `confirm` and is never
-  printed as an ID (`list` names it "a file whose name is not shown"; `drop` still removes it by its exact file name). A `path:` reference
-  holds only `[A-Za-z0-9._/-]`: `add --about` refuses any other, and an item whose `about` holds a word with a character outside
-  `[A-Za-z0-9:#._/-]` is read as unreadable. The other forms (a plan stem and label, a spec or decision name, a roadmap and candidate)
-  already allow only letters, digits, `.`, `_` and `-`. The `triage-todo` skill and the policy block add the rule never to run a command
-  with an ID or a reference that holds a character outside `[A-Za-z0-9:#._/-]`, and to stop and tell the owner instead.
+- **Characters an agent copies into a command.** Every ID the helper offers holds only `[A-Za-z0-9._-]` and starts with a letter or a digit,
+  so that a command never reads it as an option (since the plan `2026-12-31-todo-helper-fixes-from-the-triage-reviews`): `add` makes no
+  other, and a file whose name holds any other character, or starts with another, is counted as unreadable by `list`, `show`, `review`,
+  `drop --preview` and `confirm` and is never printed as an ID (`list` names it "a file whose name is not shown"; `drop` still removes it
+  by its exact file name). A `path:` reference holds only `[A-Za-z0-9._/-]`: `add --about` refuses any other, and an item whose `about`
+  holds a word with a character outside `[A-Za-z0-9:#._/-]` is read as unreadable. The other forms (a plan stem and label, a spec or
+  decision name, a roadmap and candidate) already allow only letters, digits, `.`, `_` and `-`. The `triage-todo` skill and the policy
+  block add the rule never to run a command with an ID or a reference that holds a character outside `[A-Za-z0-9:#._/-]`, and to stop and
+  tell the owner instead.
 - **Placing a hash.** Each hash an item records is placed as in the walk, older than the walk (one fixed `git merge-base --is-ancestor`
   call), or off `HEAD`. Later work is counted over the commits that `git log` (its default order, newest commit date first) lists before
   the start. An item whose start is older than a cut walk counts its later work as "at least" the count in the walk. With merges in the
@@ -316,16 +318,30 @@ above, it is what holds; where it gives a number they did not, the helper's cons
 - **`drop`.** `drop --preview <id>...` prints the set and a digest; `drop <id>... --digest <digest>` drops exactly that set or refuses the
   whole batch. `--preview` or `--digest` given alone is a usage error (exit 2), where before it was read as an ID that does not exist
   (exit 1). One `drop <id>` is unchanged.
-- **The batch staging.** A batch moves every item to a hidden name `.dropping-<32 hex>` in the list's folder, checks each again just
-  before the log write (still a regular file with one link, with the bytes the preview read), writes every log line in one write, and
-  only then removes the staged files. A failure before the log write is whole puts every item back by a hard link and an unlink, which
-  never replaces a name that came back meanwhile; an item found under two names is reported as a "second link". The log is cut back only
-  when its size is exactly its size before plus the bytes written, so that another drop's line is never removed. An interruption prints
-  on the error output the items it could not put back before it ends the run. `list` and `review` note a hidden file a batch left, with
-  advice on what to do with it.
+- **The batch staging.** A batch moves every item to a hidden name `.dropping-<32 hex>.<id>` in the list's folder (`.dropping-<32 hex>`
+  before the plan `2026-12-31-todo-helper-fixes-from-the-triage-reviews`), checks each again just before the log write (still a regular
+  file with one link, with the bytes the preview read), writes every log line in one write, and only then removes the staged files. A
+  failure before the log write is whole puts every item back by a hard link that does not follow a symbolic link, then an unlink; it
+  never replaces a name that came back meanwhile, an item found under two names is reported as a "second link", and one in neither place
+  (its hidden file removed by something else) is reported as such. The log is cut back only when its size is exactly its size before plus
+  the bytes written, so that another drop's line is never removed. An interruption prints on the error output the items it could not put
+  back before it ends the run; when the put-back is itself stopped, what is back is read from the folder, and a later put-back passes over
+  an item already back. `list` and `review` note a hidden file a batch left, with advice for each file of the new form. A log line does
+  not prove that a batch finished (an interrupted write, or one not cut back, leaves lines for items that were kept), so the note never
+  advises removal on the log alone: a second link to `<id>.md` is to be removed (the item is back); a file with another link elsewhere is
+  to be copied to `<id>.md` and then removed, so that the item stays in the list, or compared with `<id>.md` when that name exists as
+  another file; a file whose ID has any log line is to be removed only if that drop reported it dropped, else moved back, and the note
+  names the latest day the log shows (no staging day is read from the file, whose change time a later change of its metadata moves);
+  when the log cannot be read whole (a link, not a regular file, a failed read, too large, no newline at its end, or a line that is not
+  a 10-character date, an ID and a title split by tabs, as a cut write and the line appended onto it leave), it is to be checked for the
+  ID first, and the file then moved back, or compared with `<id>.md` when that name exists again; any other file is to be moved back to
+  `<id>.md`, or, when that name exists again, compared with it. A file of the old form keeps the advice to match its title against the
+  log.
 - **Known limits.** Drops take no lock, so a log check and cut can race another drop. An interrupted log write is never cut back and may
-  leave a partial line in the log. A `drop` that removes an item between `confirm`'s check and its rename leaves the item back in place,
-  as the design says.
+  leave a partial line in the log, after which the note reads the log as not whole. A logged ID is judged by the ID only, so the line of
+  an earlier item with the same ID reads the same; the advice then still leaves the judgment to the owner. When something else removes a
+  staged file and puts another file under `<id>.md` during one batch, the put-back counts the item as back. A `drop` that removes an item
+  between `confirm`'s check and its rename leaves the item back in place, as the design says.
 - **The levels.** `wb run todo review` and `wb run todo confirm` are declared as arguments of `todo`, agent-run, offering `block` and
   `none` with `none` the default. A batch drop uses the existing `drop` key.
 - **The skill and the clauses.** The `triage-todo` skill of `groundwork` (`harness/neutral/skills/triage-todo/SKILL.md`) runs the steps of

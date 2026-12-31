@@ -18,6 +18,7 @@ todo = support_helpers.load("todo")
 
 FOLDER = ".workbench/local/todo"
 TODAY = datetime.date(2026, 11, 11)
+STAGED_DAY = datetime.date(2026, 12, 1)   # the day of a log line for a hidden file of the tests
 ADVICE = "a hidden file whose title is in dropped.log was dropped; move any other back to <id>.md"
 GITHUB = "gh" + "p_" + "A" * 36
 
@@ -688,6 +689,200 @@ class AllOrNothing(Base):
         os.unlink(self.path(names[0]))
         self.assertIn("note: 6 items left hidden by an interrupted batch drop: %s and 1 more; %s" % (" ".join(names[1:6]), ADVICE),
                       self.call("list")[1].split("\n"))
+
+    def test_a_staged_item_has_a_hidden_name_that_carries_its_id(self):
+        digest = self.three()
+        seen = []
+
+        def look(name):
+            if name == "c.md":
+                seen.extend(other for other in self.files() if other.startswith(".dropping-"))
+        with self.at_staging(look):
+            code, out, err = self.call("drop", "a", "b", "c", "--digest", digest)
+        self.assertEqual(0, code, err)
+        self.assertEqual(["a", "b"], sorted(name.rsplit(".", 1)[1] for name in seen), seen)
+        for name in seen:
+            self.assertRegex(name, r"\A\.dropping-[0-9a-f]{32}\.[ab]\Z")
+
+    def hide(self, identifier, title="Hidden"):
+        name = ".dropping-%032x.%s" % (len(self.files()), identifier)
+        self.put("%s/%s" % (FOLDER, name), header(title, "2026-11-01"))
+        return name
+
+    def note_of(self):
+        code, out, err = self.call("list")
+        self.assertEqual(0, code, err)
+        return [line for line in out.split("\n") if line.startswith("note: ")]
+
+    def test_the_note_never_advises_removal_on_a_log_line_alone(self):
+        name = self.hide("a")
+        self.put("%s/dropped.log" % FOLDER, "2026-11-30\tother\tOther\n%s\ta\tHidden\n" % STAGED_DAY.isoformat())
+        self.assertEqual(["note: 1 item left hidden by an interrupted batch drop: %s (the log shows a dropped on 2026-12-01: remove it only"
+                          " if that drop reported it dropped, else move it back to a.md)" % name], self.note_of())
+
+    def test_the_note_on_a_logged_file_whose_name_came_back_says_to_compare_rather_than_move_it_back(self):
+        name = self.hide("a")
+        self.item("a", "A new item a")
+        self.put("%s/dropped.log" % FOLDER, "%s\ta\tHidden\n" % STAGED_DAY.isoformat())
+        self.assertEqual(["note: 1 item left hidden by an interrupted batch drop: %s (the log shows a dropped on 2026-12-01: remove it only"
+                          " if that drop reported it dropped, else compare it with a.md, which exists again, and remove one)" % name],
+                         self.note_of())
+
+    def test_the_note_says_to_check_a_log_that_cannot_be_read_whole_before_moving_a_file_back(self):
+        damaged = {
+            "large": "x" * (todo.MAX_LOG + 1),
+            "no newline at the end": "2026-11-30\tother\tOther\n2026-12-01\ta\tHid",
+            "a cut record joined to the next": "2026-11-30\tb\n2026-12-01\tother\tOther\n",
+            "a record cut before its second tab": "2026-11-30\tx2026-12-01\ta\tHidden\n",
+            "a date cut short": "2026-12026-12-01\ta\tHidden\n",
+            "no ID": "2026-12-01\t\tHidden\n",
+        }
+        for make in ("link",) + tuple(damaged):
+            with self.subTest(make=make):
+                for other in self.files():
+                    os.unlink(self.path(other))
+                name = self.hide("a")
+                if make == "link":
+                    self.put("elsewhere.log", "%s\ta\tHidden\n" % STAGED_DAY.isoformat())
+                    os.symlink(os.path.join(self.root, "elsewhere.log"), self.path("dropped.log"))
+                else:
+                    self.put("%s/dropped.log" % FOLDER, damaged[make])
+                self.assertEqual(["note: 1 item left hidden by an interrupted batch drop: %s (the drop log could not be read whole: check it"
+                                  " for a before moving the file back to a.md)" % name], self.note_of())
+
+    def test_a_log_not_read_whole_gets_the_compare_advice_when_the_name_came_back(self):
+        name = self.hide("a")
+        self.item("a", "A new item a")
+        self.put("%s/dropped.log" % FOLDER, "2026-12-01\ta\tHid")
+        self.assertEqual(["note: 1 item left hidden by an interrupted batch drop: %s (the drop log could not be read whole: check it"
+                          " for a, then compare the file with a.md, which exists again, and remove one)" % name], self.note_of())
+
+    def test_a_log_line_of_any_day_gets_the_cautious_advice_with_the_latest_day(self):
+        name = self.hide("a")
+        self.put("%s/dropped.log" % FOLDER, "2026-11-30\ta\tAn earlier item a\n2026-10-02\ta\tAn older one\n")
+        self.assertEqual(["note: 1 item left hidden by an interrupted batch drop: %s (the log shows a dropped on 2026-11-30: remove it only"
+                          " if that drop reported it dropped, else move it back to a.md)" % name], self.note_of())
+
+    def test_a_whole_log_with_lines_of_other_forms_a_drop_writes_is_read_as_whole(self):
+        name = self.hide("a")
+        self.put("%s/dropped.log" % FOLDER, "2026-11-30\t(name not shown)\t(not an item)\n2026-11-30\t_old\tTab\\tescaped\n")
+        self.assertEqual(["note: 1 item left hidden by an interrupted batch drop: %s (not dropped: move it back to a.md)" % name],
+                         self.note_of())
+
+    def test_the_note_says_to_move_back_a_hidden_file_when_the_log_has_no_line_for_its_id(self):
+        name = self.hide("a")
+        self.put("%s/dropped.log" % FOLDER, "2026-11-30\tab\tAnother item\n")
+        self.assertEqual(["note: 1 item left hidden by an interrupted batch drop: %s (not dropped: move it back to a.md)" % name],
+                         self.note_of())
+
+    def test_the_note_says_to_remove_a_hidden_file_that_is_a_second_link_to_the_item_back_under_its_name(self):
+        name = self.hide("a")
+        os.link(self.path(name), self.path("a.md"))
+        self.assertEqual(["note: 1 item left hidden by an interrupted batch drop: %s (a second link to a.md: remove it)" % name],
+                         self.note_of())
+
+    def test_the_note_says_to_copy_back_a_hidden_file_that_has_another_link_elsewhere(self):
+        name = self.hide("a")
+        os.link(self.path(name), os.path.join(self.root, "elsewhere"))
+        self.assertEqual(["note: 1 item left hidden by an interrupted batch drop: %s (it has another link elsewhere: copy it to a.md, then"
+                          " remove this file)" % name], self.note_of())
+
+    def test_the_note_says_to_compare_a_file_with_another_link_when_its_name_holds_another_file(self):
+        name = self.hide("a")
+        os.link(self.path(name), os.path.join(self.root, "elsewhere"))
+        self.put("%s/a.md" % FOLDER, header("A different item", "2026-11-02"))
+        self.assertEqual(["note: 1 item left hidden by an interrupted batch drop: %s (it has another link elsewhere, and a.md exists again:"
+                          " compare the two and remove one)" % name], self.note_of())
+
+    def test_the_note_says_to_compare_a_hidden_file_with_an_item_that_came_back_under_its_name(self):
+        name = self.hide("a")
+        self.item("a", "A new item a")
+        self.assertEqual(["note: 1 item left hidden by an interrupted batch drop: %s (not dropped, and a.md exists again: compare the two and"
+                          " remove one)" % name], self.note_of())
+
+    def test_the_note_names_each_file_of_both_forms_and_keeps_the_advice_for_the_old_form(self):
+        old = ".dropping-%032x" % 99
+        self.put("%s/%s" % (FOLDER, old), header("Hidden", "2026-11-01"))
+        new = self.hide("b")
+        self.assertEqual(["note: 2 items left hidden by an interrupted batch drop: %s (not dropped: move it back to b.md), %s; %s"
+                          % (new, old, ADVICE)], self.note_of())
+
+    def test_a_second_interruption_during_the_put_back_names_only_the_items_not_back(self):
+        digest = self.three()
+
+        def stop(name):
+            if name == "c.md":
+                raise KeyboardInterrupt()
+        real, calls = os.link, []
+
+        def link(*args, **kwargs):
+            calls.append(args)
+            if len(calls) == 2:
+                raise KeyboardInterrupt()
+            return real(*args, **kwargs)
+        out, err = io.StringIO(), io.StringIO()
+        with self.at_staging(stop), unittest.mock.patch.object(todo.os, "link", link):
+            with self.assertRaises(KeyboardInterrupt):
+                todo.main(["drop", "a", "b", "c", "--digest", digest], io.StringIO(""), out, err, self.root, False)
+        hidden = [name for name in self.files() if name.startswith(".")]
+        self.assertEqual(1, len(hidden), self.files())
+        self.assertTrue(hidden[0].endswith(".b"), hidden)
+        self.assertEqual(["a.md", "c.md", "dropped.log"], [name for name in self.files() if not name.startswith(".")])
+        text = err.getvalue()
+        self.assertIn("note: the batch drop was stopped; nothing was dropped, but b could not be put back and is still in the list's folder"
+                      " as %s" % hidden[0], text)
+        self.assertNotIn("a could not", text)
+
+    def test_an_interruption_while_a_refusal_puts_items_back_does_not_report_an_item_already_back(self):
+        digest = self.three()
+
+        def change(name):
+            if name == "c.md":
+                with open(self.hidden_holding("Item a"), "a", encoding="utf-8") as handle:
+                    handle.write("changed while staged\n")
+        real, calls = os.link, []
+
+        def link(*args, **kwargs):
+            calls.append(args)
+            if len(calls) == 2:
+                raise KeyboardInterrupt()
+            return real(*args, **kwargs)
+        out, err = io.StringIO(), io.StringIO()
+        with self.at_staging(change), unittest.mock.patch.object(todo.os, "link", link):
+            with self.assertRaises(KeyboardInterrupt):
+                todo.main(["drop", "a", "b", "c", "--digest", digest], io.StringIO(""), out, err, self.root, False)
+        self.assertEqual(["a.md", "b.md", "c.md", "dropped.log"], self.files())
+        self.assertNotIn("could not be put back", err.getvalue())
+
+    def test_a_put_back_reports_an_item_whose_hidden_file_was_removed_meanwhile(self):
+        digest = self.three()
+
+        def remove(name):
+            if name == "c.md":
+                os.unlink(self.hidden_holding("Item a"))
+        with self.at_staging(remove):
+            code, out, err = self.call("drop", "a", "b", "c", "--digest", digest)
+        self.assertEqual(1, code, err)
+        self.assertIn("nothing was dropped", err)
+        self.assertIn("a is neither back nor hidden (its hidden file was removed meanwhile)", err)
+        self.assertEqual(["b.md", "c.md", "dropped.log"], self.files())
+
+    def test_a_name_swapped_for_a_symbolic_link_before_staging_is_never_made_a_hard_link_to_its_target(self):
+        digest = self.three()
+        target = os.path.join(self.root, "target")
+        self.put("target", "a file of the owner\n")
+
+        def swap(name):
+            if name == "a.md":
+                os.unlink(self.path("a.md"))
+                os.symlink(target, self.path("a.md"))
+        with self.at_staging(swap):
+            code, out, err = self.call("drop", "a", "b", "c", "--digest", digest)
+        self.assertEqual(1, code, err)
+        self.assertIn("nothing was dropped", err)
+        self.assertEqual(1, os.stat(target).st_nlink)
+        self.assertTrue(os.path.islink(self.path("a.md")))
+        self.assertEqual(["a.md", "b.md", "c.md", "dropped.log"], self.files())
 
     def test_list_says_nothing_of_hidden_files_when_there_are_none(self):
         self.item("a", "Item a")
