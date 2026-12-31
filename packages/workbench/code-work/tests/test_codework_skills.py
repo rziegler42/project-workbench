@@ -84,7 +84,8 @@ PHRASES = {
         "cite that record in your reason", "judge the finding on its evidence", "`%s`" % DECIDE,
         "once per finding, the reason in your own words", "unless the owner's level of `increment-verdict` lets `run-increment` go on",
         "any security finding stops the run at every level, even one you would reject",
-        "keep the names of the engine's owner-run actions out of the reason"),
+        "keep the names of the engine's owner-run actions out of the reason",
+        "with the edit tools, never by appending through a command or a script"),
 }
 
 
@@ -144,6 +145,11 @@ class Skills(unittest.TestCase):
             text = flat(name)
             for phrase in phrases:
                 self.assertIn(phrase, text, (name, phrase))
+
+    def test_draft_plan_quotes_the_region_in_a_fence_longer_than_any_inside_the_plan(self):
+        """Plan `2026-12-31-wording-that-matches-the-code`, increment B: a fence inside the plan cannot close the quote early."""
+        flat_text = " ".join(text_of("draft-plan").split())
+        self.assertIn("in a code block whose fence is longer than any fence inside the plan", flat_text)
 
     def test_draft_plan_allows_one_memory_search_by_capability_and_keeps_its_closed_list(self):
         """Plan `2026-11-05-mempalace-use-and-independence`, increment C."""

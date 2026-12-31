@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "packages/workbench/groundwork/files/blocks/policy.md:28",
+      "problem": "Increment B requires the todo policy to state that titles are at most 120 characters. The package policy still omits the limit, as do its rendered copies in .workbench and AGENTS.md, so the released increment does not meet its outcome.",
+      "severity": "major",
+      "suggestion": "Add the title limit within the existing block bounds, add the applicable guidance test, and update the rendered copies and release approvals."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "Increment B omits the required todo title limit from the groundwork policy and its rendered copies.",
+  "verdict": "changes_needed"
+}

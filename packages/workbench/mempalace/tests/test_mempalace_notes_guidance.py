@@ -22,6 +22,10 @@ class Block(unittest.TestCase):
     def setUp(self):
         self.text = guidance.flat(guidance.block())
 
+    def test_it_states_the_title_limit_of_a_note(self):
+        """Plan ``2026-12-31-wording-that-matches-the-code``, increment B: the limit was known only from the refusal."""
+        self.assertIn("a title is at most 120 characters", self.text)
+
     def test_it_says_to_save_a_draft_note_silently_at_the_three_moments(self):
         for rule in ("as a draft note, silently and without asking, with `wb run mempalace-notes save`",
                      "when the owner accepts a playback while you work out a design with no spec yet",

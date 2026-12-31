@@ -1,0 +1,10 @@
+{
+  "approver": "workbench-release",
+  "declaration_hash": "aa8aa278dae58938b1c6714aad317964a2332333d339e24e135b19792f20430b",
+  "format": 1,
+  "kind": "module",
+  "subject": "workbench/review-engine",
+  "time": "1970-01-01T00:00:00Z",
+  "tree_hash": "c6fd0b7e0c5091e749d8953a4b71b50c3439cb5b578a4514be9447f9f1c1e44d",
+  "workbench_version": "0.1.0"
+}

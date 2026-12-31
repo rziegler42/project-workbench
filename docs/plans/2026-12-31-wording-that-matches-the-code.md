@@ -124,6 +124,15 @@ text, docstrings and string tests, and no code reads them.
   two small points (the docstring's examples are not exhaustive; two spec lines are longer than their neighbours) left as they are.
 - Left for the owner: nothing.
 
+### Increment B
+
+- Review engine (`gpt-6.1-terra`), 2 rounds of the bound 3. Round 1: one finding, rejected: the groundwork title limit is missing;
+  the owner chose on 2026-12-31 to leave it out, as the Result records. Round 2, on unchanged files: no findings, converged.
+- Reviewer agent (`reviewer`, read only), 1 exchange of 6: no blocking findings; the three new sentences match the code. Noted: the
+  groundwork deviation (recorded in the Result); the rendered skills are behind until the owner's rerender (recorded); rejected: the
+  uneven wrap of two edited lines, which changes no meaning and would need another release.
+- Left for the owner: `wb rerender`, and removing the 4 stale approval records.
+
 ## Deferred work
 
 None.
@@ -139,3 +148,24 @@ None.
   tests.test_ack_recover_levels`: `Ran 161 tests`, `OK`; `git diff --check`: clean; `wb check`: no problems; `wb run code-work check`:
   no problems (156 plans).
 - Not run: Linux; the change is text only.
+- Committed as `6847e72`.
+
+### Increment B
+
+- Not done: the 120-character title limit in the groundwork policy block. The block is at its 39-line bound, and the sentence did
+  not fit even with the whole todo bullet rewrapped within the block's widest line (40 lines: the `wb run todo add` form cannot be
+  broken). As the plan's assumptions say, I stopped and asked; on 2026-12-31 the owner chose to leave it out of this plan, so it
+  stays deferred, with the bound unchanged. The todo command's refusal already names the field and the bound.
+- Done, built in a scratch copy and copied in: the `read_target` docstring; the quoting fence in `draft-plan` step 8; the edit-tools
+  sentence in `evaluate-findings` step 6; "a title is at most 120 characters" in the mempalace block (still 24 lines). The two new
+  code-work skill tests and the new mempalace test failed before the text was written.
+- The owner released the approvals (digest `5fadae26311b428abcb15461463051a4`, 15 approvals, 4 stale records reported). The upgrade
+  stopped on the ten review-engine records of this plan's A and the earlier plan; they were acknowledged at `ask` (digest
+  `d5001ca6d7fbcc73e2cc6f0c20558f3e`), and the upgrade then ran at `ask` (digest `f12130a34f204f346170db0b1d205ff0`): the four installed
+  files, the mempalace block of `AGENTS.md`, the manifest and the review-engine pin.
+- The upgrade said the rendered skills may be behind; `wb preview rerender` shows `draft-plan` and `evaluate-findings` stale. Their
+  untracked copies under `.claude/skills/` change when the owner runs `wb rerender` (level `block`).
+- Verification as run on macOS at `6847e72` plus the change: groundwork `test_todo_*.py` with `-W error`: the first run reported one
+  failure, its name not captured; two reruns `Ran 310 tests`, `OK` (no groundwork file changed); groundwork `test_groundwork_module.py`,
+  mempalace `test_mempalace_*guidance.py`, code-work `test_codework_skills.py`, review-engine `test_review_increment.py`: `OK`;
+  `wb verify packages/workbench`: the 14 modules; `wb check`: no problems; `wb run code-work check`: no problems (156 plans).
