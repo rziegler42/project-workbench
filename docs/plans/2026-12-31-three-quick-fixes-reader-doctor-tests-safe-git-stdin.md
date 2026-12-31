@@ -1,6 +1,6 @@
 # Three quick fixes: the reader's size error, the doctor tests' PATH and safe-git's standard input
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-31
 Candidate: none (defects found by earlier reviews and runs, each a small correction)
 Specs: safe-git
@@ -183,3 +183,8 @@ None.
   the real tree after the upgrade, the safe-git suite: 740 tests, OK. `wb verify packages/workbench`: 14 modules. `wb check`: no
   problems. `wb run code-work check`: 161 plans, no problems.
 - Not run: the Linux run.
+
+### The plan as a whole
+
+Each increment's recorded verification stands: no increment changed a file another changed, so nothing was rerun. The three
+increments are committed as `7644241` (A), `931bab0` (B) and `2b763ca` (C). Nothing in the plan is left undone.
