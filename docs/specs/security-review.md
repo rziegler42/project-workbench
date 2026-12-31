@@ -136,6 +136,11 @@ provides `permissions`. Elsewhere it is skipped with a warning and never install
   the same user that swaps a level for a link between the two can have it create one empty, owner-only folder outside the
   scratch directory; the write that follows goes by path as before. Found by the security review of plan
   `2026-12-21-agent-scratch-keyed-by-project-and-run`, rated Low: only a process running as the user can make the swap.
+- **A missing part is placed, then written by the harness.** The gate refuses a link only in the parts of an edit's path that
+  exist when it checks; a part that does not exist yet is placed against the scratch directory by name. A process of the same
+  user with access to the owner-only scratch directory can make that part a link before the harness writes, and the write then
+  follows it. Found by the security review of plan `2026-12-07-agent-gate-owns-its-scratch-directory`, rated Low: any process that can make the swap
+  already runs as the user, such as the agent's own `python3`, and can write where the link leads by itself.
 - **Every project is refused after the distribution changes,** until it is upgraded and then re-rendered. Upgrade refreshes
   the installed agent the gate reads, and re-render rewrites the agent file; upgrade renders nothing. In between, the gate
   fails closed in one of two ways. Until the upgrade, it cannot read an installed agent whose old token the grammar refuses,

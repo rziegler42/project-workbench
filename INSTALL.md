@@ -75,7 +75,7 @@ memory palace set-ups. If a step fails, note the step and the message; this page
 | What | Where | Needed for |
 |---|---|---|
 | Guarded store, settings (the permission levels) | `~/.config/project-workbench/` | everything; copy `settings` from your other machine to get the same levels, then, after step 8, run `wb rerender` in a terminal |
-| `wb` launcher | `~/.config/project-workbench/bin/wb` | running `wb`; written by the first run when missing, damaged or naming no workbench, and moved to another clone only by its `install`, `adopt`, `upgrade`, `attach` or `rerender` |
+| `wb` launcher | `~/.config/project-workbench/bin/wb` | running `wb`; written by any command that checks it when it is missing, damaged, naming no workbench or in an earlier form that names this clone, and moved to another clone only by its `install`, `adopt`, `upgrade`, `attach` or `rerender` |
 | Baselines, first-seen record, pins, rendering record | the store, under `projects/<id>/` | every command that acts on the project; made by steps 5, 6, 7 and 8 |
 | Review profiles | `~/.config/project-workbench/review-profiles.json` | any review through the review engine or the action-review engine; `doctor` reports it missing; format in `docs/specs/review-profiles.md` |
 | Model bridge endpoints | `~/.config/project-workbench/bridge-endpoints.json` | only a bridge that needs an endpoint |

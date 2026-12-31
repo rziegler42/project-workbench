@@ -1,0 +1,29 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "docs/development.md:277",
+      "problem": "The new text says a configured clean or process filter makes the status line read `tree not checked` every time. The code checks the tree only when context use is above 60%; at or below that threshold it prints the context percentage alone.",
+      "severity": "minor",
+      "suggestion": "Qualify the statement to say the filter produces `tree not checked` when the tree is checked above the threshold."
+    },
+    {
+      "id": "R1-F2",
+      "location": "docs/specs/security-review.md:142",
+      "problem": "The new text says the agent's own Python process is the only process that can make the swap, although any process running as the same user with access to the scratch directory can do so.",
+      "severity": "major",
+      "suggestion": "Remove the exclusivity claim and describe the race in terms of any same-user process with access to the scratch directory."
+    },
+    {
+      "id": "R1-F3",
+      "location": "docs/specs/action-review.md:748",
+      "problem": "The text says the open is tried again up to 20 times, but the code makes at most 20 total attempts, including the initial open, with at most 19 retries.",
+      "severity": "minor",
+      "suggestion": "State that the store makes up to 20 attempts, 5 ms apart."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "Increment A has one material error in its description of the scratch-directory race and two smaller accuracy issues.",
+  "verdict": "changes_needed"
+}

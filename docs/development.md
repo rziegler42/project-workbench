@@ -274,7 +274,9 @@ its own.
 `compact`, and attach and `wb rerender` render it into the clone's `.claude/settings.local.json` (plan
 `2026-12-22-module-hook-rendering`). `safe-git` declares a status line, `safe-git advise`, which says when the context is above
 60% and the tree is clean, a cheap moment to `/compact` (`docs/specs/safe-git.md`, "Advise"); it replaces your own status line
-in the clone, so it is rendered only where you opt in.
+in the clone, so it is rendered only where you opt in. A clean or process filter defined in any git configuration scope, your
+global and system ones included (git-lfs installs one), makes it read `tree not checked` whenever the context is above 60%, so its
+advice to `/compact` never shows on that machine (`docs/specs/safe-git.md`, "Advise").
 
 The owner steps, once on each machine after the package pass that declared them, in a terminal:
 

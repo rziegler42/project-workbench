@@ -744,7 +744,9 @@ subdirectory; read on 2026-10-30. The hook creates it with mode 0700 and its fil
 reads, `secret-scan.json`, the level of the secret scan ("As built: the level of the secret scan"); it is one JSON object and not
 a log, and the hook and the tools never write it. Every data file below is strict JSON lines, appended with one write under a lock,
 through no link and with no second hard link; a line over its cap, with a field the format does not name or that is not strict
-JSON is refused on write and skipped, with a count, on read.
+JSON is refused on write and skipped, with a count, on read. An open for writing that the system answers with "no such file" is
+tried again 5 ms later, in at most 20 attempts in all, before the write is refused: macOS can answer so to two processes creating the same new
+file at once (`shadow_store.py`, `CREATE_TRIES` and `CREATE_PAUSE`; plan `2026-12-09-action-review-tests-hold-on-macos-and-linux`).
 
 - `verdicts.jsonl`: one row for every prompted command the hook sees. Fields: `ts` (UTC, to the second); `command_sha256` (of the
   raw command text, to link a collected row); `outcome`, one of `reviewed`, `no_rule`, `unreviewable`, `refused`, `failed`,

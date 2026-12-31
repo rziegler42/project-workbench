@@ -269,7 +269,8 @@ def entry_findings(record, installed, opt_in):
     is gone, is no longer chosen or no longer declares it. `installed` is ``[(package, module)]``, the modules read after their
     declaration hash. A note names the file (or, for the opt-in, the settings), the event and the module, never the command or
     its argument. What the harness takes is the record's ``module_hooks``: a record without it (a harness that takes none, or a
-    record written before it) gives no note that an entry is lacking, only those on the entries it holds."""
+    record written before it) gives no note that an entry is lacking, only the notes on the entries it holds that are gone, no
+    longer chosen or no longer declared."""
     harness = record.get("harness")
     label = _name(record.get("file"))
     takes = rendering.module_hooks(record)

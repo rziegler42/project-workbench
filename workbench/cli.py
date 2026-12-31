@@ -330,7 +330,9 @@ def _refuse_without_store(store_root, stdin, out, err, terminal_only):
 
 
 def _open_store(store_root, err):
-    """Every command first makes sure the guarded store exists, before any check.
+    """Make sure the guarded store exists, for a command that uses it, once the command's arguments and any refusal that must
+    not create the store (a terminal test, `_refuse_without_store`) have passed (``agent-gate`` and
+    ``preview release-approvals`` open none).
 
     The personal settings are seeded when missing and reported when damaged; a damaged file is
     never overwritten and every checkpoint then stops. Returns ``(store, notes)`` or None.

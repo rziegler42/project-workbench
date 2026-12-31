@@ -932,7 +932,8 @@ A package is brought into `cache/<id>/` as data only: the files under `package/`
     `workbench/__main__.py` there is missing or not a regular file, or the path cannot name one (no such directory, a
     loop of links, a name too long). Any other error reading that path counts as a live workbench, so an unreadable
     directory is not taken over. It also rewrites a launcher in the earlier text form that names the command's own
-    directory to the current text. A link or anything but a regular file at `bin/wb` is neither followed nor replaced.
+    directory to the current text, and so it does for one that names that directory under another spelling, such as
+    through a link: the spelling already written is kept. A link or anything but a regular file at `bin/wb` is neither followed nor replaced.
   - When it names another directory that holds a workbench, only `install`, `adopt`, `upgrade`, `attach` and `rerender`
     move it, and only once the command has exited 0; they print a note naming the directory it named before. Their
     previews and `add` do not move it. A setup command does not first print that the launcher was left.

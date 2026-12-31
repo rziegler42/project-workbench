@@ -350,7 +350,11 @@ a relaxed command is allowed. The rules that judge a command, as built by Increm
 
 The reason of a `names` or `gap` refusal ends with the command to run instead: ``wb run <command> <argument> ...`` for a module argument (which the rule `ask`
 matches in the `wb run` spelling), and ``wb <word> ...`` for any other key (plan `2026-11-06-notes-live-run-fixes`, increment B; the hint had dropped `run`,
-which sent an agent into a second refusal).
+which sent an agent into a second refusal). For a key read as a launcher and a word, and for `approve-plan`, which no literal
+`wb run` call names, a refused command that has `wb run` in command position (at the start, after `&&`, `||`, `;`, a pipe or a
+newline, or after `-c '` or `-c "`; `wb` or the store's `bin/wb`) ends instead with the form of a call that passes: one `wb run [--provides <capability>] <command>
+<arguments>` call alone on the line, each argument a plain token or a single-quoted string (`command_gate.py`, `_holds_run_call`
+and `_RUN_PASSES`; plan `2026-12-17-gate-reads-a-provides-call-as-literal`, increment D).
 
 The agent-safe `delegate-approve-plan` is exempt from the word test, but not from the gap rule. Every refusal by these text rules and
 by the size limit names the rule that fired (`names`, `gap`, `dollar-quote-limit` or `size-limit`) and its reason ends

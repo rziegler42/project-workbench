@@ -74,7 +74,8 @@ class Base(Ask):
         return acknowledgement.read_baselines(self.guarded, self.project_id)
 
     def snapshot(self):
-        # The launcher wrapper under bin/ is rewritten by every run, at a terminal or not, as it always was.
+        # The launcher wrapper under bin/ may be written by any command that checks it (when it is missing, damaged, dead or in
+        # its earlier form), at a terminal or not, so the snapshot leaves bin/ out.
         store = {rel: item for rel, item in self.tree(self.store_root).items() if rel != "bin" and not rel.startswith("bin/")}
         return self.tree(self.real), store, self.log()
 
