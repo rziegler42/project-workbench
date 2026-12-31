@@ -1,6 +1,6 @@
 # Todo helper fixes from the triage reviews
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-31
 Candidate: none (corrections in the todo helper that follow from the reviews of the plan `2026-12-21-todo-triage`)
 Specs: todo-list, todo-triage
@@ -209,3 +209,6 @@ Increment B, done:
   `wb verify packages/workbench`: 14 modules listed; `wb check`: no problems; `wb run code-work check`: 157 plans, no problems. This run
   of the todo tests on the code A left also confirms A's verification, as the plan says; nothing else was rerun.
 - Not run: the suite on Linux.
+
+The plan as a whole: B's run of the todo tests, on the code A left, confirms A's recorded verification, as the plan's verification says;
+nothing else was rerun and no wider run was named. Completed in `c67edf0` (A) and `a2cef5a` (B).
