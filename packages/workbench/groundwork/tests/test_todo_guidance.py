@@ -49,6 +49,10 @@ class Triggers(unittest.TestCase):
         text = flat()
         self.assertIn("When the owner asks what to do next, or has little time or energy, read the list", text)
 
+    def test_it_says_a_recommendation_of_what_to_do_next_puts_reducing_the_list_ahead_of_new_features(self):
+        """Plan ``2026-12-30-recommend-reducing-the-todo-list-before-new-features``, increment A (``docs/specs/todo-list.md``, "Scope")."""
+        self.assertIn("When you recommend what to do next, put reducing the list ahead of new features, unless the owner asks for one", flat())
+
 
 class Forms(unittest.TestCase):
     def test_each_command_is_written_in_the_form_the_command_gate_accepts(self):

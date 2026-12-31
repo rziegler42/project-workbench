@@ -1,0 +1,133 @@
+{
+  "closed": null,
+  "decisions": [],
+  "format": 1,
+  "generation": 2,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-30-recommend-reducing-the-todo-list-before-new-features.md#A",
+  "rounds": [
+    {
+      "at": "2026-12-31T12:57:29Z",
+      "bridge": "ask-codex",
+      "document_sha256": "cf091bf469f60641ad2ccb5c0ca34cad21b5cd69592654a408fe8e102136d045",
+      "file": "round-1.json",
+      "findings": [],
+      "head": "3c76bc4da7203f8fef03e1702676bd70db8d6ad3",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 1,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "3225b285750c22f1ead0a4aef397ab8135814fa473cf3fb90c903c9bdf763260"
+        ],
+        [
+          ".workbench/workbench/groundwork/files/blocks/policy.md",
+          "64d5e5fdfb2d22cdb1b5a1565f13933571d0038824dfce90fff067c165e0f7f1"
+        ],
+        [
+          "AGENTS.md",
+          "c87f3991a7519f96012031c365eb7ad76f2f2da377bacb4870f7036e7d1e907d"
+        ],
+        [
+          "docs/specs/todo-list.md",
+          "dc1aa623175dfb820501da226b987d67b3c13c89c261af6e5033c5d32e2936da"
+        ],
+        [
+          "packages/workbench/groundwork/files/blocks/policy.md",
+          "64d5e5fdfb2d22cdb1b5a1565f13933571d0038824dfce90fff067c165e0f7f1"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_guidance.py",
+          "d7206fa272a42e6e514329b52bf05876846cb1b74bdc007bec63da2b0653d80b"
+        ],
+        [
+          "workbench/shipped_approvals/packages/471de8a542f854652037a599ba0da30b06c5cb3637c7074bcde2bca86aac046c/approval.json",
+          "c84b3c7e3f6ce2de8eb3a044ac32f3e6f5a1312eea75bdb70be32451551bf827"
+        ],
+        [
+          "workbench/shipped_approvals/packages/f695dd0c62f4dc34faa1d57b1911305af1b136a78bfc9b2b9c7329dc7cf2c826/approval.json",
+          "b4d442d29ee98c0900efcab49442cc913e216e62b06b544fd683041352c7bdd5"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "a18438a4ca39b947fbb23a7c60fca94da35ec58917b177317d4ff5ce35b83ed8",
+      "usage": {
+        "input_tokens": 87990,
+        "output_tokens": 709,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    },
+    {
+      "at": "2026-12-31T12:58:42Z",
+      "bridge": "ask-codex",
+      "document_sha256": "cf091bf469f60641ad2ccb5c0ca34cad21b5cd69592654a408fe8e102136d045",
+      "file": "round-2.json",
+      "findings": [],
+      "head": "3c76bc4da7203f8fef03e1702676bd70db8d6ad3",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 2,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "3225b285750c22f1ead0a4aef397ab8135814fa473cf3fb90c903c9bdf763260"
+        ],
+        [
+          ".workbench/workbench/groundwork/files/blocks/policy.md",
+          "64d5e5fdfb2d22cdb1b5a1565f13933571d0038824dfce90fff067c165e0f7f1"
+        ],
+        [
+          "AGENTS.md",
+          "c87f3991a7519f96012031c365eb7ad76f2f2da377bacb4870f7036e7d1e907d"
+        ],
+        [
+          "docs/specs/todo-list.md",
+          "3fb34ecd4870cd8f2f26d0d45479709c9342a3b9758ae896112f76dec3ecc58d"
+        ],
+        [
+          "packages/workbench/groundwork/files/blocks/policy.md",
+          "64d5e5fdfb2d22cdb1b5a1565f13933571d0038824dfce90fff067c165e0f7f1"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_guidance.py",
+          "d7206fa272a42e6e514329b52bf05876846cb1b74bdc007bec63da2b0653d80b"
+        ],
+        [
+          "workbench/shipped_approvals/packages/471de8a542f854652037a599ba0da30b06c5cb3637c7074bcde2bca86aac046c/approval.json",
+          "c84b3c7e3f6ce2de8eb3a044ac32f3e6f5a1312eea75bdb70be32451551bf827"
+        ],
+        [
+          "workbench/shipped_approvals/packages/f695dd0c62f4dc34faa1d57b1911305af1b136a78bfc9b2b9c7329dc7cf2c826/approval.json",
+          "b4d442d29ee98c0900efcab49442cc913e216e62b06b544fd683041352c7bdd5"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "4bb916d3d530297ca4a2067564e3efe00c33d7d2c4b23d066a67c504d34f8782",
+      "usage": {
+        "input_tokens": 117115,
+        "output_tokens": 860,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "1f24f651826ee6dbeb1415f64e5522e43b1ce9fc45ceca7bb83c65f340e68c0e",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}
