@@ -1,6 +1,6 @@
 # run-increment wording for wb settings and for record-paths at none
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-31
 Candidate: none (two wording gaps in one skill, found by earlier reviews)
 Specs: code-work
