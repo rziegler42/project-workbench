@@ -26,4 +26,4 @@ def check_shown(case, text, value=None, what="the digest"):
     case.assertEqual(value[:12], code.replace(" ", ""))
     case.assertEqual(what, named)
     case.assertIn("type the confirmation code and press Enter; the spaces are optional.", text)
-    case.assertNotIn("type the first", text)
+    case.assertNotIn("type the first", text.lower())   # the old prompt, which began with a capital letter

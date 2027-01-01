@@ -867,6 +867,17 @@ class LoadPackageTest(unittest.TestCase):
         self.assertEqual(len(self.load().problems), 1)
         self.assertEqual(self.load(first_party=True).problems, [])
 
+    def test_a_package_outside_the_first_party_cannot_load_a_module_that_declares_a_hook_or_a_status_line(self):
+        # Plan 2027-01-01-six-quick-fixes-from-the-todo-list, increment B: what `wb doctor` relies on when it reads every
+        # installed module as first-party (`commands.installed_module`).
+        for field, value in (("hooks", [HOOK]), ("status_line", [STATUS])):
+            with self.subTest(field=field):
+                self.write("sample-notes/module.json", json.dumps(with_command(**{field: value})))
+                self.assertEqual(self.load(first_party=True).problems, [])
+                problem = self.only_problem(self.load())
+                self.assertEqual((problem.subject, problem.rule), ("sample-notes", field))
+                self.assertNotIn("sample-notes", [m.name for m in self.load().modules])
+
 
 
 

@@ -168,6 +168,19 @@ Increment A, at `increment-verdict: delegated`:
   - It found `NAME_PATTERN.match` equal to the old `re.fullmatch`, because the pattern ends in `\Z`, and no security exposure.
 - Left for the owner: nothing.
 
+Increment B, at `increment-verdict: delegated`:
+
+- **Review engine** (`gpt-6.1-terra`, key `increment-d131cd5ab2855578`), 1 round of the bound 3: no findings, converged.
+- **Reviewer agent** (`reviewer`, read only), 1 exchange of 6: no blocking findings.
+  - It traced the doctor docstring's claim through every install route, which passes the first-party flag to the package load.
+    An installed declaration's hash is compared before it is read as first-party. It found the claim true.
+  - It found that the new test fails if the rule is removed, and that neither support change alters another test's result.
+  - Its three notes:
+    - the Result should say how step 2 was met (done below);
+    - the blank lines before `with_command` were there before this change;
+    - the same case-sensitive old-prompt check is repeated in three test files. That went to the owner's list.
+- Left for the owner: nothing.
+
 ## Deferred work
 
 None.
@@ -193,3 +206,22 @@ None.
   `packages/*/*/tests/` for every old refusal phrase found none. The gate tests were not rerun after the review fix, which
   changed only refusal text and the spec.
 - **Deferred to the owner's list:** `attach`'s own terminal refusal text, and the `digest_refusal` docstring.
+
+### Increment B
+
+- **Done in the tree:**
+  - `check_shown` in `tests/support_confirm.py` checks the lowered text for the old prompt.
+  - `load` in `tests/support_helpers.py` registers `confirmcode` with the other kit modules.
+  - The docstring of `entry_findings` in `workbench/doctor.py` says why every installed module may be read as first-party.
+- **Step 2, met differently.** The two refusals when a module is parsed already had a test:
+  `ModuleHooksTest.test_only_the_first_party_package_may_declare_them`. So one new test in `LoadPackageTest`, with a case for
+  `hooks` and one for `status_line`, pins the route verify takes. A package loaded outside the first-party package gets a
+  problem for that field, and the module is not loaded. The same module loads with no problem as first-party. The test passed
+  at once, which shows the rule holds.
+- **Verification, on macOS at `b8838cc` plus the change:**
+  - `tests.test_declarations`, `tests.test_confirm` and `tests.test_wbkit_confirmcode`: OK (113 tests in `test_declarations`).
+  - `test_doctor.py`, discovered with `tests` as the top level: OK.
+  - `wb check` and `wb run code-work check` found no problems.
+- **Not run:** the other tests that use the two support modules, 52 files in all. A case-insensitive search of `workbench/` and
+  the package helpers for the old prompt found none, so the lowered check cannot fail a current prompt. `confirmcode` is
+  registered as the same module the tests already patch.
