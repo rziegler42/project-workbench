@@ -1,6 +1,6 @@
 # The skills of the nine modules work as written and agree with each other
 
-Status: Proposed
+Status: Completed
 Created: 2027-01-01
 Candidate: none (wording corrections that follow from an audit the owner asked for; no new behaviour)
 Specs: code-work, groundwork, mempalace, review-engine, safe-git, security-review, todo-list, command-permissions
@@ -543,3 +543,16 @@ whole-plan verification and, in a separate commit, the plan's close.
 - **Review:** none. The increment changed no tracked file but this plan, and the reviewed list, the changed files less the plan
   file, is empty.
 - **Not run:** the tests. Nothing under `packages/` changed.
+- **Commit:** the increment check refused, because D has no engine review; the reviewed list is empty. On the owner's word the
+  plan file was committed through the commit helper, with the `#D` trailer.
+
+### The plan as a whole (closed on 2027-01-01)
+
+- **Confirmed:** each increment's recorded verification stands. C reran the tests of code-work, groundwork and mempalace after
+  the last change to them, and D changed no module file.
+- **Rerun at the close:** `tests/test_permissions_drift.py`, 23 tests OK, on macOS at HEAD
+  `43b370d76045243a20bc4974bf95bf5abd264155`.
+- **Whole-plan check:** `wb check` and `wb run code-work check` (168 plans) reported no problems.
+- **The close commit** holds this plan file and the files of the plan's own review, as the decision
+  `2027-01-01-the-plan-close-also-commits-the-files-of-the-plan-review` says.
+- **Not run:** the whole suite, and the tests on Linux.

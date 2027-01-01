@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R3-F1",
+      "location": "Scope — Installer output; Increment A step 10; Increments B and C — README changes",
+      "problem": "The installer skips existing seeded files during upgrade. The plan treats this checkout’s docs/plans/README.md as upgrade output and adds the decision index only to the shipped template. This checkout’s docs/decisions/README.md currently has no Records section, so draft-decision still lacks the promised index after the planned upgrade and rerender. The existing plans and references READMEs can also retain the old wording.",
+      "severity": "major",
+      "suggestion": "Add explicit edits to this checkout’s affected seeded READMEs in the corresponding increments. Preserve project-specific content and verify both the shipped templates and the files agents read here."
+    },
+    {
+      "id": "R3-F2",
+      "location": "Completion criterion 3; Increment A step 9",
+      "problem": "The plan claims that remove-worktree cannot remove a worktree in use, but it checks with the owner about other sessions only during multi-worktree cleanup. A single named worktree can be clean and still be in use by another session.",
+      "severity": "major",
+      "suggestion": "Apply the other-session confirmation to single-target removals as well, and require the skill to leave a worktree alone when its use cannot be determined."
+    }
+  ],
+  "format": 1,
+  "round": 3,
+  "summary": "The plan leaves gaps in updating existing project documents and protecting a single worktree in use by another session.",
+  "verdict": "changes_needed"
+}
