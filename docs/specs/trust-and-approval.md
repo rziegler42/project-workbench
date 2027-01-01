@@ -1038,8 +1038,8 @@ Every unattended loop has a cap, and exceeding it stops the run with a report:
 review rounds (with a hard ceiling), retries of the same failure, and exchanges with a
 second reviewer per checkpoint. The caps and their defaults are set by the way of
 working in use, held as the `caps` setting and read with `wb settings` ("Checkpoint and cap settings, and the
-edit gate"); there is no cap on increments inside an approved plan. A second identical failure stops and diagnoses
-instead of retrying. No dollar ceiling is required.
+edit gate"); there is no cap on increments inside an approved plan. The same failure past the `same-failure-retries`
+cap stops and is diagnosed instead of retried. No dollar ceiling is required.
 
 ## Residual risk
 

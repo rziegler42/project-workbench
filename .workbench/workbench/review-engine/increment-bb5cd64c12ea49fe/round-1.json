@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 1,
+  "summary": "Increment A matches the plan’s specified changes to both specs.",
+  "verdict": "no_meaningful_changes"
+}
