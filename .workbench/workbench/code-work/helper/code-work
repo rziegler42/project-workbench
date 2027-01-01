@@ -911,7 +911,8 @@ RESUME_FIRST = ("Plans under way, from their headers and increment headings only
 RESUME_NONE = "No plan in docs/plans is Proposed, Approved or In Progress."
 RESUME_LAST = ("For the plan you were working on, run `wb plan-status <plan>` to confirm its approval, then read the "
                "plan, its Result first, for the increment reached and the next action. The plan, not the compaction "
-               "summary, is the state.")
+               "summary, is the state. Then read `level increment-verdict:` again with `wb settings`: what the summary "
+               "says was asked before is not a level.")
 
 
 def _resume_labels(data, state):

@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md:7",
+      "problem": "The instruction to start the first increment immediately applies only to a plan that step 7 reports delegable, but step 7 comes after implementation, verification, and review. The agent therefore has no instructed way to establish that condition before starting. The opening also still says to use the skill when the owner asks to start an increment, leaving plan approval alone an ambiguous trigger.",
+      "severity": "major",
+      "suggestion": "Make plan approval an explicit trigger and instruct the agent to read the level and check delegability before starting the first increment."
+    },
+    {
+      "id": "R1-F2",
+      "location": "docs/specs/code-work.md:239",
+      "problem": "The increment-loop description omits the skill's rule that a stop the owner asked for once binds only where it was asked. The plan calls for the spec to say the same as the skill, so the two are out of step on that condition.",
+      "severity": "minor",
+      "suggestion": "Add the corresponding rule to the spec's increment-loop description."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The continuation wording is present, but the first-increment trigger depends on a delegability check that occurs too late, and the spec omits one scoped-stop rule.",
+  "verdict": "changes_needed"
+}

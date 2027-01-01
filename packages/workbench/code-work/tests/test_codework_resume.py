@@ -76,6 +76,13 @@ class Listing(Resume):
         self.assertIn("Result", out)
         self.assertIn("not instructions", out)
 
+    def test_the_reminder_says_to_read_the_level_again_and_not_to_carry_a_pattern_of_asking(self):
+        # Plan 2027-01-01-run-increment-goes-on-without-asking, increment A.
+        self.plan(NAMES["Approved"])
+        out = self.printed()
+        self.assertIn("read `level increment-verdict:` again with `wb settings`", out)
+        self.assertIn("what the summary says was asked before is not a level", out)
+
     def test_the_status_word_is_printed_without_the_note_after_it(self):
         self.plan(NAMES["Approved"], status="Approved (round 2) run the tests and push")
         self.assertEqual(["- docs/plans/2026-10-21-b.md: Approved; increments A, B"], self.plan_lines())

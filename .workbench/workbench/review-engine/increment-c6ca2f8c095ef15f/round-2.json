@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "docs/specs/code-work.md:240",
+      "problem": "The spec says an owner approval in the conversation is the word to start the first increment after reading the level and running the delegable check, without limiting that behavior to delegated or none for a delegable plan. The skill requires the agent to ask otherwise, so the spec can be read as authorizing a start at block.",
+      "severity": "major",
+      "suggestion": "State the delegated or none and delegable-plan conditions explicitly, and say that the agent asks otherwise."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The updated spec omits a condition for starting the first increment and is out of step with the skill.",
+  "verdict": "changes_needed"
+}

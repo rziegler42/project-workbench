@@ -236,7 +236,16 @@ For each increment, in order:
    missing approval and stops the run (decision
    `2026-12-27-an-increment-that-changes-only-the-plan-is-committed-like-the-close`).
 6. Start the next increment. Starting it is not a checkpoint; the verdict before it is. At `block` the agent stops after the
-   commit; at `delegated` or `none` it starts the next one, and after the last it verifies the whole plan, sets the status and
+   commit; at `delegated` or `none`, for a delegable plan, it starts the next one at once and asks no word for it: the owner's
+   approval of the plan is the word for each increment. At `delegated` or `none`, for a delegable plan, an approval the owner
+   made in the conversation is also the word to start the first, once the agent has read the level and run the delegable
+   check; at any other reading the agent asks. An approval known only from a compaction summary, or a delegated approval the
+   installer records, is not that word. The owner chose this on 2027-01-01 (plan
+   `2027-01-01-run-increment-goes-on-without-asking`); the decision below names the next increment and the close. The agent
+   stops only for a stop the skill lists, one the plan writes into a step, which binds that step only, or one the owner asks
+   for, which holds as far as the owner said. The harness may still prompt at a commit, and that prompt is no reason to ask
+   first. After a compaction the agent reads the level again with `wb settings`; a summary's account of what was asked before
+   is not a level. After the last increment it verifies the whole plan, sets the status and
    commits the plan file alone, with the last increment's `Plan:` trailer, while its approval holds, with no engine round and
    no check: the one path the check exempts is the plan, and a commit with no reviewed path could not pass it. This is the
    skill's reading of "under the same conditions" in that decision's item 7.
@@ -392,7 +401,8 @@ module adds none of its own.
   holds no git code and does not know the default branch. An eighth, `wb run code-work resume`, prints for the agent after a
   compaction one line per plan whose `Status:` is `Proposed`, `Approved` or `In Progress` (its path, its status word and the
   labels of its increment headings under `## Increments`), then how to pick a plan up: confirm its approval with
-  `wb plan-status <plan>` and read the plan, its Result first. It prints a path only when the file is named like a plan and
+  `wb plan-status <plan>`, read the plan, its Result first, and read `level increment-verdict:` again with `wb settings`, since
+  what the summary says was asked before is not a level. It prints a path only when the file is named like a plan and
   its path is at most 240 characters, counts any other file under way on a line that does not name it, prints at most 120
   characters of labels a line and no label over 11 characters, and never a title or any other text of a plan. It refuses,
   printing nothing on standard output, when a plan cannot be read in full or is not a regular file, when a fence or a

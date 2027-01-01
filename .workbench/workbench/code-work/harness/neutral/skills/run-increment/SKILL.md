@@ -4,14 +4,15 @@ description: Carry out an increment of an approved plan: implement, verify, revi
 ---
 # Run an increment
 
-Use this when the owner asks you to start an increment of a plan in `docs/plans/`. At `block` it carries out one increment, never
-more; at `delegated` or `none` it may go on to the next, as step 10 says. A plan, a roadmap or this skill does not authorize work:
-only the owner's approval of the plan does.
+Use this when the owner asks you to start an increment of a plan in `docs/plans/`, or right after the owner approves a plan in this conversation. At `block` it
+carries out one increment, never more; at `delegated` or `none` it goes on to the next increment without asking, as step 10 says. Before starting from an approval,
+read the level and run the delegable check, as step 7 says: at `delegated` or `none`, for a delegable plan, the approval is the word to start its first increment, so
+start it at once; otherwise ask. An approval known only from a compaction summary, and a delegated approval the installer records, are not that word. A plan, a
+roadmap or this skill does not authorize work: only the owner's approval of the plan does. After a compaction, read `level increment-verdict:` again with `wb settings`; what a summary says was asked before is not a level.
 
 1. Read the plan and run `wb plan-status <plan>`. Stop unless it says `approved`. Stop also if the plan
    changed since the approval; tell the owner and wait. Only the owner approves a plan, by the route that
-   `draft-plan` gives for their level, or allows a review to stand for it; `delegate-approval` says how a delegated
-   approval is asked for.
+   `draft-plan` gives for their level, or allows a review to stand for it; `delegate-approval` says how a delegated approval is asked for.
 2. Take the increment the owner named, or the first one whose dependencies are done. Read its outcome,
    affected areas, steps and verification.
 3. Implement only what its steps say. Write the test first where a meaningful test exists, and see it
@@ -36,15 +37,13 @@ only the owner's approval of the plan does.
    reviewer, both review the final files again. Give `<plan>#<label>` single-quoted in every call.
 8. Count the review rounds and the exchanges, per increment and per reviewer, against the caps that `wb settings` prints: run it
    alone, as one command, and read the cap lines from its whole output. Count the engine's rounds against its bound. Stop and report at the round cap, when the same finding twice comes back, and when there is no reply.
-9. Write what you did, the verification you ran and what you did not run, any recommendation the owner declined and the reason,
-   what was not done and the review outcome under `## Result` in the plan, and the review record, with the edit tools only:
-   never by appending through a command or a script.
+9. Write what you did, the verification you ran and what you did not run, any recommendation the owner declined and the reason, what was not done
+   and the review outcome under `## Result` in the plan, and the review record, with the edit tools only: never by appending through a command or a script.
 10. At `level increment-verdict: block`, at any reading but `delegated` or `none`, and for a plan that is not delegable, report and wait.
-   Give the owner the changed paths, the verification as run, the findings and your recommendation. The verdict is the owner's; a
-   reviewer's recommendation is not one. The owner's live trial proved `delegated`; a commit may still ask the owner.
+   Give the owner the changed paths, the verification as run, the findings and your recommendation. The verdict is the owner's; a reviewer's recommendation is not one.
+   The owner's live trial proved `delegated`; the harness may still prompt at a commit, and that prompt is no reason to ask first.
    - At `delegated`, for any other increment: the committed list is the reviewed list, the plan file and the files that
-     `wb run --provides peer-review review-engine record-paths '<plan>#<label>'` prints, less any you did not change: a
-     commit holds only changed paths, as `commit-changes` says. Run
+     `wb run --provides peer-review review-engine record-paths '<plan>#<label>'` prints, less any you did not change: a commit holds only changed paths, as `commit-changes` says. Run
      `wb increment-check '<plan>#<label>' --head <hash> -- <path>...` with the same head and that list after the Result is written
      and just before the commit, then commit it at once. Change no file between them: an `ok:` covers the files as it read them.
    - At `delegated`, for a plan-only increment, one that changed no file but its plan and for which `record-paths` refuses with
@@ -54,9 +53,10 @@ only the owner's approval of the plan does.
      says `approved`; any other reading is a missing approval and stops the run.
    - At `none`, for a plan reported delegable, once your own review has converged on the final files: run no engine round and no increment check, and
      commit the reviewed list, the plan file and, if any, the changed files `record-paths` prints: if `record-paths` refuses with "there is no review of", there are none; any other refusal stops the run.
-   - Then start the next increment. After the last one, run the whole-plan verification and set the status to `Completed`; commit
-     the plan file alone, with the last increment's `Plan:` trailer, while `wb plan-status <plan>` says `approved`, with no
-     engine round and no check, and report.
+   - Then start the next increment at once, with no further word: the owner's approval of the plan is the word for each increment. Stop only for a
+     reason this skill lists, one the plan writes into a step, or one the owner asks for. A stop written into one increment's step binds that step only.
+     A stop the owner asks for holds as far as the owner said; one asked for at a single increment binds only that increment. After the last one, run the
+     whole-plan verification and set the status to `Completed`; commit the plan file alone, with the last increment's `Plan:` trailer, while `wb plan-status <plan>` says `approved`, with no engine round and no check, and report.
 
 These stop the run at every level, with a report: a cap reached, the same finding twice, a reviewer with no reply, a failed
 verification, a `refused:` line from the increment check, any security finding (even one you would reject), any recommendation

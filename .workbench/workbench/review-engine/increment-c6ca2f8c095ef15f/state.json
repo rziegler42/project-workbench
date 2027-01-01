@@ -1,0 +1,252 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2027-01-01T13:46:01Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The skill now applies right after an approval, and says to read the level and run the delegable check before starting the first increment; otherwise the agent asks."
+    },
+    {
+      "at": "2027-01-01T13:46:01Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F2",
+      "reason": "The spec item 6 now names the owner stops as the skill does, with the harness prompt at a commit."
+    },
+    {
+      "at": "2027-01-01T13:50:55Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R2-F1",
+      "reason": "The spec now limits the start on approval to delegated or none for a delegable plan, and says the agent asks at any other reading."
+    }
+  ],
+  "format": 1,
+  "generation": 6,
+  "kind": "increment",
+  "path": "docs/plans/2027-01-01-run-increment-goes-on-without-asking.md#A",
+  "rounds": [
+    {
+      "at": "2027-01-01T13:39:46Z",
+      "bridge": "ask-codex",
+      "document_sha256": "16431fe894b830ca2bde4474dfca3f756c407928415f5571b7bca1aab6b6ec7d",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        },
+        {
+          "id": "R1-F2",
+          "severity": "minor"
+        }
+      ],
+      "head": "7ca8123f19aa1268de95dc13c1355c21b5b9d32e",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 1,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "0cd70ad8d2d0814b143a31004040d1f02007d7c41cd87ee602215c35f28f7cfb"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "84e4d3a47150934680223bbbdf5428133889fb19ab8b4fdf69cb91834e2cbed1"
+        ],
+        [
+          ".workbench/workbench/code-work/helper/code-work",
+          "e9f52735754a8fbdb71dfe9082a06116d5a20b73d176e8cdab80ddb886139eab"
+        ],
+        [
+          "docs/specs/code-work.md",
+          "934c6d4d2dd80e653d0b66f0bd7907b8065794f412dc8f0f4d40345b55ea4132"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "84e4d3a47150934680223bbbdf5428133889fb19ab8b4fdf69cb91834e2cbed1"
+        ],
+        [
+          "packages/workbench/code-work/helper/code-work",
+          "e9f52735754a8fbdb71dfe9082a06116d5a20b73d176e8cdab80ddb886139eab"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_resume.py",
+          "d3b4eec449e0c29c8f863ceb5f0340e5c98ac620609819220a909aef1e00a4da"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_skills.py",
+          "f2571891c503074d1a78ccdc3ee4bc137c1298ffc752b083d55303ea5573aaa1"
+        ],
+        [
+          "workbench/shipped_approvals/packages/1158795a8ff2e8b2620d1f3b1740f03f65b10402e7dc9bf2820bc24acb1ee414/approval.json",
+          "9e2a84b4e49142bc57da08a3c923e32fa2eec3b0c5af660f7bd2c9876c181fa2"
+        ],
+        [
+          "workbench/shipped_approvals/packages/455ff8ee32d036ce6e55b3631d4299a33d085bceffa8c3e6289b873aa8bec4db/approval.json",
+          "928c15b57b54bb4a87d2b65bfe1edc8c3f5b7b0d99ac2509512afcd36d1031ad"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "7bffa4344b1abd9ff16d6dde73e587e22b592a8f688586fba52cb849415c150c",
+      "usage": {
+        "input_tokens": 126006,
+        "output_tokens": 1043,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2027-01-01T13:50:00Z",
+      "bridge": "ask-codex",
+      "document_sha256": "1666bdeb0c07a98861caba4db41e36e50cdd6002c1ff75538fbac4fe6199a055",
+      "file": "round-2.json",
+      "findings": [
+        {
+          "id": "R2-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "7ca8123f19aa1268de95dc13c1355c21b5b9d32e",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 2,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "7b18a74ca16fa8d9ea005f4fc67fb8f9fdad2f01a252c39dee115c26276f4995"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "4d95da041dc9b7de8508349736be4e3ce5d76b5193850bd11a09dcc0e21baff9"
+        ],
+        [
+          ".workbench/workbench/code-work/helper/code-work",
+          "e9f52735754a8fbdb71dfe9082a06116d5a20b73d176e8cdab80ddb886139eab"
+        ],
+        [
+          "docs/specs/code-work.md",
+          "95955d781a0841c404c07d70c7488f01acd3c5b9b7c0a65e5bb952821138993d"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "4d95da041dc9b7de8508349736be4e3ce5d76b5193850bd11a09dcc0e21baff9"
+        ],
+        [
+          "packages/workbench/code-work/helper/code-work",
+          "e9f52735754a8fbdb71dfe9082a06116d5a20b73d176e8cdab80ddb886139eab"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_resume.py",
+          "d3b4eec449e0c29c8f863ceb5f0340e5c98ac620609819220a909aef1e00a4da"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_skills.py",
+          "e01342eeeb44f707dce83c2cd7519e07eb4baa2faf7b242a3005e108626a369d"
+        ],
+        [
+          "workbench/shipped_approvals/packages/65e74d7d1fca7ab4336e806eb647809df2ca5ac29678769f77d33b272d475774/approval.json",
+          "03dcf1071112b393bc17544707689a6d33af050380f48fff0895d619d57daf70"
+        ],
+        [
+          "workbench/shipped_approvals/packages/ab2215fb44e5f48f63edaacf417db249d70206a953b6a098b18632d065ccff2a/approval.json",
+          "58c6a290fdf27c825716142b57f83bc6239ef92e0e7179b5c4912d26c84329b7"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "803ba87cc0def356e2971b088c59e9eb9a0ca659f16b4141424edd92c72b1a62",
+      "usage": {
+        "input_tokens": 235227,
+        "output_tokens": 1593,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2027-01-01T13:51:24Z",
+      "bridge": "ask-codex",
+      "document_sha256": "1666bdeb0c07a98861caba4db41e36e50cdd6002c1ff75538fbac4fe6199a055",
+      "file": "round-3.json",
+      "findings": [],
+      "head": "7ca8123f19aa1268de95dc13c1355c21b5b9d32e",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 3,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "7b18a74ca16fa8d9ea005f4fc67fb8f9fdad2f01a252c39dee115c26276f4995"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "4d95da041dc9b7de8508349736be4e3ce5d76b5193850bd11a09dcc0e21baff9"
+        ],
+        [
+          ".workbench/workbench/code-work/helper/code-work",
+          "e9f52735754a8fbdb71dfe9082a06116d5a20b73d176e8cdab80ddb886139eab"
+        ],
+        [
+          "docs/specs/code-work.md",
+          "f13a87b807daa3eaab2f76ac2700055934f3b135838cde9d157c07407e412eed"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "4d95da041dc9b7de8508349736be4e3ce5d76b5193850bd11a09dcc0e21baff9"
+        ],
+        [
+          "packages/workbench/code-work/helper/code-work",
+          "e9f52735754a8fbdb71dfe9082a06116d5a20b73d176e8cdab80ddb886139eab"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_resume.py",
+          "d3b4eec449e0c29c8f863ceb5f0340e5c98ac620609819220a909aef1e00a4da"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_skills.py",
+          "e01342eeeb44f707dce83c2cd7519e07eb4baa2faf7b242a3005e108626a369d"
+        ],
+        [
+          "workbench/shipped_approvals/packages/65e74d7d1fca7ab4336e806eb647809df2ca5ac29678769f77d33b272d475774/approval.json",
+          "03dcf1071112b393bc17544707689a6d33af050380f48fff0895d619d57daf70"
+        ],
+        [
+          "workbench/shipped_approvals/packages/ab2215fb44e5f48f63edaacf417db249d70206a953b6a098b18632d065ccff2a/approval.json",
+          "58c6a290fdf27c825716142b57f83bc6239ef92e0e7179b5c4912d26c84329b7"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "7fe7b964d0bf860ea699e07fcb644626ccdcd35220a4afceb0b527530bb53d63",
+      "usage": {
+        "input_tokens": 107527,
+        "output_tokens": 894,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "fd2feddaec5515704438a9ab3fc0541398bd5baab0be3e620b440a0a433eaee5",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}
