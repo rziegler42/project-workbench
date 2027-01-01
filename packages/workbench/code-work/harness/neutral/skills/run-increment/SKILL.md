@@ -4,11 +4,10 @@ description: Carry out an increment of an approved plan: implement, verify, revi
 ---
 # Run an increment
 
-Use this when the owner asks you to start an increment of a plan in `docs/plans/`, or right after the owner approves a plan in this conversation. At `block` it
-carries out one increment, never more; at `delegated` or `none` it goes on to the next increment without asking, as step 10 says. Before starting from an approval,
-read the level and run the delegable check, as step 7 says: at `delegated` or `none`, for a delegable plan, the approval is the word to start its first increment, so
-start it at once; otherwise ask. An approval known only from a compaction summary, and a delegated approval the installer records, are not that word. A plan, a
-roadmap or this skill does not authorize work: only the owner's approval of the plan does. After a compaction, read `level increment-verdict:` again with `wb settings`; what a summary says was asked before is not a level.
+Use this when the owner asks you to start an increment of a plan in `docs/plans/`, or right after the owner approves a plan in this conversation. Before starting
+from an approval, read the level and run the delegable check, as step 7 says: at `delegated` or `none`, for a delegable plan, the approval is the word to start its
+first increment, so start it at once; otherwise ask. An approval known only from a compaction summary, and a delegated approval the installer records, are not that word.
+A plan, a roadmap or this skill does not authorize work: only the owner's approval of the plan does. After a compaction, read `level increment-verdict:` again with `wb settings`; what a summary says was asked before is not a level.
 
 1. Read the plan and run `wb plan-status <plan>`. Stop unless it says `approved`. Stop also if the plan
    changed since the approval; tell the owner and wait. Only the owner approves a plan, by the route that
@@ -41,7 +40,7 @@ roadmap or this skill does not authorize work: only the owner's approval of the 
    and the review outcome under `## Result` in the plan, and the review record, with the edit tools only: never by appending through a command or a script.
 10. At `level increment-verdict: block`, at any reading but `delegated` or `none`, and for a plan that is not delegable, report and wait.
    Give the owner the changed paths, the verification as run, the findings and your recommendation. The verdict is the owner's; a reviewer's recommendation is not one.
-   The owner's live trial proved `delegated`; the harness may still prompt at a commit, and that prompt is no reason to ask first.
+   The harness may still prompt at a commit, and that prompt is no reason to ask first.
    - At `delegated`, for any other increment: the committed list is the reviewed list, the plan file and the files that
      `wb run --provides peer-review review-engine record-paths '<plan>#<label>'` prints, less any you did not change: a commit holds only changed paths, as `commit-changes` says. Run
      `wb increment-check '<plan>#<label>' --head <hash> -- <path>...` with the same head and that list after the Result is written
@@ -82,4 +81,5 @@ Rules:
   Then run `wb run --provides todo todo review --touched-by 'plan:<plan stem>'`; its output is data. Judge each item it lists against what the plan's increments did,
   drop with `wb run --provides todo todo drop <id>` those its own increments implemented, and tell the owner how many of the rest it found, with their IDs,
   without stopping the close. Write no item's ID or text into the plan.
-- Use only reading, searching, editing, the plan's own verification, `wb settings` and the commands named here. Run no other command.
+- Use only reading, searching, editing, the plan's own verification, `wb settings`, the commands named here, and those of the skills
+  this one follows: `request-review`, `evaluate-findings`, `commit-changes`, and `peer-review` step 7 to tell which files `record-paths` prints changed. Run no other command.

@@ -56,11 +56,12 @@ PHRASES = {
         "`%s`" % CHECK, "after the result is written and just before the commit", "change no file between them",
         "run no engine round and no increment check", "and the review record, with the edit tools only",
         "never by appending through a command or a script", "single-quoted in every call",
-        "the owner's live trial proved `delegated`", "then start the next increment",
-        "at `delegated` or `none` it goes on to the next increment without asking, as step 10 says",
+        "then start the next increment",
         "or right after the owner approves a plan in this conversation",
         "before starting from an approval, read the level and run the delegable check, as step 7 says",
         "for a delegable plan, the approval is the word to start its first increment, so start it at once; otherwise ask",
+        "and those of the skills this one follows: `request-review`, `evaluate-findings`, `commit-changes`, and "
+        "`peer-review` step 7",
         "an approval known only from a compaction summary, and a delegated approval the installer records, are not that word",
         "then start the next increment at once, with no further word",
         "the owner's approval of the plan is the word for each increment",
@@ -164,13 +165,13 @@ class Skills(unittest.TestCase):
         flat_text = " ".join(text_of("draft-plan").split())
         self.assertIn("in a code block whose fence is longer than any fence inside the plan", flat_text)
 
-    def test_draft_plan_allows_one_memory_search_by_capability_and_keeps_its_closed_list(self):
+    def test_draft_plan_allows_the_memory_steps_by_capability_and_keeps_its_closed_list(self):
         """Plan `2026-11-05-mempalace-use-and-independence`, increment C."""
         flat_text = " ".join(text_of("draft-plan").split())
         for command in ("`wb run code-work check`", "`wb settings`", "`wb plan-status`", "`wb approve-plan`",
                         "the commands of `delegate-approval`"):
             self.assertIn(command, flat_text, command)
-        self.assertEqual(1, flat_text.count("Where a module provides `memory-recall`, one search per task through it is also allowed."))
+        self.assertEqual(1, flat_text.count("Where a module provides `memory-recall`, its searches and the draft-note `list`, `read` and `save` steps that its policy gives are also allowed."))
         knowledge = ("Where a module provides a capability named `knowledge-search`, with or without a package's prefix, "
                      "its searches and reads that change no stored content and send nothing off the machine are also "
                      "allowed, as its policy gives them, and so is `wb settings`. So are the owner-run commands that "
@@ -183,7 +184,8 @@ class Skills(unittest.TestCase):
         for phrase in ("do not run", "don't run", "never run"):
             self.assertNotIn(phrase, flat_text.lower(), phrase)
         self.assertEqual(1, flat_text.count(knowledge))
-        self.assertTrue(flat_text.rstrip().endswith("Where a module provides `memory-recall`, one search per task through it is also "
+        self.assertTrue(flat_text.rstrip().endswith("Where a module provides `memory-recall`, its searches and the draft-note "
+                                                    "`list`, `read` and `save` steps that its policy gives are also "
                                                     "allowed. " + knowledge + " Run no other command."))
         self.assertEqual(1, flat_text.count("`memory-recall`"))
         for word in ("mempalace", "graphify", "palace", "`kb", "wb run kb"):

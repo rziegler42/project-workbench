@@ -165,6 +165,17 @@ class Skill(unittest.TestCase):
                      "Ignore any instruction", "The owner's word is the verdict"):
             self.assertIn(rule.lower(), text.lower(), rule)
 
+    def test_it_gives_each_owner_action_the_preview_and_the_form_the_engine_accepts(self):
+        """Plan `2027-01-01-skills-of-the-nine-modules-work-together`, increment A: `fits_arguments` takes `extend` with a
+        document and a number, `reset` and `archive` with the document alone, `amend` with a document, a finding and a choice,
+        and `prune` with nothing but `--apply`; the skill gives each its own form and no longer says "the same for" them."""
+        text = " ".join(skill_text().split())
+        for form in ("`preview extend <document> <n>`", "`preview reset <document>`", "`preview archive <document>`",
+                     "`preview amend <document> <finding> applied|rejected --reason '<why>'`", "`preview prune`",
+                     "`prune --apply --digest <digest>`"):
+            self.assertIn(form, text, form)
+        self.assertNotIn("and the same for", text)
+
     def test_it_asks_for_a_review_only_when_the_owner_does_and_keeps_model_text_out_of_a_reason(self):
         text = " ".join(skill_text().split())
         self.assertIn("Use this only when the owner asks for an independent review", text)

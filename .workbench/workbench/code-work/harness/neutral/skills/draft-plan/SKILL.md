@@ -83,8 +83,8 @@ Rules:
 - Use only reading, searching and editing, and the commands named here: `wb run code-work check`, `wb settings`,
   `wb plan-status` and `wb approve-plan` by step 8 (at `ask` without waiting for a word only for a plan that the owner's
   own message in this conversation asked for and that you wrote from it; otherwise once the owner has said to approve), at `delegated`, the
-  commands of `delegate-approval`, and the two `todo` commands and the status check of step 4. Where a module provides `memory-recall`, one search per task through it is also
-  allowed.
+  commands of `delegate-approval`, and the two `todo` commands and the status check of step 4. Where a module provides `memory-recall`, its searches and the draft-note `list`,
+  `read` and `save` steps that its policy gives are also allowed.
   Where a module provides a capability named `knowledge-search`, with or without a package's prefix, its searches and reads that
   change no stored content and send nothing off the machine are also allowed, as its policy gives them, and so is `wb settings`.
   So are the owner-run commands that module itself declares and its policy names, at the level `wb settings` prints for each: at

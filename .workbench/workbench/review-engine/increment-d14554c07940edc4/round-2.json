@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "packages/workbench/code-work/harness/neutral/skills/delegate-approval/SKILL.md:36",
+      "problem": "The allowed-command list includes peer-review's record-paths command but omits the git status command that peer-review step 7 requires to identify changed review files. The delegated workflow therefore still has a hand-off whose commands are not fully allowed.",
+      "severity": "major",
+      "suggestion": "Allow the git status check over the paths printed by record-paths, or explicitly allow peer-review step 7, while retaining the restriction on owner-level review actions."
+    },
+    {
+      "id": "R2-F2",
+      "location": "docs/specs/command-permissions.md:814",
+      "problem": "The acceptance table still says the owner edits the decision's index, although the shipped decisions README has no index and the revised specification says a table exists only in some projects.",
+      "severity": "minor",
+      "suggestion": "Make the table describe updating an index only where the project maintains one."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The delegated approval command allowance remains incomplete, and one specification entry still assumes a decisions index.",
+  "verdict": "changes_needed"
+}

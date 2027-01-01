@@ -1,0 +1,644 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2027-01-01T18:23:40Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "Each owner action now has its own preview form, checked against the helper argument shapes, with a test that pins them"
+    },
+    {
+      "at": "2027-01-01T18:32:16Z",
+      "choice": "rejected",
+      "earlier": [],
+      "finding": "R2-F1",
+      "reason": "The delegate skill records an approval and makes no commit; the status check over the review files belongs to the commit that holds them, and run-increment already allows that step"
+    },
+    {
+      "at": "2027-01-01T18:32:16Z",
+      "choice": "rejected",
+      "earlier": [],
+      "finding": "R2-F2",
+      "reason": "Real but outside the steps of this increment, which name the sentence near line 908; deferred to the todo list for the spec pass"
+    }
+  ],
+  "format": 1,
+  "generation": 6,
+  "kind": "increment",
+  "path": "docs/plans/2027-01-01-skills-of-the-nine-modules-work-together.md#A",
+  "rounds": [
+    {
+      "at": "2027-01-01T18:22:01Z",
+      "bridge": "ask-codex",
+      "document_sha256": "a3d597d62e826577ec0758f2960303b4441235043bad43de0211539ebc1b51fd",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "c48535053e2bf955c6ea1d289e6510d4cb3bca2b",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 1,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "09d7c94eb140ec7c6ecdcd68434ec122fd65b92648ad0bea129839b3fd913155"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/delegate-approval/SKILL.md",
+          "06ca9f8aa82ef8ade32ac42a65ea33940918fc7b3975ef438a61c0120fcb4538"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/draft-plan/SKILL.md",
+          "8e7e4eaf49afa04098fd4bed9457300dc6a5efd0a34b74759f4ed69e84f25a6a"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/evaluate-findings/SKILL.md",
+          "cefcf23e719268f918c98572cded3a93e6560fe590c51aa7e8482b95eb0918df"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/push-changes/SKILL.md",
+          "9d4010fe47fa7af55a6d2f2ae66381bcd12edff337cbd6c6cddb686241122eb1"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "24853a8842b87989b7c11778d665658c3ada7a7bebd9cdfb813d95090da22621"
+        ],
+        [
+          ".workbench/workbench/groundwork/harness/neutral/skills/brainstorm/SKILL.md",
+          "4bb31c2b0b8de7854bb9104d87cf0c238d3fd09dbe3bcaa2532408bf2c2aa893"
+        ],
+        [
+          ".workbench/workbench/groundwork/harness/neutral/skills/draft-decision/SKILL.md",
+          "9aa697959e65afa7018e03f431d02944c012bb74438770170a4d1989cdf9eb74"
+        ],
+        [
+          ".workbench/workbench/groundwork/harness/neutral/skills/draft-roadmap/SKILL.md",
+          "8f7c0fe9e91fd2b3c2072a4e86312a418c4f5551768dc6024e5fdab6fd087726"
+        ],
+        [
+          ".workbench/workbench/groundwork/harness/neutral/skills/draft-spec/SKILL.md",
+          "8c93080b3f736d88d3906c670ae42081c478eba71088149bd303e83a51dd98d9"
+        ],
+        [
+          ".workbench/workbench/review-engine/harness/neutral/skills/peer-review/SKILL.md",
+          "354c2ad92c104baf37135b8675c50ec0de5c874550c10c79382492c2b08f580d"
+        ],
+        [
+          ".workbench/workbench/safe-git/harness/neutral/skills/commit-changes/SKILL.md",
+          "30d753a5d2d57cdbc72b56454402e7efa5615818e9595f5001596723fe559c23"
+        ],
+        [
+          ".workbench/workbench/safe-git/harness/neutral/skills/remove-worktree/SKILL.md",
+          "8154556c4799e67c222f3e239c27495f200a1220532fa46a1882025a217a59de"
+        ],
+        [
+          "docs/specs/code-work.md",
+          "39e7a8c8d5c2c9ec56ca237bbaddd0cb9f925e971b57e2526c2526a7194a2956"
+        ],
+        [
+          "docs/specs/command-permissions.md",
+          "d2435bcd91321f753564f7f8bc0ae56aa02b51f2ec3d130e50330f3960b351f8"
+        ],
+        [
+          "docs/specs/groundwork.md",
+          "3f64b1fc193d8c31d5ec297e6cca8053cd76935d2c298ac022895b1059c90c82"
+        ],
+        [
+          "docs/specs/safe-git.md",
+          "8f8031153203fe07eb1cc955f47a451288c1323492bfc93497a5869eb948e3b8"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/delegate-approval/SKILL.md",
+          "06ca9f8aa82ef8ade32ac42a65ea33940918fc7b3975ef438a61c0120fcb4538"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/draft-plan/SKILL.md",
+          "8e7e4eaf49afa04098fd4bed9457300dc6a5efd0a34b74759f4ed69e84f25a6a"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/evaluate-findings/SKILL.md",
+          "cefcf23e719268f918c98572cded3a93e6560fe590c51aa7e8482b95eb0918df"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/push-changes/SKILL.md",
+          "9d4010fe47fa7af55a6d2f2ae66381bcd12edff337cbd6c6cddb686241122eb1"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "24853a8842b87989b7c11778d665658c3ada7a7bebd9cdfb813d95090da22621"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_delegateskill.py",
+          "6c4936ed15ec41504faab096bc3ebb11446fe9b70c5f46e6b94bbad8b0e7fd95"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_module.py",
+          "8f066738f0b989763cfdcb0ba274879ff008ea7596c5a4e186b0cc4b2c84a09d"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_pushskill.py",
+          "0d529f1f930a73fa1ee97fbab87c34df216d6583e77d45d9384532971847b483"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_skills.py",
+          "e2e45b15bb5db7cedfaf582f9316aad104ec108e0d990058a1107c9dbc2aaea2"
+        ],
+        [
+          "packages/workbench/groundwork/harness/neutral/skills/brainstorm/SKILL.md",
+          "4bb31c2b0b8de7854bb9104d87cf0c238d3fd09dbe3bcaa2532408bf2c2aa893"
+        ],
+        [
+          "packages/workbench/groundwork/harness/neutral/skills/draft-decision/SKILL.md",
+          "9aa697959e65afa7018e03f431d02944c012bb74438770170a4d1989cdf9eb74"
+        ],
+        [
+          "packages/workbench/groundwork/harness/neutral/skills/draft-roadmap/SKILL.md",
+          "8f7c0fe9e91fd2b3c2072a4e86312a418c4f5551768dc6024e5fdab6fd087726"
+        ],
+        [
+          "packages/workbench/groundwork/harness/neutral/skills/draft-spec/SKILL.md",
+          "8c93080b3f736d88d3906c670ae42081c478eba71088149bd303e83a51dd98d9"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_groundwork_brainstorm.py",
+          "02c0231f40c302900e37c07038e62af96c85b5c31a61114f1db1b689a5fde33f"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_groundwork_module.py",
+          "9c1366e428a455ff9cf2cb908a1e89bf25990ac153e20f40d04c3f085ff5751e"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_guidance.py",
+          "203eb36677c39455e3b65cc368caff6059177c48f2230f91c76c3ef2e8e9b7e6"
+        ],
+        [
+          "packages/workbench/review-engine/harness/neutral/skills/peer-review/SKILL.md",
+          "354c2ad92c104baf37135b8675c50ec0de5c874550c10c79382492c2b08f580d"
+        ],
+        [
+          "packages/workbench/safe-git/harness/neutral/skills/commit-changes/SKILL.md",
+          "30d753a5d2d57cdbc72b56454402e7efa5615818e9595f5001596723fe559c23"
+        ],
+        [
+          "packages/workbench/safe-git/harness/neutral/skills/remove-worktree/SKILL.md",
+          "8154556c4799e67c222f3e239c27495f200a1220532fa46a1882025a217a59de"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_module.py",
+          "d28a88dd472f2cc5b7800d439d8226cc4616090598a3466d3c47019ebc1c95b3"
+        ],
+        [
+          "workbench/shipped_approvals/packages/61147e864c93fa473ce3bc81551a79feadb42acf9a6b61c568f3c3e8723b64e3/approval.json",
+          "24396ca313f4f342a51dcde73fda7184aa0f910d962bc8224f729f077c7155bb"
+        ],
+        [
+          "workbench/shipped_approvals/packages/8ee62640f87cdbe778b3501e22f4b0021a5b9b75ef4067c57be32caf55fe09f2/approval.json",
+          "3e59a67a98f9ed65a90f8c1d97611edf7aed8c2fcf7d2a8dc6f8672772faea01"
+        ],
+        [
+          "workbench/shipped_approvals/packages/b278a93e658d35fbb296f75720112ed6df6da86c99f969cb14fc600d5562c269/approval.json",
+          "71230cbb515dee7a3bbe7cd28b05309aafd7ad8150ec82c88553a7062d2a3f5c"
+        ],
+        [
+          "workbench/shipped_approvals/packages/b33b12402f186a3f824664c8ecfe34510ae6957d883dfbc546c1b1b934c328c7/approval.json",
+          "7f57b70bf22cf854e94639516ffd62ff4b2e9724817286dc6458a3218344b93c"
+        ],
+        [
+          "workbench/shipped_approvals/packages/f2641ec8f017bcb3672ff89980ebb987293d7c4dcf8a5dd6aceb0e3903962844/approval.json",
+          "c36b06f25b426f8bd45b18fdc66ad87e4f151401fd5ed33f1d14dc0011733eb1"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "f1ca339d4db94c7c18ca322e797f76f2bcd13e1e4b4f6f506888911c0ef23b59",
+      "usage": {
+        "input_tokens": 251860,
+        "output_tokens": 1962,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2027-01-01T18:31:37Z",
+      "bridge": "ask-codex",
+      "document_sha256": "d623e9391e1eef0af29264101f71d79bcd2b02fa0be068160207ebc31542ebdd",
+      "file": "round-2.json",
+      "findings": [
+        {
+          "id": "R2-F1",
+          "severity": "major"
+        },
+        {
+          "id": "R2-F2",
+          "severity": "minor"
+        }
+      ],
+      "head": "c48535053e2bf955c6ea1d289e6510d4cb3bca2b",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 2,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "e571daea6a477b678f768b83413c6c9d094d3222a45bb45c82e15352bcf36748"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/delegate-approval/SKILL.md",
+          "06ca9f8aa82ef8ade32ac42a65ea33940918fc7b3975ef438a61c0120fcb4538"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/draft-plan/SKILL.md",
+          "8e7e4eaf49afa04098fd4bed9457300dc6a5efd0a34b74759f4ed69e84f25a6a"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/evaluate-findings/SKILL.md",
+          "cefcf23e719268f918c98572cded3a93e6560fe590c51aa7e8482b95eb0918df"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/push-changes/SKILL.md",
+          "9d4010fe47fa7af55a6d2f2ae66381bcd12edff337cbd6c6cddb686241122eb1"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "24853a8842b87989b7c11778d665658c3ada7a7bebd9cdfb813d95090da22621"
+        ],
+        [
+          ".workbench/workbench/groundwork/harness/neutral/skills/brainstorm/SKILL.md",
+          "4bb31c2b0b8de7854bb9104d87cf0c238d3fd09dbe3bcaa2532408bf2c2aa893"
+        ],
+        [
+          ".workbench/workbench/groundwork/harness/neutral/skills/draft-decision/SKILL.md",
+          "9aa697959e65afa7018e03f431d02944c012bb74438770170a4d1989cdf9eb74"
+        ],
+        [
+          ".workbench/workbench/groundwork/harness/neutral/skills/draft-roadmap/SKILL.md",
+          "8f7c0fe9e91fd2b3c2072a4e86312a418c4f5551768dc6024e5fdab6fd087726"
+        ],
+        [
+          ".workbench/workbench/groundwork/harness/neutral/skills/draft-spec/SKILL.md",
+          "8c93080b3f736d88d3906c670ae42081c478eba71088149bd303e83a51dd98d9"
+        ],
+        [
+          ".workbench/workbench/review-engine/harness/neutral/skills/peer-review/SKILL.md",
+          "dc3aef100cf2102e4f9cae125b68c384cf9db65447a238226ac029aef6666fb9"
+        ],
+        [
+          ".workbench/workbench/safe-git/harness/neutral/skills/commit-changes/SKILL.md",
+          "30d753a5d2d57cdbc72b56454402e7efa5615818e9595f5001596723fe559c23"
+        ],
+        [
+          ".workbench/workbench/safe-git/harness/neutral/skills/remove-worktree/SKILL.md",
+          "8154556c4799e67c222f3e239c27495f200a1220532fa46a1882025a217a59de"
+        ],
+        [
+          "docs/specs/code-work.md",
+          "39e7a8c8d5c2c9ec56ca237bbaddd0cb9f925e971b57e2526c2526a7194a2956"
+        ],
+        [
+          "docs/specs/command-permissions.md",
+          "d2435bcd91321f753564f7f8bc0ae56aa02b51f2ec3d130e50330f3960b351f8"
+        ],
+        [
+          "docs/specs/groundwork.md",
+          "3f64b1fc193d8c31d5ec297e6cca8053cd76935d2c298ac022895b1059c90c82"
+        ],
+        [
+          "docs/specs/safe-git.md",
+          "8f8031153203fe07eb1cc955f47a451288c1323492bfc93497a5869eb948e3b8"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/delegate-approval/SKILL.md",
+          "06ca9f8aa82ef8ade32ac42a65ea33940918fc7b3975ef438a61c0120fcb4538"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/draft-plan/SKILL.md",
+          "8e7e4eaf49afa04098fd4bed9457300dc6a5efd0a34b74759f4ed69e84f25a6a"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/evaluate-findings/SKILL.md",
+          "cefcf23e719268f918c98572cded3a93e6560fe590c51aa7e8482b95eb0918df"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/push-changes/SKILL.md",
+          "9d4010fe47fa7af55a6d2f2ae66381bcd12edff337cbd6c6cddb686241122eb1"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "24853a8842b87989b7c11778d665658c3ada7a7bebd9cdfb813d95090da22621"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_delegateskill.py",
+          "6c4936ed15ec41504faab096bc3ebb11446fe9b70c5f46e6b94bbad8b0e7fd95"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_module.py",
+          "8f066738f0b989763cfdcb0ba274879ff008ea7596c5a4e186b0cc4b2c84a09d"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_pushskill.py",
+          "0d529f1f930a73fa1ee97fbab87c34df216d6583e77d45d9384532971847b483"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_skills.py",
+          "e2e45b15bb5db7cedfaf582f9316aad104ec108e0d990058a1107c9dbc2aaea2"
+        ],
+        [
+          "packages/workbench/groundwork/harness/neutral/skills/brainstorm/SKILL.md",
+          "4bb31c2b0b8de7854bb9104d87cf0c238d3fd09dbe3bcaa2532408bf2c2aa893"
+        ],
+        [
+          "packages/workbench/groundwork/harness/neutral/skills/draft-decision/SKILL.md",
+          "9aa697959e65afa7018e03f431d02944c012bb74438770170a4d1989cdf9eb74"
+        ],
+        [
+          "packages/workbench/groundwork/harness/neutral/skills/draft-roadmap/SKILL.md",
+          "8f7c0fe9e91fd2b3c2072a4e86312a418c4f5551768dc6024e5fdab6fd087726"
+        ],
+        [
+          "packages/workbench/groundwork/harness/neutral/skills/draft-spec/SKILL.md",
+          "8c93080b3f736d88d3906c670ae42081c478eba71088149bd303e83a51dd98d9"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_groundwork_brainstorm.py",
+          "02c0231f40c302900e37c07038e62af96c85b5c31a61114f1db1b689a5fde33f"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_groundwork_module.py",
+          "9c1366e428a455ff9cf2cb908a1e89bf25990ac153e20f40d04c3f085ff5751e"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_guidance.py",
+          "203eb36677c39455e3b65cc368caff6059177c48f2230f91c76c3ef2e8e9b7e6"
+        ],
+        [
+          "packages/workbench/review-engine/harness/neutral/skills/peer-review/SKILL.md",
+          "dc3aef100cf2102e4f9cae125b68c384cf9db65447a238226ac029aef6666fb9"
+        ],
+        [
+          "packages/workbench/review-engine/tests/test_review_module.py",
+          "982fb2f1681c2a697b9ad9015baeab04d91509c01f8114fe229d25ca55c5e067"
+        ],
+        [
+          "packages/workbench/safe-git/harness/neutral/skills/commit-changes/SKILL.md",
+          "30d753a5d2d57cdbc72b56454402e7efa5615818e9595f5001596723fe559c23"
+        ],
+        [
+          "packages/workbench/safe-git/harness/neutral/skills/remove-worktree/SKILL.md",
+          "8154556c4799e67c222f3e239c27495f200a1220532fa46a1882025a217a59de"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_module.py",
+          "d28a88dd472f2cc5b7800d439d8226cc4616090598a3466d3c47019ebc1c95b3"
+        ],
+        [
+          "workbench/shipped_approvals/packages/8d84b6cdc68d80c0e56546ff0662aba5f2314114394b957a532dde4e6c5aaa6e/approval.json",
+          "a60ed6997e65fd1680d163070e515e4ba98d73b3ea7693b20142cae8529ef95a"
+        ],
+        [
+          "workbench/shipped_approvals/packages/8ee62640f87cdbe778b3501e22f4b0021a5b9b75ef4067c57be32caf55fe09f2/approval.json",
+          "3e59a67a98f9ed65a90f8c1d97611edf7aed8c2fcf7d2a8dc6f8672772faea01"
+        ],
+        [
+          "workbench/shipped_approvals/packages/b278a93e658d35fbb296f75720112ed6df6da86c99f969cb14fc600d5562c269/approval.json",
+          "71230cbb515dee7a3bbe7cd28b05309aafd7ad8150ec82c88553a7062d2a3f5c"
+        ],
+        [
+          "workbench/shipped_approvals/packages/d4f541cd80bdaf508097e9ecf197b72191ad3c66b7732077cc53738bb6fe83b0/approval.json",
+          "b3e6bb07ba3fb2c425d82ff74d1a1f0cc7e196dab9a8ac47fcc12788bef13ac6"
+        ],
+        [
+          "workbench/shipped_approvals/packages/f2641ec8f017bcb3672ff89980ebb987293d7c4dcf8a5dd6aceb0e3903962844/approval.json",
+          "c36b06f25b426f8bd45b18fdc66ad87e4f151401fd5ed33f1d14dc0011733eb1"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "6db37e1dd0cb7c5c0544f734a624756ca260ce3c09e5160ce09a36de2712c431",
+      "usage": {
+        "input_tokens": 273926,
+        "output_tokens": 1753,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2027-01-01T18:33:13Z",
+      "bridge": "ask-codex",
+      "document_sha256": "d623e9391e1eef0af29264101f71d79bcd2b02fa0be068160207ebc31542ebdd",
+      "file": "round-3.json",
+      "findings": [],
+      "head": "c48535053e2bf955c6ea1d289e6510d4cb3bca2b",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 3,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "e571daea6a477b678f768b83413c6c9d094d3222a45bb45c82e15352bcf36748"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/delegate-approval/SKILL.md",
+          "06ca9f8aa82ef8ade32ac42a65ea33940918fc7b3975ef438a61c0120fcb4538"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/draft-plan/SKILL.md",
+          "8e7e4eaf49afa04098fd4bed9457300dc6a5efd0a34b74759f4ed69e84f25a6a"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/evaluate-findings/SKILL.md",
+          "cefcf23e719268f918c98572cded3a93e6560fe590c51aa7e8482b95eb0918df"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/push-changes/SKILL.md",
+          "9d4010fe47fa7af55a6d2f2ae66381bcd12edff337cbd6c6cddb686241122eb1"
+        ],
+        [
+          ".workbench/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "24853a8842b87989b7c11778d665658c3ada7a7bebd9cdfb813d95090da22621"
+        ],
+        [
+          ".workbench/workbench/groundwork/harness/neutral/skills/brainstorm/SKILL.md",
+          "4bb31c2b0b8de7854bb9104d87cf0c238d3fd09dbe3bcaa2532408bf2c2aa893"
+        ],
+        [
+          ".workbench/workbench/groundwork/harness/neutral/skills/draft-decision/SKILL.md",
+          "9aa697959e65afa7018e03f431d02944c012bb74438770170a4d1989cdf9eb74"
+        ],
+        [
+          ".workbench/workbench/groundwork/harness/neutral/skills/draft-roadmap/SKILL.md",
+          "8f7c0fe9e91fd2b3c2072a4e86312a418c4f5551768dc6024e5fdab6fd087726"
+        ],
+        [
+          ".workbench/workbench/groundwork/harness/neutral/skills/draft-spec/SKILL.md",
+          "8c93080b3f736d88d3906c670ae42081c478eba71088149bd303e83a51dd98d9"
+        ],
+        [
+          ".workbench/workbench/review-engine/harness/neutral/skills/peer-review/SKILL.md",
+          "dc3aef100cf2102e4f9cae125b68c384cf9db65447a238226ac029aef6666fb9"
+        ],
+        [
+          ".workbench/workbench/safe-git/harness/neutral/skills/commit-changes/SKILL.md",
+          "30d753a5d2d57cdbc72b56454402e7efa5615818e9595f5001596723fe559c23"
+        ],
+        [
+          ".workbench/workbench/safe-git/harness/neutral/skills/remove-worktree/SKILL.md",
+          "8154556c4799e67c222f3e239c27495f200a1220532fa46a1882025a217a59de"
+        ],
+        [
+          "docs/specs/code-work.md",
+          "39e7a8c8d5c2c9ec56ca237bbaddd0cb9f925e971b57e2526c2526a7194a2956"
+        ],
+        [
+          "docs/specs/command-permissions.md",
+          "d2435bcd91321f753564f7f8bc0ae56aa02b51f2ec3d130e50330f3960b351f8"
+        ],
+        [
+          "docs/specs/groundwork.md",
+          "3f64b1fc193d8c31d5ec297e6cca8053cd76935d2c298ac022895b1059c90c82"
+        ],
+        [
+          "docs/specs/safe-git.md",
+          "8f8031153203fe07eb1cc955f47a451288c1323492bfc93497a5869eb948e3b8"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/delegate-approval/SKILL.md",
+          "06ca9f8aa82ef8ade32ac42a65ea33940918fc7b3975ef438a61c0120fcb4538"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/draft-plan/SKILL.md",
+          "8e7e4eaf49afa04098fd4bed9457300dc6a5efd0a34b74759f4ed69e84f25a6a"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/evaluate-findings/SKILL.md",
+          "cefcf23e719268f918c98572cded3a93e6560fe590c51aa7e8482b95eb0918df"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/push-changes/SKILL.md",
+          "9d4010fe47fa7af55a6d2f2ae66381bcd12edff337cbd6c6cddb686241122eb1"
+        ],
+        [
+          "packages/workbench/code-work/harness/neutral/skills/run-increment/SKILL.md",
+          "24853a8842b87989b7c11778d665658c3ada7a7bebd9cdfb813d95090da22621"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_delegateskill.py",
+          "6c4936ed15ec41504faab096bc3ebb11446fe9b70c5f46e6b94bbad8b0e7fd95"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_module.py",
+          "8f066738f0b989763cfdcb0ba274879ff008ea7596c5a4e186b0cc4b2c84a09d"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_pushskill.py",
+          "0d529f1f930a73fa1ee97fbab87c34df216d6583e77d45d9384532971847b483"
+        ],
+        [
+          "packages/workbench/code-work/tests/test_codework_skills.py",
+          "e2e45b15bb5db7cedfaf582f9316aad104ec108e0d990058a1107c9dbc2aaea2"
+        ],
+        [
+          "packages/workbench/groundwork/harness/neutral/skills/brainstorm/SKILL.md",
+          "4bb31c2b0b8de7854bb9104d87cf0c238d3fd09dbe3bcaa2532408bf2c2aa893"
+        ],
+        [
+          "packages/workbench/groundwork/harness/neutral/skills/draft-decision/SKILL.md",
+          "9aa697959e65afa7018e03f431d02944c012bb74438770170a4d1989cdf9eb74"
+        ],
+        [
+          "packages/workbench/groundwork/harness/neutral/skills/draft-roadmap/SKILL.md",
+          "8f7c0fe9e91fd2b3c2072a4e86312a418c4f5551768dc6024e5fdab6fd087726"
+        ],
+        [
+          "packages/workbench/groundwork/harness/neutral/skills/draft-spec/SKILL.md",
+          "8c93080b3f736d88d3906c670ae42081c478eba71088149bd303e83a51dd98d9"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_groundwork_brainstorm.py",
+          "02c0231f40c302900e37c07038e62af96c85b5c31a61114f1db1b689a5fde33f"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_groundwork_module.py",
+          "9c1366e428a455ff9cf2cb908a1e89bf25990ac153e20f40d04c3f085ff5751e"
+        ],
+        [
+          "packages/workbench/groundwork/tests/test_todo_guidance.py",
+          "203eb36677c39455e3b65cc368caff6059177c48f2230f91c76c3ef2e8e9b7e6"
+        ],
+        [
+          "packages/workbench/review-engine/harness/neutral/skills/peer-review/SKILL.md",
+          "dc3aef100cf2102e4f9cae125b68c384cf9db65447a238226ac029aef6666fb9"
+        ],
+        [
+          "packages/workbench/review-engine/tests/test_review_module.py",
+          "982fb2f1681c2a697b9ad9015baeab04d91509c01f8114fe229d25ca55c5e067"
+        ],
+        [
+          "packages/workbench/safe-git/harness/neutral/skills/commit-changes/SKILL.md",
+          "30d753a5d2d57cdbc72b56454402e7efa5615818e9595f5001596723fe559c23"
+        ],
+        [
+          "packages/workbench/safe-git/harness/neutral/skills/remove-worktree/SKILL.md",
+          "8154556c4799e67c222f3e239c27495f200a1220532fa46a1882025a217a59de"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_module.py",
+          "d28a88dd472f2cc5b7800d439d8226cc4616090598a3466d3c47019ebc1c95b3"
+        ],
+        [
+          "workbench/shipped_approvals/packages/8d84b6cdc68d80c0e56546ff0662aba5f2314114394b957a532dde4e6c5aaa6e/approval.json",
+          "a60ed6997e65fd1680d163070e515e4ba98d73b3ea7693b20142cae8529ef95a"
+        ],
+        [
+          "workbench/shipped_approvals/packages/8ee62640f87cdbe778b3501e22f4b0021a5b9b75ef4067c57be32caf55fe09f2/approval.json",
+          "3e59a67a98f9ed65a90f8c1d97611edf7aed8c2fcf7d2a8dc6f8672772faea01"
+        ],
+        [
+          "workbench/shipped_approvals/packages/b278a93e658d35fbb296f75720112ed6df6da86c99f969cb14fc600d5562c269/approval.json",
+          "71230cbb515dee7a3bbe7cd28b05309aafd7ad8150ec82c88553a7062d2a3f5c"
+        ],
+        [
+          "workbench/shipped_approvals/packages/d4f541cd80bdaf508097e9ecf197b72191ad3c66b7732077cc53738bb6fe83b0/approval.json",
+          "b3e6bb07ba3fb2c425d82ff74d1a1f0cc7e196dab9a8ac47fcc12788bef13ac6"
+        ],
+        [
+          "workbench/shipped_approvals/packages/f2641ec8f017bcb3672ff89980ebb987293d7c4dcf8a5dd6aceb0e3903962844/approval.json",
+          "c36b06f25b426f8bd45b18fdc66ad87e4f151401fd5ed33f1d14dc0011733eb1"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "a0b6d673003cef7b04904c5616defabb06789c84c9014fb8d196b5b85b614c02",
+      "usage": {
+        "input_tokens": 185445,
+        "output_tokens": 986,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "fe6f1f8a055d37c46b11a702995e715ea6c7f1c3649480879a486c4a19ba0ca4",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

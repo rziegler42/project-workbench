@@ -293,7 +293,9 @@ list, writes only through the `todo` commands, and runs no other command (`todo-
 also carries the rules for a record after it is drafted: approval of a design or a request to record a decision is never
 acceptance and the skill ends at `Proposed`; a changed decision is a new record, and the old one changes only its status
 line, once the owner has accepted the successor; a clarification of an accepted record is a dated note the owner approves;
-the index and the references to a status are kept in agreement and the owner is told to run the document check; a record
+a record's `Status:` line is its status, a table of the records is kept in step only where the project's decisions
+README keeps one (the shipped README has none), the references to a status are kept in agreement, and the owner is told
+to run the document check; a record
 cites living sources, reports its own contradictions and authorizes no building. `brainstorm`
 finds out what the owner wants before a spec is drafted: it asks before it builds, one question at a time,
 writes a project's design in `docs/specs/`, builds nothing until the owner approves the design, and hands

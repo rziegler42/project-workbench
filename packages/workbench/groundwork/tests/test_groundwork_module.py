@@ -27,7 +27,7 @@ MODULE = os.path.join(PACKAGE, "groundwork")
 TEMPLATED = ("draft-decision", "draft-roadmap", "draft-spec")
 DRAFTING = ("brainstorm",) + TEMPLATED
 SKILLS = DRAFTING + ("triage-todo",)   # triage-todo runs the todo commands: plan 2026-12-21-todo-triage, increment D (test_todo_guidance)
-MEMORY_SEARCH = "Where a module provides `memory-recall`, one search per task through it is also allowed."
+MEMORY_SEARCH = "Where a module provides `memory-recall`, its searches and the draft-note `list`, `read` and `save` steps that its policy gives are also allowed."
 # Plan 2026-12-21-drafting-skills-allow-knowledge-search, increment A: every drafting skill but draft-spec allows these reads.
 # Extended by plan 2026-12-21-knowledge-search-calls-the-owners-servers, increment A: the owner-run commands at their levels.
 KNOWLEDGE_SEARCH = ("Where a module provides a capability named `knowledge-search`, with or without a package's prefix, "
@@ -271,8 +271,8 @@ class Skills(unittest.TestCase):
 
     def test_the_decision_skill_keeps_the_index_and_the_references_to_a_status_in_agreement(self):
         text = self.decision_skill()
-        for clause in ("lists every record, rejected and superseded ones included, with its status",
-                       "Update the row whenever a status changes",
+        for clause in ("A record's `Status:` line is its status",
+                       "keeps a table of the records, update a record's row whenever its status changes",
                        "search the documents for references to the old status",
                        "Update those in living documents",
                        "Report those in other accepted records to the owner and do not edit them",
@@ -454,7 +454,7 @@ class LevelTexts(unittest.TestCase):
         text = shipped_texts()[self.TEXTS["skill"]]
         for clause in ("When either command refuses, stop and report the reason as printed",
                        "do not edit the status line instead",
-                       "After the command accepts a record, update its row in the index"):
+                       "After the command accepts a record, tell the owner which record you accepted and why"):
             self.assertIn(clause, text)
 
     def test_the_skill_names_the_digest_line_and_reads_a_failed_or_missing_level_as_block(self):

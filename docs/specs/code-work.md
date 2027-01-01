@@ -368,7 +368,8 @@ module adds none of its own.
 - A push to a shared branch is a checkpoint. A push to any other branch is not a checkpoint of this module, but
   the harness still asks: the floor renders an `ask` on every `git push` and on each force form
   (`trust-and-approval.md`), and a module cannot lower the floor.
-- Before a push the agent runs `wb run safe-git push-check` (`safe-git.md`, "Push check") and reports the
+- Before a push the agent runs `wb run safe-git push-check --remote <remote>`, with the remote it will push to
+  (`safe-git.md`, "Push check"), and reports the
   commits to be sent, the changed paths and every finding; it stops on a finding or a refusal until the owner
   decides. The neutral skill `push-changes` carries this routine. It is advice: what stops a push is the
   harness's `ask`, which tests pin for the Claude layout, and the owner's word is what the agent waits for.

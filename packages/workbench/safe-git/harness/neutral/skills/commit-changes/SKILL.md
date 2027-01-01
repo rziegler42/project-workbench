@@ -38,9 +38,10 @@ increment ends in one. A request to commit is never a request to push.
 
 Deleting files:
 
-- Run `wb run safe-git remove -- <path>...` first. It lists what it would delete and deletes nothing.
-- Show the owner the list and wait. Run the same command again with `--confirm` (and `--recursive` for a
-  directory) only after the owner approves that list. Never run it with `--confirm` first.
+- Run `wb run safe-git remove -- <path>...` first, or `wb run safe-git remove --recursive -- <path>...` when a target
+  is a directory. It lists what it would delete and deletes nothing.
+- Show the owner the list and wait. Run the same command again with `--confirm` added before `--` only after the
+  owner approves that list. Never run it with `--confirm` first.
 - A deletion that is part of a commit is committed afterwards, as a change to those paths.
 
 Rules:

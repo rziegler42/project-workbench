@@ -905,8 +905,9 @@ and the date) and by git history only. The helper writes nothing to the guarded 
 `--digest`. For a record that is already accepted the line names the approver of that run, and the entry reads like an acceptance
 although nothing was changed (the helper's own text line says `already accepted`; the log keeps no such line).
 
-**What stays outside the command.** The index row of `docs/decisions/README.md` is not written by the command; the `draft-decision` skill
-tells the agent to update it afterwards, and the document check reports a row that disagrees with a status line. A hand edit of a status
+**What stays outside the command.** A row in a table of the records in `docs/decisions/README.md` is not written by the command. The
+shipped README keeps no such table; where a project's README does, the `draft-decision` skill tells the agent to update the row afterwards.
+The document check reads status lines, not such a row. A hand edit of a status
 line is possible and is not gated, and the document check does not treat it as unaccepted. An agent that edits a status line with its own
 edit tool is held by the rule it follows and not by this gate, as it is for `accept-decision` today. At `none` the command runs and is
 logged, while a hand edit of a status line is never gated and never logged; that is the difference between the two routes. At `ask` the

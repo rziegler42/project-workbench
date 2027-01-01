@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "packages/workbench/review-engine/harness/neutral/skills/peer-review/SKILL.md:43",
+      "problem": "The preview guidance says to use the same form as `preview extend <document> <n>` for reset, archive, and amend. Reset and archive take only the document, while amend requires a finding and a decision. Following the guidance produces refused commands when those actions are set to ask.",
+      "severity": "major",
+      "suggestion": "Give the accepted preview arguments separately for reset, archive, and amend, and keep the installed copy in sync."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The review-engine skill still gives invalid preview forms for three owner-level actions.",
+  "verdict": "changes_needed"
+}

@@ -238,7 +238,7 @@ class Clauses(unittest.TestCase):
         for phrase in ("each spec its `Specs:` line names", "only on the owner's word, reworded"):
             self.assertIn(phrase, text)
         self.assertTrue(" ".join(whole.split()).endswith(
-            "Where a module provides `memory-recall`, one search per task through it is also allowed. "
+            "Where a module provides `memory-recall`, its searches and the draft-note `list`, `read` and `save` steps that its policy gives are also allowed. "
             + "Where a module provides a capability named `knowledge-search`, with or without a package's prefix, "
             "its searches and reads that change no stored content and send nothing off the machine are also "
             "allowed, as its policy gives them, and so is `wb settings`. So are the owner-run commands that "

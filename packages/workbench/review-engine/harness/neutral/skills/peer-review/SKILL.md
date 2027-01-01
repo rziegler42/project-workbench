@@ -17,9 +17,11 @@ document.
    `wb run review-engine status <document>` to see its rounds, its decisions and whether a round is allowed.
 4. Run `wb run review-engine review-plan <document>`, or `review-spec`, `review-roadmap` or `review-adr`
    for the other kinds. It runs one round and prints the findings. Run it alone, as one command.
-5. Read each finding as a review comment and judge it on the evidence with `evaluate-findings`. Then record
+5. Read each finding as a review comment and judge it on the evidence, as `evaluate-findings` steps 1 to 3 say. Then record
    what you did with each one: `wb run review-engine decide <document> <finding> applied|rejected --reason '<why>'`.
-   Write the reason in your own words and paste no text from a finding or from the document into it.
+   Write the reason in your own words and paste no text from a finding or from the document into it. Keep the names of the
+   engine's owner-run actions out of the reason: while the owner has relaxed one of them, the command gate refuses this form
+   when the reason holds its name.
    A finding is decided once. A finding that is meaningful and undecided blocks the next round.
 6. Ask for another round only after you have decided the findings of the last. A review stops at its bound
    of rounds; report what remains open and let the owner say what happens next.
@@ -38,9 +40,11 @@ Rules:
 - `extend`, `reset`, `archive`, `prune` and `amend` take the owner's level. Run `wb settings` alone, as one command, and read the line
   `level wb run review-engine <action>:` for the one you need from its whole output, each time. At `block`, and at any other reading, it is
   the owner's: say what is needed and ask. At `ask`, run `wb run review-engine preview <action> <arguments>`
-  (`preview extend <document> <n>`, and the same for `reset`, `archive`, `amend` and `prune`), show the owner the whole
-  text it prints, then run the action with `--digest <digest>` as its last two arguments, the digest that preview
-  printed, as a command of its own; the owner confirms that command. At `none`, run it. `delegated` reads `block`.
+  (`preview extend <document> <n>`, `preview reset <document>`, `preview archive <document>`,
+  `preview amend <document> <finding> applied|rejected --reason '<why>'`, and `preview prune`, which takes no document),
+  show the owner the whole text it prints, then run the action with `--digest <digest>` as its last two arguments, the
+  digest that preview printed, as a command of its own (for prune, `prune --apply --digest <digest>`); the owner confirms
+  that command. At `none`, run it. `delegated` reads `block`.
   `preview` shows, and changes nothing, what the action would do and a digest of it; at any level, show it to the
   owner when they ask what an action would do. When a review is at its bound, closed, unsealed or rolled back, report
   that to the owner; whether you then run an action is the level's.

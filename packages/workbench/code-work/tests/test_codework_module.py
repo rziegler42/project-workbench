@@ -103,7 +103,7 @@ class Declaration(unittest.TestCase):
         text = " ".join(neutral_tree()[os.path.join("skills", "run-increment", "SKILL.md")].decode("utf-8").split())
         for clause in ("Run `wb settings` and read the line `level increment-verdict:`",
                        "at any reading but `delegated` or `none`, and for a plan that is not delegable, report and wait",
-                       "the plan's own verification, `wb settings` and the commands named here"):
+                       "the plan's own verification, `wb settings`, the commands named here"):
             self.assertIn(clause, text)
         self.assertNotIn("Until this skill gives the route for those two levels", text)
 

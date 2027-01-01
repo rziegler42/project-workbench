@@ -13,7 +13,7 @@ from workbench import harnessplan, neutral
 from test_codework_skills import PACKAGE, claude, flat, neutral_tree, text_of
 
 NAME = "push-changes"
-CHECK = "wb run safe-git push-check"
+CHECK = "wb run safe-git push-check --remote <remote>"
 SHARED = "wb run code-work shared"
 PUSH = "git push <remote> <branch>"
 ALLOWED = {CHECK, SHARED}

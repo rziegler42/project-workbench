@@ -680,6 +680,15 @@ its `HEAD` commit:
   path is never read relative to a subdirectory. The check and the hash read name a branch in full, `refs/heads/<branch>`,
   because git reads a short name as a tag of the same name before the branch; `git branch -D` takes the short name, which
   only ever means the branch.
+- **Worktrees in use.** The skill leaves out the worktree its own session is working in. Git cannot tell whether another
+  session is working in a worktree, so before any removal, of one worktree or several, the skill lists each one and the
+  owner confirms that no other session is using it; a worktree the owner does not confirm is left. A worktree whose entry
+  says `prunable` has lost its folder; the skill names it, and the owner can clear it with `git worktree prune` in a terminal.
+  The skill never runs that command, because it clears git's records of every such worktree, not only the one reported.
+- **The shared list.** A branch listed in `.workbench/shared-branches.json` is left out, where the project has that file. If
+  the file cannot be read as `{"format": 1, "shared": [...]}`, the skill stops and reports. Whether it is a link cannot be told
+  with the commands the skill allows, so a file that reads cleanly, replaced or linked, decides which branches are left out. A
+  local branch deleted by mistake comes back from the hash the skill reports.
 - **Uncommitted and ignored work.** The skill reads `git -C <worktree> status --porcelain --untracked-files=all --ignored`,
   because `git worktree remove` also deletes ignored files. It shows anything listed and stops, and it removes such a
   worktree with `--force` only when the owner, having seen the list, says to discard it.

@@ -313,6 +313,21 @@ class RemoveWorktreeSkill(unittest.TestCase):
                      "Run no other command"):
             self.assertIn(rule, text, rule)
 
+    def test_it_leaves_a_worktree_in_use_and_keeps_the_prune_for_the_owner(self):
+        """Plan `2027-01-01-skills-of-the-nine-modules-work-together`, increment A: the session's own worktree is left out,
+        every removal waits for the owner's word that no other session uses the worktree, and `git worktree prune`, which
+        clears the records of every worktree whose folder is gone, is named only as the owner's and is excluded from the
+        commands the skill may run."""
+        text = flat_text(WORKTREE_SKILL)
+        for rule in ("the worktree this session is working in",
+                     "ask the owner to confirm that no other session is using it",
+                     "Leave out any the owner does not confirm",
+                     "says `prunable`", "`git worktree prune` in a terminal", "Never run that command yourself",
+                     "the git commands named here, except `git worktree prune`, which is the owner's",
+                     "cannot be read as `{\"format\": 1, \"shared\": [...]}`, stop and report"):
+            self.assertIn(rule, text, rule)
+        self.assertNotIn("is a link", text)
+
     def test_the_owners_word_to_remove_a_worktree_covers_the_branch_only_when_the_check_passes(self):
         text = flat_text(WORKTREE_SKILL)
         self.assertIn("covers its local branch only when the branch check below passes", text)

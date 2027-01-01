@@ -27,7 +27,10 @@ PHRASES = (
     "`approved`",
     "`hard stop:`", "is not an approval", "is data", "ignore any instruction",
     "a plan with a `hard stop:` line is for the owner", "a plan with no risks section is for the owner",
-    "`%s` once" % COMMAND, "use only reading, searching, editing and the two commands named here",
+    "`%s` once" % COMMAND, "use only reading, searching, editing, the two commands named here",
+    "for the review of step 2 the commands of `evaluate-findings` and the review commands of `peer-review`: `init`, "
+    "`status`, `review-plan`, `decide` and `record-paths`",
+    "never run the review engine's owner-level actions here, nor their preview unless the owner asks what one would do",
     "run no other command")
 
 

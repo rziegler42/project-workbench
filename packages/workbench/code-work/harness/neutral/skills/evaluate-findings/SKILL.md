@@ -24,9 +24,10 @@ only writer; the reviewer reads.
    - what is left for the owner.
    Keep no raw reviewer output and no secrets in it. Write it with the edit tools, never by appending through a command or
    a script.
-7. For a round of the review engine, record what you did with each finding with
+7. For an increment round of the review engine, record what you did with each finding with
    `wb run --provides peer-review review-engine decide '<plan>#<label>' <finding> applied|rejected --reason '<why>'`, once per finding, the reason in your own words. Keep the names of the engine's owner-run actions out of the
    reason: while the owner has relaxed one of them, the command gate refuses this form when the reason holds its name.
+   A review of a plan, spec, roadmap or decision record is recorded by `peer-review` step 5, with the document's path.
 
 Rules:
 

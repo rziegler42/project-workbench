@@ -10,8 +10,8 @@ an earlier "push" does not cover this one.
 
 1. Stop unless the owner asked for this push in this conversation. Name the branch and the remote you mean and
    let the owner correct them.
-2. Run `wb run code-work shared` and `wb run safe-git push-check`. If either refuses, report the refusal and
-   stop.
+2. Run `wb run code-work shared` and `wb run safe-git push-check --remote <remote>`, with the remote of step 1. If
+   either refuses, report the refusal and stop.
 3. The branch is shared when it is the `default_branch` that the check printed, or when its name is in
    `shared`. Say which, and whether the harness will ask.
 4. Report to the owner: the branch and the remote, the base, the commits to be sent and their count, the
