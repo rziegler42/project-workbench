@@ -145,6 +145,15 @@ Increment A:
   - Round 2: R2-F1 (major), applied. The spec's start on approval did not repeat the `delegated` or `none` condition.
   - Round 3: no findings, converged.
 
+Increment B, a plan-only increment:
+
+- The reviewer agent, 1 round, nothing blocking. All its points were applied:
+  - the two path counts and the commands that printed them;
+  - step 2 was changed too;
+  - which form the gate's refusal named.
+  - The `git status` it asked about was run.
+- No engine round, as for a plan-only increment.
+
 ## Deferred work
 
 None.
@@ -171,3 +180,26 @@ Increment A:
   on the owner's rerender in B. The `resume` text is live now, since it comes from the installed helper.
 - The approval records of the first release for this plan (`1158795a`, `455ff8ee`), and the two that release had replaced,
   are left out of the commit. They are removed at the close.
+
+Increment B:
+
+- **A change from steps 1 and 2.** In the sc2bot clone, `wb preview upgrade` refused: "the project differs from what was
+  last acknowledged (66 paths)". A `wb preview acknowledge` there a little later listed 68: 66 of its own review-engine records,
+  which its live session was still adding, and `README.md` and `docs/README.md`, which its own reviewed commits had changed.
+  On the owner's word, the agent tried `wb acknowledge` there twice and stopped:
+  - the command gate refused it behind a `cd`, and named the form `wb acknowledge ...` on its own;
+  - the agent used that form once, with `--dir`, and `wb` refused it, because it reads the level from the project it runs in.
+  So the agent could not run the acknowledge, or the upgrade of step 2, at `ask` from this clone. The owner ran both in a
+  terminal, with no digest.
+- **What the owner ran, in a terminal:**
+  - in sc2bot: `wb acknowledge`, `wb upgrade --package <this clone's packages/workbench>` and `wb rerender` with the same
+    package;
+  - in this clone: `wb rerender --package packages/workbench`.
+  - Nothing was committed in sc2bot.
+- **Verification as run:**
+  - In each clone, `grep -c 'goes on to the next increment without asking'` over `.claude/skills/run-increment/SKILL.md`
+    printed 1.
+  - A `diff` of the rendered and the installed skill showed only the two front-matter lines, which rendering quotes.
+  - sc2bot's installed helper holds the new `resume` line.
+  - `git status` in sc2bot shows only `.workbench/` files changed by the upgrade, beside its own work in progress, which was
+    left alone.
