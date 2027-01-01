@@ -92,8 +92,9 @@ practice has a general part and domain parts that belong to different modules), 
 Reasons for the rows that are not a plain port:
 
 - **using-git-worktrees, finishing-a-development-branch.** Settled in `safe-git.md`, "What was and was not taken from the
-  superpowers skills": a worktree needs git subcommands the helper does not run; merging and cleanup are outside the agent;
-  the push is a checkpoint (`push-changes`). Not revisited here.
+  superpowers skills": a worktree needs git subcommands the helper does not run; merging is outside the agent; the push is
+  a checkpoint (`push-changes`). Neither is ported. Removing a worktree and its local branch, on the owner's word, is
+  safe-git's own `remove-worktree` skill, written new (plan `2027-01-01-remove-worktree-skill`).
 - **using-superpowers.** It tells an agent to look for a skill before every reply. That is behaviour of the harness and of the
   policy text, not a project practice. In a workbench project the `policy` slot in `AGENTS.md` and the harness's own skill
   listing do this work. The routing in the owner's old user-level instruction file went with the reset of 2026-10-29. Run on
@@ -143,7 +144,8 @@ file.
   definitions was the owner's; the reset removed them.
 - **The routing text names the plugin's skills** for brainstorming, planning, plan execution, subagent-driven development,
   receiving and requesting code review, worktrees, debugging and verification. Without the plugin none of them loads. The
-  workbench counterpart of each is the inventory table's row; worktrees are not ported.
+  workbench counterpart of each is the inventory table's row; worktrees are not ported, and their removal is safe-git's
+  `remove-worktree`.
 - **The session-start rule.** The plugin injects `using-superpowers` at the start of a session, which tells an agent to look
   for a skill first. Nothing else the owner has does that. For a workbench project this document relies on the `policy` slot of
   `AGENTS.md` and the harness's skill listing (see the row for `using-superpowers`); that is stated and was not tested when the plugin went; "The session-start test" below is the procedure and holds the runs.

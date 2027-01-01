@@ -15,11 +15,12 @@ process of its own. A project with a process module (`code-work`) gets it as a h
 with none (a CAD or electronics project that uses `groundwork` and domain modules) can install it alone. Its
 reads of the repository are the credential check before a push (`push-check`), the facts `describe` adds, and, for the status
 line above its threshold (`advise`), the repository's root, its configuration and index as a commit reads them, the listing of
-every configuration scope, and one `git status` (see "Advise").
+every configuration scope, and one `git status` (see "Advise"). Its skill `remove-worktree` also has an agent remove a
+worktree and its local branch on the owner's word, with plain git and no command of the helper (see "The skills").
 
 Non-goals:
 
-- Any other git operation. There is no push, branch, worktree, merge, rebase, reset or tag, and the only
+- Any other git operation in the helper. It runs no push, branch, worktree, merge, rebase, reset or tag, and the only
   reads are the fixed shapes `push-check` uses, the few more that `describe` adds (see "Describe"), and those of `advise`: the
   repository's root, its configuration and index as a commit reads them, the listing of every configuration scope, and one
   `git status` (see "Advise"). A push is a checkpoint that a process module builds
@@ -36,7 +37,7 @@ Non-goals:
 | provides | `commit` |
 | requires | nothing |
 | fills, writes | nothing |
-| ships | one helper, `helper/safe-git`, and one neutral skill, `commit-changes` |
+| ships | one helper, `helper/safe-git`, and two neutral skills, `commit-changes` and `remove-worktree` |
 | commands | `safe-git`, whose first argument is `commit`, `remove`, `push-check`, `describe` or `advise` (kit 1), with `describes: ["remove", "commit", "push"]` (see "Describe") and, since 2026-10-29, `asks: ["remove"]` (see "Remove"). `advise` is plain: not described, asked or given a level. |
 | status_line | `{"harness": "claude", "command": "safe-git", "argument": "advise"}` (see "Advise"), rendered only where the owner's settings opt in to it |
 
@@ -649,9 +650,11 @@ and `SIGINT` are blocked from just before git starts until that cleanup is in pl
 the end of git's output or at the cap until the kill, and again from the kill until git is reaped; git itself starts with them
 unblocked. The mask is per thread, so this holds because the helper runs in one thread.
 
-## The skill
+## The skills
 
-The module ships one neutral skill, `commit-changes`. It tells an agent to commit only when the owner has
+The module ships two neutral skills, `commit-changes` and `remove-worktree`.
+
+`commit-changes` tells an agent to commit only when the owner has
 asked, to run the verification first, to name exact paths and the full HEAD hash, to describe the change
 only, to use `--trailer` when the project's process asks for one, to run `remove` as a preview and
 `--confirm` only after the owner approves, to stop and report a refusal rather than work around it, and
@@ -665,14 +668,56 @@ with single-quoted arguments, which the command gate takes as a data read; a fil
 those reads it names no tool but the three commands, `describe`, `commit` and `remove`. The push routine is not this module's skill: it is
 `code-work`'s `push-changes`, which composes `push-check` with `wb run code-work shared`.
 
+`remove-worktree` (plan `2027-01-01-remove-worktree-skill`) applies when the owner asks to remove a worktree, to clean up
+worktrees, or to remove a local branch that has no worktree. The word to remove a worktree covers its local branch only when
+a branch check passes. A branch with no worktree goes through the same check, and a detached worktree goes through it with
+its `HEAD` commit:
+
+- **Names.** A branch name, a worktree path or a file name reaches a command only when it is made of letters, digits and
+  `._/-` and does not start with `-`, and then in single quotes. Otherwise the skill names it and stops, because git allows
+  `;`, `$` and backticks in a branch name, and a name git prints quoted fails the rule too.
+- **Where and which ref.** Every command runs from the top of the main worktree, and `ls-tree` takes `--full-tree`, so a
+  path is never read relative to a subdirectory. The check and the hash read name a branch in full, `refs/heads/<branch>`,
+  because git reads a short name as a tag of the same name before the branch; `git branch -D` takes the short name, which
+  only ever means the branch.
+- **Uncommitted and ignored work.** The skill reads `git -C <worktree> status --porcelain --untracked-files=all --ignored`,
+  because `git worktree remove` also deletes ignored files. It shows anything listed and stops, and it removes such a
+  worktree with `--force` only when the owner, having seen the list, says to discard it.
+- **The merge test.** It holds when `git merge-tree --write-tree <default> <branch>` exits 0 and prints the default branch's
+  tree. That covers a merge, a squash or a cherry-pick while the default branch has not moved on, file modes included. It
+  needs git 2.38 or later.
+- **The file test**, for work copied into the default branch as new commits and edited there since. The branch's changes
+  since the merge base come from `git diff --name-status --no-renames`. A file the branch added or changed passes when its
+  final mode and content id, from `git ls-tree`, appear in the new columns of
+  `git log --format= --raw --no-abbrev --no-renames <base>..<default> -- <file>`: something the default branch wrote after
+  the fork. A file the branch deleted passes when the default branch no longer has it. Only history after the fork counts,
+  so a branch that undoes an older change of the default branch fails.
+- **When neither holds,** the skill shows the lines the branch has and the default branch lacks, file by file, and stops.
+  Only the owner judges whether such lines matter, and the branch is deleted only on the owner's word for it.
+
+The removal reads the branch's full hash with `git rev-parse <branch>`, then runs `git worktree remove <path>` and
+`git branch -D <branch>`, each alone. `-D` is used because `-d` refuses squashed, cherry-picked and copied work that the check
+has shown to be in the default branch. The skill reports each deleted branch with that hash, so that
+`git branch <name> <hash>` can bring it back while git keeps the commit.
+
+The skill never touches the main worktree, the default branch, a branch listed in `.workbench/shared-branches.json`, a branch
+checked out in another worktree, or a remote branch. It does not push, merge, rebase, reset, or make a worktree or a branch.
+
+**What the check cannot tell.** It compares content and file modes, not history. It passes a branch whose commits the default
+branch reverted, and a file whose final version the default branch wrote after the fork and later changed. In each case,
+what the default branch did since was a decision made there, not a loss. A copy that reached the default branch only through
+a merge commit is not in the history the file test reads, so that file fails and the skill stops: the check errs toward
+keeping. The skill runs plain git and no command of this helper; the helper still runs no branch or worktree command.
+
 ## What was and was not taken from the superpowers skills
 
 `port-superpowers` (roadmap) inventories the superpowers skills the owner uses. The two that concern git were
 looked at here:
 
 - `using-git-worktrees`: not ported. A worktree needs git subcommands this helper deliberately does not run.
-- `finishing-a-development-branch`: not ported. Merging and cleanup are outside the agent; pushing is the
-  checkpoint that `push-checkpoint` built, with `push-check` here and the `push-changes` skill in `code-work`.
+- `finishing-a-development-branch`: not ported. Merging is outside the agent; pushing is the
+  checkpoint that `push-checkpoint` built, with `push-check` here and the `push-changes` skill in `code-work`. Removing a
+  worktree and its local branch, on the owner's word, is the `remove-worktree` skill's, written new (see "The skills").
 - The commit rules (exact paths, no attribution, one commit per request) were already the owner's own and
   are written new in `commit-changes`; no superpowers text is copied.
 

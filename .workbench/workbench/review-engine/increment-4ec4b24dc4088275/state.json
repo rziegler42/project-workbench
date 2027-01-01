@@ -1,0 +1,246 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2027-01-01T16:38:57Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The file test now compares mode and content id from ls-tree against the new columns of the raw log, and a mode-only test was added"
+    },
+    {
+      "at": "2027-01-01T16:38:57Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F2",
+      "reason": "Reproduced in a scratch repository; the status check now adds the ignored flag and stops on any listed file, with a test"
+    },
+    {
+      "at": "2027-01-01T16:38:58Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F3",
+      "reason": "The skill now applies to a branch with no worktree, which goes through the same check and skips the worktree steps"
+    },
+    {
+      "at": "2027-01-01T16:38:58Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F4",
+      "reason": "The removal now reads the full hash with rev-parse before deleting, and the report names that hash"
+    },
+    {
+      "at": "2027-01-01T16:46:40Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R2-F1",
+      "reason": "Reproduced with a tag and a branch of one name; the check and the hash read now name the branch as refs/heads, with a test"
+    }
+  ],
+  "format": 1,
+  "generation": 8,
+  "kind": "increment",
+  "path": "docs/plans/2027-01-01-remove-worktree-skill.md#A",
+  "rounds": [
+    {
+      "at": "2027-01-01T16:26:39Z",
+      "bridge": "ask-codex",
+      "document_sha256": "2b387bc67604474356ba4c6c53821f5212370b43ac2104fac8b1bcd01119d544",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        },
+        {
+          "id": "R1-F2",
+          "severity": "major"
+        },
+        {
+          "id": "R1-F3",
+          "severity": "major"
+        },
+        {
+          "id": "R1-F4",
+          "severity": "minor"
+        }
+      ],
+      "head": "1eacf01aaefff197375603c55acf958a1952f278",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 1,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "69dc214ff3f9e9a1b15517abb679ec534310f47494c090a684e5fb18524a7a26"
+        ],
+        [
+          ".workbench/workbench/safe-git/harness/neutral/skills/remove-worktree/SKILL.md",
+          "c18a1b2e37406000b62da21943becc22a78a93183d9a97abf133acaaa4accf68"
+        ],
+        [
+          "docs/specs/safe-git.md",
+          "e9be7f3b09638421157ee73afc7196f8f4e378cd7809b6b4a0fe8fa559c2eb51"
+        ],
+        [
+          "packages/workbench/safe-git/harness/neutral/skills/remove-worktree/SKILL.md",
+          "c18a1b2e37406000b62da21943becc22a78a93183d9a97abf133acaaa4accf68"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_module.py",
+          "11e354ad0ae88b8a0bfa8d7b9f7a70efa89b0bf27a398f32faff65cf26a2fc21"
+        ],
+        [
+          "workbench/shipped_approvals/packages/68053d1e6731efff2504faabea77e343cbfd7179b676fef55e6e82ecfb77135f/approval.json",
+          "dfa4b90943eb12b2b42c43177ec820b96488cbb88ad94db38c98f3c8ae040c51"
+        ],
+        [
+          "workbench/shipped_approvals/packages/f04f8a5a355c0b83474729fb8d1c624c168696534e3314164dc4628448d9af2f/approval.json",
+          "2df5a0d4efc6a57e8600297cb8dca6f06359d2eec578036501bcd508b3979d86"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "a4e99bbddb159dee596e67d52d3ec9869de2cb4e6e4c76af8d60219cbe28e769",
+      "usage": {
+        "input_tokens": 86514,
+        "output_tokens": 1232,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2027-01-01T16:39:59Z",
+      "bridge": "ask-codex",
+      "document_sha256": "4ce3e106b2f11cf81870019975b826bce7e60be9a6724fd8c37316f79d7adce2",
+      "file": "round-2.json",
+      "findings": [
+        {
+          "id": "R2-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "1eacf01aaefff197375603c55acf958a1952f278",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 2,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "7bbd307a8188959c9a57891f36a6984cce73124ff4b4f8aef9c8af9189b806f0"
+        ],
+        [
+          ".workbench/workbench/safe-git/harness/neutral/skills/remove-worktree/SKILL.md",
+          "4b0ba29699a693b9824e0ab933b92d57581d15b60035a23e30e37ff3289126ac"
+        ],
+        [
+          "docs/specs/safe-git.md",
+          "058b30c9a3d088e2e6b3ccf9fb7f9c4acc85d8b7429bfb324519b1251c550592"
+        ],
+        [
+          "docs/specs/superpowers-ports.md",
+          "b6caf64853a4e817e71b7529f4120aefdf8f7c92ca03e5f31f965c38faeb8c41"
+        ],
+        [
+          "packages/workbench/safe-git/harness/neutral/skills/remove-worktree/SKILL.md",
+          "4b0ba29699a693b9824e0ab933b92d57581d15b60035a23e30e37ff3289126ac"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_module.py",
+          "46234fd58b0fcc666809ebf313e2be27ac2b8516b6e65296effff238ded27159"
+        ],
+        [
+          "workbench/shipped_approvals/packages/2f977bd3b10bc43070df0ff9edffce3113f5155966eed72ae35e093792c6ea70/approval.json",
+          "7b897c2d5695522657f57e4ff0c941ad2e21bac8ec02fefabd6d824804646c27"
+        ],
+        [
+          "workbench/shipped_approvals/packages/a1bc27bbe449f81f59b1f9d66f5fcaa5f1950251a541cb174cfef3d3601e0a4c/approval.json",
+          "cc08e200f438df57aaa6628d99c7be0bf186d2dc141167dcc0cb10524922d1df"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "1c024f29d4b474bc8bf32dacaddceb79262ba2f1d5e809ab2e5e05aa623a82f6",
+      "usage": {
+        "input_tokens": 139372,
+        "output_tokens": 1704,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2027-01-01T16:47:12Z",
+      "bridge": "ask-codex",
+      "document_sha256": "fc195e16974e3d225c5aa72efd57f84de46e0d824b9fec2a1007f3f7e8288bb1",
+      "file": "round-3.json",
+      "findings": [],
+      "head": "1eacf01aaefff197375603c55acf958a1952f278",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 3,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "63f4f9ea366025d818911493bc9ceb1c30136c748aece983287afe31f748b1db"
+        ],
+        [
+          ".workbench/workbench/safe-git/harness/neutral/skills/remove-worktree/SKILL.md",
+          "19f694dbdd197e9d7f8cb81f54728ad180a20c899ebdd2a9b482460d0e961261"
+        ],
+        [
+          "docs/specs/safe-git.md",
+          "5d68c8b75d4f210b0580740a000b8f55f9b6080bbf2abd4fc18205a64ba91fc5"
+        ],
+        [
+          "docs/specs/superpowers-ports.md",
+          "b6caf64853a4e817e71b7529f4120aefdf8f7c92ca03e5f31f965c38faeb8c41"
+        ],
+        [
+          "packages/workbench/safe-git/harness/neutral/skills/remove-worktree/SKILL.md",
+          "19f694dbdd197e9d7f8cb81f54728ad180a20c899ebdd2a9b482460d0e961261"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_module.py",
+          "ee111abb882eba8e5d0ea1a6792738603762f5602d716dfd72d0ebf910162066"
+        ],
+        [
+          "workbench/shipped_approvals/packages/0af8c5d3af6cd5eb603410fa61265c046cb778a28a3015cb4f32b317bd042177/approval.json",
+          "1d6e0c53461272e68b396f5ebb3041e213b029dd7eee7ef18987f040f88d7614"
+        ],
+        [
+          "workbench/shipped_approvals/packages/21d12706b45da23edf33f6bf72963aeaad2a18dfe22535a1c351e4b2ee11e41d/approval.json",
+          "0e95e6eb8b45516e589a2d69a4db354e7c1853dbd71f0dee1251bbd5052fe414"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "1ddcebd07e867a78f347d6ecb8e86f4a589cf745c0f148f5b10c79ab38cf6973",
+      "usage": {
+        "input_tokens": 132169,
+        "output_tokens": 1123,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "ac59c14cb9f8ceb9c0e32fa32328ca17173330b9241379fb148a76b12f69df6e",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

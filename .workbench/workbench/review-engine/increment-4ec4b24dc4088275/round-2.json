@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "packages/workbench/safe-git/harness/neutral/skills/remove-worktree/SKILL.md:30",
+      "problem": "The check and recovery-hash commands use unqualified branch names. If a tag has the same name as a local branch, Git can resolve the tag for the check and rev-parse, while git branch -D deletes the local branch. The skill can therefore delete unchecked work and report the wrong recovery hash.",
+      "severity": "major",
+      "suggestion": "Use fully qualified local branch refs for the check and recovery hash, and add a test with a tag and branch sharing a name but pointing to different commits. Update the installed skill and release metadata as well."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The branch check can inspect a different ref from the branch it deletes.",
+  "verdict": "changes_needed"
+}
