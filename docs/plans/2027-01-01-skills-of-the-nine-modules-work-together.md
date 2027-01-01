@@ -529,3 +529,17 @@ whole-plan verification and, in a separate commit, the plan's close.
   printed the new trees of code-work, groundwork and mempalace.
 - **Engine review** (ask-codex): converged in round 1 of 3 with no meaningful finding.
 - **Not run:** the whole suite. review-engine, safe-git and security-review are not touched by C.
+
+### Increment D (done on 2027-01-01)
+
+- **Step 1:** `wb preview rerender --package packages/workbench` first refused, because C's four review files were not yet
+  acknowledged. They were acknowledged at `ask`, and the preview then listed 15 stale skills and `.workbench/local/harness.json`.
+  It left the agents, the templates and the other skills as they were.
+- **Step 2:** the owner ran `wb rerender --package packages/workbench` in a terminal, with the digest of the preview. It wrote the
+  15 skills and `.workbench/local/harness.json`.
+- **Step 3:** each of the 15 rendered skills (brainstorm, commit-changes, delegate-approval, diagnose-failure, draft-decision,
+  draft-plan, draft-roadmap, draft-spec, evaluate-findings, peer-review, push-changes, recall-memory, remove-worktree,
+  run-increment and security-review) was compared below its front matter with its installed copy under `.workbench/`. All 15 are the same.
+- **Review:** none. The increment changed no tracked file but this plan, and the reviewed list, the changed files less the plan
+  file, is empty.
+- **Not run:** the tests. Nothing under `packages/` changed.
