@@ -1,6 +1,6 @@
 # safe-git: a bounded config listing, strict lines, the limits describe names, and the signal race
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-31
 Candidate: none (defects and gaps found by earlier security looks and reviews of safe-git and the secret scan)
 Specs: safe-git
@@ -271,3 +271,6 @@ Increment C:
   - A `SIGKILL`, or a `SIGTERM` or `SIGHUP` sent to the helper alone with no handler, leaves git running, as before C.
   - The spec does not yet name the hold at the end of a full read.
 - Four approval records from the earlier releases for C were replaced and are not committed.
+
+The plan as a whole: A's verification is covered again by the full safe-git suite run after C, which touched the same helper. B's
+still stands, because C changed nothing in action-review. Nothing else was rerun.
