@@ -1,6 +1,6 @@
 # safe-git spec: name the hold of the cancel signals at the end of a capped read
 
-Status: Proposed
+Status: Completed
 Created: 2026-12-31
 Candidate: none (a spec correction that follows from a finding of the review of the signal-race plan)
 Specs: safe-git
