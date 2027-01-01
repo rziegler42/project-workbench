@@ -645,9 +645,9 @@ environment, literal pathspecs, no editor, pager, lazy fetch, file system monito
 and only in the argument shapes it uses. It never reads or writes the guarded store. A call whose output is capped runs git in
 its own session and kills its process group when the read ends; any other call keeps git in the helper's process group, so a
 signal sent to that group reaches git, and kills git on a timeout and on any error or cancel while it runs. `SIGTERM`, `SIGHUP`
-and `SIGINT` are blocked from just before git starts until that cleanup is in place, and again from the kill until git is
-reaped; git itself
-starts with them unblocked. The mask is per thread, so this holds because the helper runs in one thread.
+and `SIGINT` are blocked from just before git starts until that cleanup is in place, from the end of a capped call's read at
+the end of git's output or at the cap until the kill, and again from the kill until git is reaped; git itself starts with them
+unblocked. The mask is per thread, so this holds because the helper runs in one thread.
 
 ## The skill
 

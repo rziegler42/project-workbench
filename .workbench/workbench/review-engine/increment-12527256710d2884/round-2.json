@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 2,
+  "summary": "Increment A matches the plan and the helper’s signal handling.",
+  "verdict": "no_meaningful_changes"
+}
