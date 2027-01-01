@@ -109,9 +109,9 @@ Changing a roadmap's direction is any change to a roadmap other than correcting 
 it always stops, whatever level is set. The agent shows the owner the candidate it would add and writes it on the owner's word; the owner's request to add a candidate is that word.
 
 Three caps bound a run: review rounds (default 3, at most 5), retries of the same failure
-(default 1, at most 2) and exchanges with a reviewer (default 6, at most 12). A second identical
-failure stops and diagnoses instead of retrying, and reaching a cap stops the run with a report.
-The owner may lower a cap in the personal settings, never raise it above its most. `wb settings`
+(default 1, at most 2) and exchanges with a reviewer (default 6, at most 12). The same failure
+past its cap stops and is diagnosed instead of retried, and reaching any cap stops the run with a report.
+The owner may set a cap in the personal settings to any value from 1 to its most. `wb settings`
 prints each checkpoint and the value of each cap that applies in this project.
 
 ## Completion

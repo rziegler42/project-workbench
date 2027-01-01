@@ -82,7 +82,8 @@ the [review profiles specification](docs/specs/review-profiles.md).
 python3 -B -W error tests/run_all.py
 ```
 
-Run this before asking for a review or a commit. Project conventions for people and coding
+This runs the whole suite. What a change needs is the test rule of the policy in [AGENTS.md](AGENTS.md):
+the minimum that shows the change did not break what it touched. Project conventions for people and coding
 agents are in [AGENTS.md](AGENTS.md).
 
 | Path | Contents |

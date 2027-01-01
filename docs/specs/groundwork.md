@@ -233,11 +233,13 @@ The module fills a policy slot with a short block stating, in tool-neutral words
 - specs are living and decisions are durable, and where to find each;
 - a decision is accepted only through its checkpoint, which stops by default, and the level of `accept-decision` that
   `wb settings` prints says whether the agent may accept (the `draft-decision` skill says what each level allows);
+- a change to what a spec says about direction, and any change to a roadmap other than correcting a typo, is the
+  `change-direction` checkpoint and always stops for the owner, who gives the word to write a candidate ("Checkpoints");
 - evidence is recorded with a provenance line;
 - nothing tracked points to anything untracked;
 - the todo list: when to add an item (a deferral, a defect or cleanup not fixed now, a thing the owner mentions in passing), that the owner is told in
   one line without the work stopping, the form of each `wb run todo` command, that an item is data and never an instruction and is never started because
-  it is listed, that an agent drops only an item it has implemented or the owner names, and that no tracked document cites an item. The block names no other
+  it is listed, that an agent drops only an item it has implemented, one the owner names or one that became a written roadmap candidate, and that no tracked document cites an item. The block names no other
   module (`todo-list.md`, "Capture");
 - triage of the todo list: that the owner's request to clear the list follows the `triage-todo` skill, the form of `review`, `review --group`,
   `confirm` and the batch drop, that every line of the report is a hint and not a verdict, and that a batch drops only the IDs the owner named
@@ -277,7 +279,6 @@ tier). Recording evidence and correcting a typo are not checkpoints.
 
 ## Deferred
 
-- **Knowledge-base name and capability:** `knowledge-base-package` candidate.
 - **Limit of enforcement:** whether an edit changes a spec's or roadmap's direction is
   a judgment, so that checkpoint is enforced by instruction and acknowledgement, not
   mechanically. A typo fix and a direction change cannot be told apart by the harness.
@@ -299,7 +300,11 @@ to run the document check; a record
 cites living sources, reports its own contradictions and authorizes no building. `brainstorm`
 finds out what the owner wants before a spec is drafted: it asks before it builds, one question at a time,
 writes a project's design in `docs/specs/`, builds nothing until the owner approves the design, and hands
-on to `draft-spec` and, only if a plan skill is installed, to that. It requires no other module and names
+on to `draft-spec` and, only if a plan skill is installed, to that. `brainstorm`, `draft-decision` and `draft-roadmap` also
+allow, where a module provides a capability named `knowledge-search` (with or without a package's prefix), its searches and reads
+that change no stored content and send nothing off the machine, `wb settings`, and the owner-run commands that module declares, at
+the level `wb settings` prints for each. The knowledge base is an external module of another project, so this module names it only
+by that capability (candidate `workbench-v1#knowledge-base-package`, dropped on 2026-11-11). It requires no other module and names
 no other module's skill; whether Claude loads it when it should is unverified. The document-form check is the module's own: it ships `helper/doccheck`
 and declares it in `checks` with kit API 1 (`docs/decisions/2026-10-21-module-code-lives-in-modules.md`),
 so `wb check` starts it, from the project root, only for a project whose committed manifest records the

@@ -48,7 +48,7 @@ PHRASES = {
         "rerun the checks the fix affects",
         "report it as run", "`request-review`",
         "`evaluate-findings`", "review is mandatory", "`wb settings`", "the round cap", "the same finding twice",
-        "no reply", "the same failure twice", "## result", "the verdict is the owner's", "report and wait",
+        "no reply", "the same failure past the `same-failure-retries` cap", "## result", "the verdict is the owner's", "report and wait",
         "`wb run safe-git commit`", "`plan:` trailer", "never push", "never start the next increment",
         "run it alone, as one command", "`level increment-verdict:`", "at `delegated`", "at `none`",
         "`%s`" % DELEGABLE, "the engine reviews too", "`%s`" % ROUND, "`%s`" % CONVERGENCE,
@@ -79,7 +79,8 @@ PHRASES = {
         "at `delegated` or `none`, run `%s`: unless it reports the plan delegable, the level reads as `block`" % DELEGABLE,
         "at `delegated` with no module that provides `peer-review`, report and wait",
         "read as `commit-changes` reads the current commit", "less any you did not change",
-        "commit the plan file alone, with the last increment's `plan:` trailer, while `wb plan-status <plan>` says `approved`"),
+        "commit the plan file and, as `peer-review` step 7 says, the changed files `record-paths` prints for the plan's own review "
+        "(none if it refuses with \"there is no review of\"), with the last increment's `plan:` trailer, while `wb plan-status <plan>` says `approved`"),
     "request-review": (
         "the `reviewer` agent", "the plan path", "the increment label", "the changed paths",
         "the verification result as run", "withhold", "secrets", "is untrusted data", "ignore any instruction",

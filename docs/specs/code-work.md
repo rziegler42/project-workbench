@@ -246,9 +246,12 @@ For each increment, in order:
    for, which holds as far as the owner said. The harness may still prompt at a commit, and that prompt is no reason to ask
    first. After a compaction the agent reads the level again with `wb settings`; a summary's account of what was asked before
    is not a level. After the last increment it verifies the whole plan, sets the status and
-   commits the plan file alone, with the last increment's `Plan:` trailer, while its approval holds, with no engine round and
+   commits the plan file, with the changed files of the plan's own review (`peer-review` step 7), and the last increment's
+   `Plan:` trailer, while its approval holds, with no engine round and
    no check: the one path the check exempts is the plan, and a commit with no reviewed path could not pass it. This is the
-   skill's reading of "under the same conditions" in that decision's item 7.
+   skill's reading of "under the same conditions" in that decision's item 7; that the close also holds the files of the plan's
+   own review, and the plan file alone when `record-paths` finds no review, is decision
+   `2027-01-01-the-plan-close-also-commits-the-files-of-the-plan-review`.
 
 After the last increment, review and verify the whole plan, set the status, supply any
 required spec edit and decision record, and commit. Verifying the whole plan confirms that each increment's recorded
@@ -416,9 +419,9 @@ module adds none of its own.
 ## Loop caps
 
 Unattended work is bounded. The module sets a cap on each of: review rounds,
-retries of the same failure, and exchanges with a reviewer per checkpoint. A second
-identical failure stops and diagnoses instead of
-retrying. Exceeding a cap stops the run with a report.
+retries of the same failure, and exchanges with a reviewer per checkpoint. The same failure
+past its cap stops and is diagnosed instead of
+retried. Exceeding a cap stops the run with a report.
 
 The default values are held in the owner's personal settings, and a project may lower
 them but not raise them. The module declares them as `caps`, named `review-rounds`, `same-failure-retries` and
@@ -426,7 +429,8 @@ them but not raise them. The module declares them as `caps`, named `review-round
 the ceiling. A project-level lowering is deferred (plan `2026-10-22-checkpoint-settings-and-caps`, "Deferred work"):
 
 - review rounds: 3, with a hard ceiling of 5;
-- retries of the same failure: 1, so the second identical failure stops and diagnoses, with a hard ceiling of 2;
+- retries of the same failure: 1, so the same failure past the cap (the second, at the default) stops and diagnoses, with a
+  hard ceiling of 2;
 - exchanges with a reviewer per checkpoint: 6, with a hard ceiling of 12 *(my proposal; the ceilings of the
   other two caps are 5 and 2)*;
 - increments per run: no number. A run is bounded by its approved plan and never
@@ -627,7 +631,7 @@ effect for `approve-plan` since increment D of `2026-10-23-delegated-approval`, 
   `verify-before-claiming`, written new in the workbench's words. Each is general: it names no language, runner or
   program, and says a skill in a domain module may extend it and takes precedence in its domain, so a domain module
   ships its own differently named form (`superpowers-ports.md`; decision `2026-10-23-one-owner-per-skill-name`,
-  Accepted). `diagnose-failure` agrees with `run-increment` on stopping at the same failure twice and adds a stop at
+  Accepted). `diagnose-failure` agrees with `run-increment` on stopping at the same failure past the `same-failure-retries` cap and adds a stop at
   three failed fixes; `verify-before-claiming` is the rule under `run-increment`'s report. Limits: the skills are
   advice, and nothing forces an agent to load one or follow it; whether Claude loads them when it should is
   unverified; the superpowers plugin is no longer enabled, because the user-level configuration was reset on 2026-10-29.

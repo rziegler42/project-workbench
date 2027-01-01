@@ -99,7 +99,8 @@ class Rules(unittest.TestCase):
 
     def test_drop_advice(self):
         text = flat()
-        self.assertIn("only when you have implemented it or the owner tells you to, and no other", text)
+        self.assertIn("only when you have implemented it, the owner tells you to, or it becomes a roadmap candidate that is written",
+                      text)
         self.assertIn("drop prints the item, so keep that text in your reply", text)
 
     def test_nothing_tracked_cites_an_item_and_an_item_that_needs_direction_becomes_a_candidate(self):

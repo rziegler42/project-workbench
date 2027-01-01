@@ -27,7 +27,7 @@ fix. A fix tried without a cause often hides the fault or moves it.
 
 Stop at a limit:
 
-- The same failure twice after a fix: stop and report. This is the limit `run-increment` sets.
+- The same failure past the `same-failure-retries` cap: stop and report. This is the limit `run-increment` sets.
 - Three failed fixes in a row, even if the failures differ: stop and report. The problem may lie in the design
   or in something you cannot see from here.
 - When you stop, give the owner what you tried and what you saw, your best hypothesis and why, and what you

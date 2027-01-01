@@ -32,7 +32,8 @@ would.
    a time.
 9. For a project, write the design in `docs/specs/`, never in a directory owned by a tool. It covers the
    intent and the reason, the goals, the non-goals and the anti-goals, the constraints, the parts of the how
-   the owner decided as they decided them, and what is left to the builder. Mark the calls you made.
+   the owner decided as they decided them, and what is left to the builder. Mark the calls you made. Start it with
+   the `Status:` line of the template beside `draft-spec`, before the first `##` heading: the document check reads it.
 10. Hand the design to the owner and wait for the owner's approval. Do not write product code, scaffold a project
     or install anything until the owner approves the design.
 11. When it is approved, the next step is `draft-spec` for the spec, and then a plan skill, only if one is

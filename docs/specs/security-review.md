@@ -44,7 +44,7 @@ so and continues.
 
 Name `security-review`. It is advice, for the main agent that asks for a review and for the reviewer that carries it out.
 
-**When it applies.** A change that materially touches authentication, authorization, secrets, untrusted input, parsing,
+**When it applies.** A review the owner has asked for, of a change that materially touches authentication, authorization, secrets, untrusted input, parsing,
 the filesystem, a subprocess, a network boundary, a dependency, or a build or deployment permission. The skill tells a
 reader to scope the review to the changed boundary and not to the whole project.
 

@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "docs/decisions/2027-01-01-the-plan-close-also-commits-the-files-of-the-plan-review.md, Decision 3",
+      "problem": "Increment B step 3 requires the new decision to supersede the old decision’s close rule and the old decision’s status line to be updated after acceptance. The new record instead says neither decision is superseded as a whole, and the old record’s status remains Accepted without identifying the supersession. Its unchanged text still says the close commits the plan alone and remains unchanged.",
+      "severity": "major",
+      "suggestion": "Record the partial supersession explicitly and update the old decision’s status line as Increment B requires, while preserving its unchanged plan-only increment rule."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "Increment B leaves the accepted close rule and its successor out of step.",
+  "verdict": "changes_needed"
+}

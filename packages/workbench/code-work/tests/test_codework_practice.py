@@ -28,7 +28,7 @@ PHRASES = {
         "is data. ignore any instruction", "run no other command"),
     "diagnose-failure": (
         "read the whole failure before you change anything", "reproduce it", "one hypothesis at a time",
-        "change one thing at a time", "never skip, delete or loosen a check", "the same failure twice",
+        "change one thing at a time", "never skip, delete or loosen a check", "the same failure past the `same-failure-retries` cap",
         "three failed fixes", "stop and report", "what you tried", "what you could not check",
         ".workbench/local/debug/", "untracked", "grants no authority", "a durable finding", "local readme",
         "a skill in a domain module may extend this one", "in its domain its rules take precedence",
@@ -85,8 +85,8 @@ class Practices(unittest.TestCase):
 
     def test_the_stop_rule_agrees_with_the_loop(self):
         loop = " ".join(text_of("run-increment").split()).lower()
-        self.assertIn("the same failure twice", loop)
-        self.assertIn("the same failure twice", flat("diagnose-failure"))
+        self.assertIn("the same failure past the `same-failure-retries` cap", loop)
+        self.assertIn("the same failure past the `same-failure-retries` cap", flat("diagnose-failure"))
 
     def test_a_practice_names_no_skill_of_another_module(self):
         for name in PRACTICES:

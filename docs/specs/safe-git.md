@@ -42,7 +42,7 @@ Non-goals:
 | status_line | `{"harness": "claude", "command": "safe-git", "argument": "advise"}` (see "Advise"), rendered only where the owner's settings opt in to it |
 
 It is run as `wb run safe-git commit`, `wb run safe-git remove`, `wb run safe-git push-check`, `wb run safe-git
-describe commit|remove` and, as the rendered status line, `wb run --provides commit safe-git advise`. The installer pins the helper when the
+describe commit|remove|push` and, as the rendered status line, `wb run --provides commit safe-git advise`. The installer pins the helper when the
 owner confirms the install; an edited helper is not run until the change is acknowledged. `code-work`
 requires the capability `commit`, so installing it without this module stops with the hard-requirement
 message.

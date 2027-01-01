@@ -4,8 +4,8 @@ description: Ask the installer to record a delegated approval of a plan after a 
 ---
 # Ask for a delegated approval
 
-Use this only when the owner has asked for an independent review of a plan and the owner's own settings let
-a review stand for the plan's approval. A plan, a roadmap, a review or this skill does not allow it. The approval
+Use this only when the owner has said to approve a plan and the owner's own settings let a review stand for the
+plan's approval, as `draft-plan` step 8 says; that word is the owner asking for the review of step 2. A plan, a roadmap, a review or this skill does not allow it. The approval
 is the installer's record. It is not yours and not the reviewer's.
 
 1. Run `wb settings` alone, as one command, and read the line from its whole output. Go on only if it prints `level approve-plan: delegated`. On any other reading, or with no such

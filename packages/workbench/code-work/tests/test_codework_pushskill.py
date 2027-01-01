@@ -21,7 +21,7 @@ PHRASES = (
     "push only on the owner's word", "a commit is not a word", "`default_branch`", "`shared`", "`%s`" % CHECK,
     "`%s`" % SHARED, "the commits to be sent", "every finding", "stop on any finding", "never force",
     "never push a branch the owner did not name", "never change the remote",
-    "the harness's prompt is not the owner's word", "the harness will ask")
+    "the harness's prompt is not the owner's word", "the harness asks before every push")
 FORCE_FORMS = ("git push --force*", "git push -f*", "git push * --force*", "git push * -f*")
 
 

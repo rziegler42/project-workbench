@@ -218,7 +218,12 @@ class Blocks(unittest.TestCase):
         for rule in ("Each checkpoint stops for the owner", "caps on review rounds, retries of the same failure "
                      "and exchanges with a reviewer", "at a cap, stop and report", "`wb settings`"):
             self.assertIn(rule, text)
-        self.assertNotIn("delegate", text)
+        # Plan 2027-01-01-skills-of-the-nine-modules-work-together, increment B: `delegated` has had an effect for plan
+        # approval since plan 2026-10-23-delegated-approval, so the block routes it to its skill and names it among the levels.
+        for rule in ("any reading but `ask`, `delegated` and `none`, the owner makes it in a terminal",
+                     "once the owner has said to approve the plan, the agent follows the `delegate-approval` skill",
+                     "offers one (`ask`, `delegated` or `none`, as `wb settings` shows)"):
+            self.assertIn(rule, text)
 
     def test_the_policy_block_says_a_commit_goes_through_the_git_helper_and_carries_no_attribution_by_default(self):
         text = " ".join(block("policy").split())

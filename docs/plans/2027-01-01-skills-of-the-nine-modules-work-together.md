@@ -37,6 +37,8 @@ and a step says "near" because an earlier edit can move them.
   where the text they pin changes.
 - **Specs:** `docs/specs/code-work.md`, `groundwork.md`, `mempalace.md`, `review-engine.md`, `safe-git.md`, `security-review.md`,
   `todo-list.md` and `command-permissions.md`, where they state what the changed text says.
+- **Decisions:** a new record in `docs/decisions/` that supersedes the close rule of
+  `2026-12-27-an-increment-that-changes-only-the-plan-is-committed-like-the-close`, and that record's status line.
 - **The project's `README.md`:** its Development section says to run the whole suite "before asking for a review or a commit".
   The test rule of the `AGENTS.md` policy ranks higher and says otherwise.
 - **This checkout's seeded READMEs:** `docs/plans/README.md`, `docs/decisions/README.md` and `docs/references/README.md`,
@@ -176,7 +178,8 @@ a worktree in use, and `draft-decision` has an index to update.
 - the groundwork policy block and `brainstorm`;
 - `security-review`;
 - the project's `README.md`;
-- the specs in scope and the tests that pin these phrases.
+- the specs in scope and the tests that pin these phrases;
+- a new decision record in `docs/decisions/` and the status line of the one it supersedes.
 
 **Steps:**
 1. **The code-work policy block.**
@@ -184,7 +187,11 @@ a worktree in use, and `draft-decision` has an index to update.
    - The checkpoint bullet says a key may offer `ask`, `delegated` or `none`, as `wb settings` shows.
 2. **`draft-plan` step 8 and `delegate-approval`'s "Use this" line.** Both name one trigger for a delegated approval.
 3. **`run-increment`'s close.** The commit that closes the plan also holds the changed files that `record-paths` prints for the
-   plan's own review, as `peer-review` step 7 requires.
+   plan's own review, as `peer-review` step 7 requires, and none when `record-paths` refuses with "there is no review of".
+   The accepted decision `2026-12-27-an-increment-that-changes-only-the-plan-is-committed-like-the-close` says the close commits
+   the plan file alone, so a new decision record supersedes that part of it. Write it with `draft-decision` as `Proposed`, and
+   accept it at the owner's level of `accept-decision`. Update that decision's status line once the successor is accepted, and
+   the sentence of `docs/specs/code-work.md` that gives the close's reason. Nothing of this step is committed before that acceptance.
 4. **`evaluate-findings` step 4.** A finding outside the increment is recorded in the Review record as left for the owner. Adding it
    to `## Deferred work` or `## Increments` needs a new approval.
 5. **`evaluate-findings` step 5.** Rerun the checks the fix affects, as `run-increment` and the policy say.
@@ -325,6 +332,21 @@ whole-plan verification and, in a separate commit, the plan's close.
     steps of this increment name only the sentence near line 908, so it is deferred to the todo list.
 - **Left for the owner:** the reviewer's open question about the gate warning for `amend --reason`.
 
+### Increment B
+
+- **Reviewer agent** (`reviewer`): 2 rounds of 3.
+  - Round 1 found two blocking findings, both applied: `code-work.md` and `todo-list.md` still stated the old rules. Also
+    applied: the close with no review is now stated, and the `trust-and-approval.md` edit is reverted.
+  - Its conflict with an accepted decision went to the owner, who had the plan amended and the new record written.
+  - Round 2 found nothing blocking.
+- **Review engine** (ask-codex): 3 rounds of 3, converged.
+- **Rejected:**
+  - Engine R1-F1, that the older record's status line be updated as step 3 says. The owner decided on 2027-01-01 to leave both
+    older status lines unchanged; the Result gives the reason.
+  - Engine R2-F1, that the plans README's cap sentence leaves unclear whether reaching the retry cap stops a run before the
+    retry. The two clauses were paired the same way before this increment, so it goes to the todo list.
+- **Left for the owner:** the reviewer's note that only `--owner` is bracketed as optional, for Increment C to weigh.
+
 ## Deferred work
 
 - The stale copy of `docs/plans/README.md` in knowledge-base and sc2bot, which the installer writes only once. This is installer
@@ -404,3 +426,51 @@ whole-plan verification and, in a separate commit, the plan's close.
 - **Left for the owner:** the todo item for the groundwork helper's preview line was not added. The command gate refused its
   text twice, because the text named a test file whose name holds a gated command word, and the project rule is to stop after a
   second refusal.
+
+### Increment B (done on 2027-01-01)
+
+- **Done:** steps 1 to 14, prepared in a scratch copy at HEAD `25464a8fcdde3e6439ac2fc60bead9d226ec4b58`. Step 2 needed no
+  change to `draft-plan`, whose step 8 already names the owner's word to approve; `delegate-approval` now names the same.
+- **Two tests changed beyond a pinned phrase:**
+  - `code-work/tests/test_codework_module.py` forbade the word "delegate" in the policy block. It was added by plan
+    `2026-10-22-checkpoint-settings-and-caps`, when `delegate` had no effect. It now checks for the delegated route that step 1
+    adds.
+  - `diagnose-failure` may not name `wb` (a practice test), so it names the `same-failure-retries` cap without saying that
+    `wb settings` prints it.
+- **Step 3 and an accepted decision.** The reviewer agent found that the 2026-12-27 record describes the close as the plan file
+  alone. On the owner's word the plan was amended and approved again (region `bded6a17…`). The new record
+  `2027-01-01-the-plan-close-also-commits-the-files-of-the-plan-review` was accepted at `ask` with the owner's confirmation.
+  - The amended step said to update the older record's status line. On the owner's word that was not done, because a status line
+    marks a whole record superseded and the 2026-12-27 record's rule for a plan-only increment still stands. The new record
+    refines item 7 of the 2026-12-08 record and the 2026-12-27 record's account of the close, and edits neither.
+  - `docs/specs/code-work.md` cites the new record.
+- **Outside the plan:** the same-failure sentence in `docs/specs/trust-and-approval.md`, which the plan's specs do not list. It
+  was edited, then reverted, and it is on the todo list.
+- **Tests on the scratch copy** (macOS, one file per call):
+
+  | Tests | Result |
+  |---|---|
+  | code-work | 415 OK, after the last change |
+  | groundwork | 606 OK |
+  | security-review | 29 OK |
+  | `tests/test_permissions_drift.py` | 23 OK, after the last change |
+
+- **Reviewer agent, round 1 of 3:** two blocking findings, both applied. `code-work.md` and `todo-list.md` still stated the old
+  rules. The reviewer also found:
+  - the conflict with the decision, above;
+  - what the close does with no review, now stated;
+  - the `trust-and-approval.md` edit, reverted.
+
+  Not changed: `[--owner]` is the only optional flag shown in brackets, as step 9 says. This is for Increment C to weigh.
+- **Reviewer agent, round 2 of 3:** no blocking finding. It asked that the departure from step 3 be recorded here, which it is.
+- **Applied to the real tree**, then the owner's release, `wb acknowledge` of five changed review and README files, and
+  `wb upgrade`, which replaced:
+  - 10 installed files;
+  - the code-work and groundwork policy blocks in `AGENTS.md`;
+  - the manifest.
+
+  After them, `wb check` and `wb run code-work check` (168 plans) reported no problems, and `wb verify packages/workbench`
+  printed the new trees of code-work, groundwork and security-review.
+- **Engine review** (ask-codex): 3 rounds of 3, converged. Round 1's R1-F1 and round 2's R2-F1 were both rejected; the review
+  record gives the reasons. Round 3 found nothing.
+- **Not run:** the whole suite. mempalace, review-engine and safe-git are not touched by B.

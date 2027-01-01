@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "packages/workbench/code-work/files/docs/plans/README.md:112",
+      "problem": "The new wording says the same failure stops the run only after its retry cap, but also says reaching any cap stops the run. With a retry cap of 1, those instructions disagree about whether the first retry may run. The installed and project copies repeat the contradiction.",
+      "severity": "major",
+      "suggestion": "State the stopping condition separately for retry caps and the other caps, and apply the same wording to both installed and project copies."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The retry-cap guidance contains contradictory stopping conditions.",
+  "verdict": "changes_needed"
+}

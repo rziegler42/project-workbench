@@ -18,7 +18,7 @@ A plan, a roadmap or this skill does not authorize work: only the owner's approv
    fail before you make it pass. If the work needs more than the plan allows, stop and ask.
 4. Run the verification the increment names, as written, and read the result. Where it names none, run the
    check that fits the work, as `test-first` says. Report it as run, with the output that matters, and never
-   as expected. A failure you cannot resolve stops the run; so does the same failure twice. Report it.
+   as expected. A failure you cannot resolve stops the run; so does the same failure past the `same-failure-retries` cap. Report it.
 5. Before a run wider than the increment names, or a security review, stop and recommend it to the owner.
    Say what specifically could break outside the tested area, or what is exposed, and what you propose to
    run, then wait. "The change is large or shared" is not a reason; "this renames a field that another unit
@@ -55,7 +55,7 @@ A plan, a roadmap or this skill does not authorize work: only the owner's approv
    - Then start the next increment at once, with no further word: the owner's approval of the plan is the word for each increment. Stop only for a
      reason this skill lists, one the plan writes into a step, or one the owner asks for. A stop written into one increment's step binds that step only.
      A stop the owner asks for holds as far as the owner said; one asked for at a single increment binds only that increment. After the last one, run the
-     whole-plan verification and set the status to `Completed`; commit the plan file alone, with the last increment's `Plan:` trailer, while `wb plan-status <plan>` says `approved`, with no engine round and no check, and report.
+     whole-plan verification and set the status to `Completed`; commit the plan file and, as `peer-review` step 7 says, the changed files `record-paths` prints for the plan's own review (none if it refuses with "there is no review of"), with the last increment's `Plan:` trailer, while `wb plan-status <plan>` says `approved`, with no engine round and no check, and report.
 
 These stop the run at every level, with a report: a cap reached, the same finding twice, a reviewer with no reply, a failed
 verification, a `refused:` line from the increment check, any security finding (even one you would reject), any recommendation
