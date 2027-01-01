@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R2-F1",
+      "location": "packages/workbench/safe-git/helper/safe-git:453",
+      "problem": "In run_capped, cancel signals are unblocked when the finally block begins. A cancel delivered after the read finishes but before os.killpg executes can raise from the handler and skip the kill and reap entirely, leaving git or its process group running. A second cancel can similarly interrupt either runner's exception cleanup before its kill.",
+      "severity": "major",
+      "suggestion": "Protect entry into cleanup against cancel signals, including a cancel arriving on the normal read-completion path, and add tests that deliver a cancel at that boundary and a second cancel during exception cleanup."
+    }
+  ],
+  "format": 1,
+  "round": 2,
+  "summary": "The startup race is addressed, but cancellation can still interrupt cleanup before git is stopped.",
+  "verdict": "changes_needed"
+}

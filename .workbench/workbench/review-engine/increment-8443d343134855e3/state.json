@@ -1,0 +1,193 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2027-01-01T01:06:54Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R2-F1",
+      "reason": "After a full read run_capped now blocks the cancel signals before its cleanup, with a test that they are held at the kill. A second cancel at the very start of the cleanup of a failed call remains a documented limit, on the todo list, as the owner decided."
+    }
+  ],
+  "format": 1,
+  "generation": 4,
+  "kind": "increment",
+  "path": "docs/plans/2026-12-31-safe-git-bounds-strict-lines-describe-limits-and-the-signal-race.md#C",
+  "rounds": [
+    {
+      "at": "2027-01-01T00:26:02Z",
+      "bridge": "ask-codex",
+      "document_sha256": "871f3b6fe052486057bd102f03be43844cb2f0f890cc79779aea6343fec42a1f",
+      "file": "round-1.json",
+      "findings": [],
+      "head": "38527e59aae2794c66f1491f2a1099c650fcbe64",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 1,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "830d86afbae24ea8120fd07c3a178ac61e09eb250a7502b580e842ee0c45c750"
+        ],
+        [
+          ".workbench/workbench/safe-git/helper/safe-git",
+          "b989ac5c47e3a9603f8e082b5f2f3e679392eaec9e11cb56655e916a87174b4d"
+        ],
+        [
+          "docs/specs/safe-git.md",
+          "ec8d46fd4a324170ce8b132f5bca94fe7e2b23ab4cc72d85140ba7123f576e21"
+        ],
+        [
+          "packages/workbench/safe-git/helper/safe-git",
+          "b989ac5c47e3a9603f8e082b5f2f3e679392eaec9e11cb56655e916a87174b4d"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_git.py",
+          "ad291a3718d6bd34687b86fdb0a6ba8975fd2cb1b26e77c9b9ef682a83be129b"
+        ],
+        [
+          "workbench/shipped_approvals/packages/65572580936e433639e49a944c7cdcbb89e608a40501740c119fd0f4f29b16df/approval.json",
+          "6c931457e94f155a93070d6191176b473040e5c8b58fc0c754404f0d2f8f8c13"
+        ],
+        [
+          "workbench/shipped_approvals/packages/67da4949b4f50490c3ce724268ec9d36caf384408ec9c67b193ebf8dadc37eb7/approval.json",
+          "fbf39cc91d4d205aba8bccb66895c6e255d81a01e2049d4daa88591e30e6cf56"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "2bbd8ba0921019c037d973e77bfc8d0da1857e503169459c7e0b1e71471fc822",
+      "usage": {
+        "input_tokens": 84716,
+        "output_tokens": 877,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    },
+    {
+      "at": "2027-01-01T00:50:58Z",
+      "bridge": "ask-codex",
+      "document_sha256": "871f3b6fe052486057bd102f03be43844cb2f0f890cc79779aea6343fec42a1f",
+      "file": "round-2.json",
+      "findings": [
+        {
+          "id": "R2-F1",
+          "severity": "major"
+        }
+      ],
+      "head": "38527e59aae2794c66f1491f2a1099c650fcbe64",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 2,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "a902d909e7407626bf6fd8f910ac1ef39e951fccfec5dce52303ae72f67b841b"
+        ],
+        [
+          ".workbench/workbench/safe-git/helper/safe-git",
+          "7f56cad1e7cdbdd152dea174f60ce828ea3cb6c1bb2a9700624daf1294d6f7c5"
+        ],
+        [
+          "docs/specs/safe-git.md",
+          "ec8d46fd4a324170ce8b132f5bca94fe7e2b23ab4cc72d85140ba7123f576e21"
+        ],
+        [
+          "packages/workbench/safe-git/helper/safe-git",
+          "7f56cad1e7cdbdd152dea174f60ce828ea3cb6c1bb2a9700624daf1294d6f7c5"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_git.py",
+          "de8430ce65efb8e0bb5053283b4fb3dfa79e5e2af5ebe55fda5a868aa3fd1176"
+        ],
+        [
+          "workbench/shipped_approvals/packages/4a250eca12ea595000d727b6150d6124408babd01de986136f0971a581a9436d/approval.json",
+          "27efbaecc12c26c762d36ecae0fa5a54c0fe43f8829022d3b096d0cf5c5a8db5"
+        ],
+        [
+          "workbench/shipped_approvals/packages/dbb4052d43fa019f6cf8522045bb8d89ba1ec1bb4bc6b7bbfca27d8707070819/approval.json",
+          "f685f6d077a03ca9e1a52b90bb4b8e3b6025f55986ee2a3f8db96d277a9b0034"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "abfe68502fbdaf3ca794f76d2dcf8b54cc3a59ca51a739dd66fcb351077c8038",
+      "usage": {
+        "input_tokens": 112002,
+        "output_tokens": 1135,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2027-01-01T01:07:20Z",
+      "bridge": "ask-codex",
+      "document_sha256": "871f3b6fe052486057bd102f03be43844cb2f0f890cc79779aea6343fec42a1f",
+      "file": "round-3.json",
+      "findings": [],
+      "head": "38527e59aae2794c66f1491f2a1099c650fcbe64",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 3,
+      "paths": [
+        [
+          ".workbench/manifest.json",
+          "015916b957633f2d78360bcdda0b93e99a48ed2ea5d3326e5f334e8f7c7450ba"
+        ],
+        [
+          ".workbench/workbench/safe-git/helper/safe-git",
+          "4814f498c12a22837d21064d824d4bfbbf60ed9a7aea23edc3249ba442e3b499"
+        ],
+        [
+          "docs/specs/safe-git.md",
+          "ec8d46fd4a324170ce8b132f5bca94fe7e2b23ab4cc72d85140ba7123f576e21"
+        ],
+        [
+          "packages/workbench/safe-git/helper/safe-git",
+          "4814f498c12a22837d21064d824d4bfbbf60ed9a7aea23edc3249ba442e3b499"
+        ],
+        [
+          "packages/workbench/safe-git/tests/test_safegit_git.py",
+          "79de6710945187678d1934f2b1ef37100ba58c21697dfb37c830e127519aaf90"
+        ],
+        [
+          "workbench/shipped_approvals/packages/a70e59ca779306c4c8698918e69dd51653163d5cf286360acd85e7071ac7c227/approval.json",
+          "d080dbb02d24027f4a4c2c5ab37b7dac546eddbffe889155b216069245bc6fdf"
+        ],
+        [
+          "workbench/shipped_approvals/packages/ab3b9152836400e1834e5c6abccbffc603ad38d5db4378e24c3778944053561b/approval.json",
+          "a9b8a6f1c7fab6026c461785071c6a0d57116ef93535460c26f221dd7e6df7c5"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "b56782d79acbdf69245594691bad4eea13c49c9fdeef2b262265e5dd8ad91df6",
+      "usage": {
+        "input_tokens": 84548,
+        "output_tokens": 789,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "5920dce4dbf55bb56eb8f102d5dbca14ce9d69b99078cd8158050e1c0dffa3a0",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

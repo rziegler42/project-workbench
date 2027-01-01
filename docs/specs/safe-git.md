@@ -106,12 +106,13 @@ status-line update with the session data on standard input, and shows the one li
   it on every update. That listing is read up to 1 MiB, and a longer one checks nothing. It writes nothing: optional locks are off, so the index is not refreshed on disk.
 - **A cancelled run.** A `SIGTERM`, `SIGHUP` or `SIGINT`, as Claude Code may send to a status line still running, ends the run
   and stops the git it started: a `status` or configuration listing, which runs in its own session, is killed with its
-  group, and the other calls are ended by the runner as the cancel passes; a signal that lands while the run puts its handlers back does
-  nothing. A `SIGKILL` cannot be caught, and nothing bounds the git it leaves: that git runs until it finishes, and one the
-  repository blocks (a named pipe as an ignore file) stays until it is killed. The same holds for a signal that lands in the few
-  instructions between starting git and the cleanup that would stop it. A `SIGINT` that lands while the handlers are being
-  installed, before its own, ends the run as one before the run starts would: with a traceback and no line, though the
-  handlers already installed are put back.
+  group, and the other calls are ended by the runner as the cancel passes. A signal that lands while git is starting is held
+  until the cleanup that stops git is in place, and then ends the run through it (plan
+  `2026-12-31-safe-git-bounds-strict-lines-describe-limits-and-the-signal-race`, increment C); a signal that lands while the
+  run puts its handlers back does nothing. A `SIGKILL` cannot be caught, and nothing bounds the git it leaves: that git runs
+  until it finishes, and one the repository blocks (a named pipe as an ignore file) stays until it is killed. A `SIGINT` that
+  lands while the handlers are being installed, before its own, ends the run as one before the run starts would: with a
+  traceback and no line, though the handlers already installed are put back.
 - **Its limits.** A file marked `assume-unchanged` or `skip-worktree` and then changed is not seen, so the line can say the tree
   is clean. The repository-level listing that `repo_program_findings` reads, shared with a commit, is read up to 1 MiB
   (`MAX_CONFIG_LISTING`); a longer one is the finding `config:too-large`, so the line checks nothing and a commit refuses. Standard input is read until Claude Code closes it, with no time bound of its own. Extra arguments are ignored.
@@ -641,7 +642,12 @@ that `code-work` once read is read by nothing.
 
 The helper runs `git` found only in an absolute `PATH` entry outside the repository, with a scrubbed
 environment, literal pathspecs, no editor, pager, lazy fetch, file system monitor or automatic maintenance,
-and only in the argument shapes it uses. It never reads or writes the guarded store.
+and only in the argument shapes it uses. It never reads or writes the guarded store. A call whose output is capped runs git in
+its own session and kills its process group when the read ends; any other call keeps git in the helper's process group, so a
+signal sent to that group reaches git, and kills git on a timeout and on any error or cancel while it runs. `SIGTERM`, `SIGHUP`
+and `SIGINT` are blocked from just before git starts until that cleanup is in place, and again from the kill until git is
+reaped; git itself
+starts with them unblocked. The mask is per thread, so this holds because the helper runs in one thread.
 
 ## The skill
 

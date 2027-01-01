@@ -326,22 +326,84 @@ def _resolve_git(argv, cwd):
     return found, entries
 
 
+_CANCEL_SIGNALS = ("SIGTERM", "SIGHUP", "SIGINT")
+
+
+def _cancel_signals():
+    import signal
+    return {getattr(signal, name) for name in _CANCEL_SIGNALS}
+
+
+def _unblock_cancel():
+    """Run in the child between fork and exec: git starts with the three cancel signals unblocked."""
+    import signal
+    signal.pthread_sigmask(signal.SIG_UNBLOCK, _cancel_signals())
+
+
+def _current_mask():
+    """The calling thread's signal mask, read without changing it."""
+    import signal
+    return signal.pthread_sigmask(signal.SIG_BLOCK, [])
+
+
+def _block_cancel():
+    """Block the three signals a cancel sends. A cancel that lands while git starts, or while its cleanup runs, waits until
+    the mask read before is put back, and then ends the run (plan
+    `2026-12-31-safe-git-bounds-strict-lines-describe-limits-and-the-signal-race`, increment C). The mask is per thread: the
+    guarantee holds because the helper runs in one thread."""
+    import signal
+    signal.pthread_sigmask(signal.SIG_BLOCK, _cancel_signals())
+
+
+def _release_cancel(held):
+    import signal
+    signal.pthread_sigmask(signal.SIG_SETMASK, held)
+
+
+def _not_started(argv, exc):
+    reason = getattr(exc, "strerror", None) or "error"
+    return "git %s could not be started (%s)" % (argv[1], display.ascii_text(reason))
+
+
 def run(argv, cwd, check=True, timeout=None, env_extra=None):
     """Run `argv` (``git`` and a command in an allowed shape) in `cwd`; return the finished process.
     Raises ``Refused`` for a shape that is not allowed, a missing git, a timeout, or (with `check`) a
-    nonzero exit. With no `timeout`, the bound is ``GIT_TIMEOUT`` as it is when the call is made."""
+    nonzero exit. With no `timeout`, the bound is ``GIT_TIMEOUT`` as it is when the call is made. Git stays in the helper's
+    process group, so a signal sent to the group reaches it; on a timeout and on any exception while it runs, a cancel
+    included, git is killed."""
+    import signal
     import subprocess   # the one program this helper starts; imported here, below the read-only part
     timeout = GIT_TIMEOUT if timeout is None else timeout
     found, entries = _resolve_git(argv, cwd)
+    held = _current_mask()
     try:
-        result = subprocess.run([found] + argv[1:], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                                encoding="utf-8", errors="surrogateescape", check=False,
-                                env=git_environment(entries, env_extra), timeout=timeout)
-    except subprocess.TimeoutExpired:
-        raise Refused("git %s did not finish within %d seconds" % (argv[1], timeout), code="repository_unreadable")
-    except OSError as exc:
-        raise Refused("git %s could not be started (%s)" % (argv[1], display.ascii_text(exc.strerror or "error")),
-                      code="repository_unreadable")
+        _block_cancel()
+        try:
+            child = subprocess.Popen([found] + argv[1:], cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                     stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="surrogateescape",
+                                     env=git_environment(entries, env_extra), preexec_fn=_unblock_cancel)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise Refused(_not_started(argv, exc), code="repository_unreadable")
+        try:
+            _release_cancel(held)   # the cleanup below is armed: a cancel held while git started lands here
+            stdout, stderr = child.communicate(timeout=timeout)
+        except BaseException as exc:
+            try:
+                if child.returncode is None:   # not yet reaped, so the pid is still git's: never signal a reused pid
+                    os.kill(child.pid, signal.SIGKILL)   # first, with no Python call before it: a second cancel cannot skip it
+            except OSError:
+                pass
+            _block_cancel()         # a second cancel waits until git is reaped
+            for stream in (child.stdout, child.stderr):
+                stream.close()
+            child.wait()
+            if isinstance(exc, subprocess.TimeoutExpired):
+                raise Refused("git %s did not finish within %d seconds" % (argv[1], timeout),
+                              code="repository_unreadable")
+            raise
+    finally:
+        _release_cancel(held)
+    result = subprocess.CompletedProcess(child.args, child.returncode, stdout, stderr)
     if check and result.returncode:
         raise Refused("git %s failed (%d)" % (argv[1], result.returncode), code="repository_unreadable")
     return result
@@ -351,43 +413,53 @@ def run_capped(argv, cwd, limit, timeout=None, separator="\n", env_extra=None):
     """Run `argv` like `run`, reading at most `limit` bytes of its output. Returns ``(text, truncated)``:
     when the output is longer, git and anything it started are stopped and the text ends at the last
     `separator`. Standard error is discarded. Raises ``Refused`` for a shape that is not allowed, a missing git, a
-    timeout or a nonzero exit of a run that was not cut."""
+    timeout or a nonzero exit of a run that was not cut. Git runs in its own session, and its process group is killed
+    when the read ends, however it ends."""
     import select       # read below the cap, with a deadline, and no thread
     import signal
     import subprocess   # the same one program as `run`
     import time
     found, entries = _resolve_git(argv, cwd)
     deadline = time.monotonic() + (GIT_TIMEOUT if timeout is None else timeout)
+    held = _current_mask()
     try:
-        child = subprocess.Popen([found] + argv[1:], cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                 stderr=subprocess.DEVNULL, env=git_environment(entries, env_extra), start_new_session=True)
-    except OSError as exc:
-        raise Refused("git %s could not be started (%s)" % (argv[1], display.ascii_text(exc.strerror or "error")))
-    chunks, size, truncated = [], 0, False
-    try:
-        fd = child.stdout.fileno()
-        while True:
-            left = deadline - time.monotonic()
-            if left <= 0:
-                raise Refused("git %s did not finish within %d seconds" % (argv[1], GIT_TIMEOUT if timeout is None else timeout))
-            if not select.select([fd], [], [], min(left, 1.0))[0]:
-                continue
-            data = os.read(fd, 65536)
-            if not data:
-                break
-            if size + len(data) > limit:
-                chunks.append(data[:limit - size])
-                truncated = True
-                break
-            chunks.append(data)
-            size += len(data)
-    finally:
+        _block_cancel()
         try:
-            os.killpg(child.pid, signal.SIGKILL)   # git has its own process group, so what it started goes too
-        except OSError:
-            pass
-        child.stdout.close()
-        child.wait()
+            child = subprocess.Popen([found] + argv[1:], cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                     stderr=subprocess.DEVNULL, env=git_environment(entries, env_extra),
+                                     start_new_session=True, preexec_fn=_unblock_cancel)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise Refused(_not_started(argv, exc))
+        chunks, size, truncated = [], 0, False
+        try:
+            _release_cancel(held)   # the cleanup below is armed: a cancel held while git started lands here
+            fd = child.stdout.fileno()
+            while True:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    raise Refused("git %s did not finish within %d seconds" % (argv[1], GIT_TIMEOUT if timeout is None else timeout))
+                if not select.select([fd], [], [], min(left, 1.0))[0]:
+                    continue
+                data = os.read(fd, 65536)
+                if not data:
+                    break
+                if size + len(data) > limit:
+                    chunks.append(data[:limit - size])
+                    truncated = True
+                    break
+                chunks.append(data)
+                size += len(data)
+            _block_cancel()         # the read is over: a cancel from here on waits until git is killed and reaped
+        finally:
+            try:
+                os.killpg(child.pid, signal.SIGKILL)   # git has its own process group, so what it started goes too
+            except OSError:
+                pass
+            _block_cancel()         # after the kill: a second cancel cannot skip it, and waits until git is reaped
+            child.stdout.close()
+            child.wait()
+    finally:
+        _release_cancel(held)
     if not truncated and child.returncode:
         raise Refused("git %s failed (%d)" % (argv[1], child.returncode))
     text = b"".join(chunks).decode("utf-8", "surrogateescape")

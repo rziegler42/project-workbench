@@ -39,8 +39,17 @@ Five small changes to the safe-git helper and the secret scan's tests, each with
 - **Increment C, the safe-git runner, in a second release:**
   - `run` and `run_capped`: the three signals the advise command turns into a cancel (`SIGTERM`, `SIGHUP`, `SIGINT`) are blocked
     from just before git starts until the cleanup that stops git is in place, and git itself starts with them unblocked. `run`
-    starts git in its own session and stops its process group on any exception, as `run_capped` does.
-  - A test that a cancel landing between the start of git and the cleanup leaves no git running, in each of the two functions.
+    keeps git in the helper's process group, so a signal sent to the group still reaches it, and kills git on a timeout and on
+    any exception; `run_capped` keeps git in its own session and kills its group, as today. The mask is read before the signals
+    are blocked, and the blocking is inside the part that puts it back. The cleanup kills git first, with no Python call before
+    the kill, and then blocks the three signals again until git is reaped. An error in the child before git starts is refused
+    like a git that cannot start (these after the security review of 2026-12-31, on the owner's word).
+  - A test that a cancel landing between the start of git and the cleanup leaves no git running, in each of the two functions;
+    tests that `run` keeps git in the helper's session, that a cancel as the signals are blocked leaves the mask as it was, and
+    that an error in the child is refused.
+  - `docs/specs/safe-git.md`: the status line's paragraph on a cancelled run no longer says that a signal landing between starting
+    git and its cleanup leaves git running; "How it runs git" says how each call is stopped, that the three signals are held while
+    git starts, and that this holds because the helper runs in one thread (added on the owner's word of 2026-12-31).
 - Both releases: the installed copies and the manifest the owner's upgrade writes, and the shipped approval files the release
   writes.
 
@@ -107,13 +116,14 @@ because the engine parses the object `describe` prints; `wb verify packages/work
 **Outcome:** `run` and `run_capped` hold the three signals until the cleanup is in place; released and installed.
 **Dependencies:** B.
 **Affected areas:** `packages/workbench/safe-git/helper/safe-git`, `packages/workbench/safe-git/tests/test_safegit_git.py`,
-`.workbench/`, `workbench/shipped_approvals/packages/`.
+`docs/specs/safe-git.md`, `.workbench/`, `workbench/shipped_approvals/packages/`.
 **Steps:**
 1. In a scratch copy, test whether a signal mask blocked around the start of git is inherited by git, and whether unblocking it
    in the child alone works; stop and report if neither does.
 2. Write the tests, with a cancel made to land right after git starts, and see them fail.
 3. Make the change in both functions, and see the tests pass.
-4. Apply the package files in one pass; the owner releases the approvals from the preview; run the upgrade from its preview at
+4. Write the spec sentences.
+5. Apply the package files in one pass; the owner releases the approvals from the preview; run the upgrade from its preview at
    `ask`.
 **Verification:** `python3 -B -m unittest discover -s packages/workbench/safe-git/tests -t packages/workbench/safe-git/tests -p 'test_safegit_*.py'`;
 `wb verify packages/workbench`; `wb check`; `wb run code-work check`.
@@ -160,6 +170,32 @@ Increment B:
 - The review engine (gpt-6.1-terra), 2 rounds of a bound of 3. Neither round found anything. Round 2 ran on the final files and
   converged.
 
+Increment C:
+
+- The security-reviewer agent, three looks, asked for by the owner before the commit.
+  - Look 1 found no Critical or High issue. There was one Medium and four Low findings.
+    - Medium: `run` in its own session let a signal to the helper's process group leave git running. The owner chose to keep
+      `run`'s git in the helper's group, and the plan was amended and approved again.
+    - Low, applied: the blocking call could leave the signals blocked; a second cancel during cleanup could skip the kill; an
+      error in the child came out as a traceback; the one-thread assumption is now stated in the spec.
+  - Look 2 found that blocking before the kill still let a handler skip it. The fix is to kill first, with no Python call
+    before the kill. Applied.
+  - Look 3, on the final order, found nothing left.
+- The reviewer agent, three exchanges, nothing blocking.
+  - F1, applied: `run` could signal a process ID it had already reaped. The kill is now guarded by `returncode`, with a test.
+  - F2, applied: a test renamed to what it checks.
+  - F3, applied: the group test compares the process group as well as the session.
+  - F4, in the Result: which tests guard behaviour that already existed.
+  - F5, no change: the replaced approval records stay out of the commit.
+  - Look 3: T1 is answered in the Result. T2, a clause the spec lacks, went to the owner's todo list: the engine had used its
+    last round on the spec as it stands.
+- The review engine (gpt-6.1-terra), 3 rounds of a bound of 3.
+  - Round 1: no findings.
+  - Round 2, R2-F1 (major), applied on the owner's word: after a full read, `run_capped` entered its cleanup with the signals
+    unblocked, so a cancel could skip the kill. It now blocks them as the last step of the read, with a test. The part of the
+    finding about a second cancel as a failed call's cleanup starts is a limit the owner accepted; it went to the todo list.
+  - Round 3: no findings, converged.
+
 ## Deferred work
 
 - The action-review engine naming the limit from `diff_limits` in its reason.
@@ -201,3 +237,37 @@ Increment B:
     action-review suite had run 592 tests, OK, before the kind was pinned. The kind changes only this test.
 - B also carries the approval records its release wrote, which its affected areas leave out. The approval records of the first
   release for B were replaced and are not committed.
+
+Increment C:
+
+- What was done.
+  - `run` and `run_capped` read the signal mask, then block `SIGTERM`, `SIGHUP` and `SIGINT` inside the part that puts the mask
+    back. Git starts through a `preexec_fn` that unblocks them in the child.
+  - The mask is released only once the cleanup is armed. The cleanup kills git first, with no Python call before the kill, and
+    then blocks the signals until git is reaped.
+  - `run` keeps git in the helper's process group and kills git only while it is not yet reaped. `run_capped` keeps its own
+    session and kills the group. After a full read it blocks the signals before its cleanup; this was added on the owner's word
+    after the engine's round 2, within the scope's "until the cleanup that stops git is in place".
+  - An error in the child before exec is refused as a git that cannot start.
+  - The spec has the new cancelled-run text and the "How it runs git" sentences.
+- Verification as run.
+  - Step 1, the experiment, on macOS (Python 3.15) and on ned (Linux, Python 3.14): a blocked mask passes to the child, the
+    `preexec_fn` unblocks it there only, and a held signal is delivered on unblock.
+  - Tests. `CancelAtStart` has 10 tests.
+    - These failed against the helper before C: the two tests of a cancel right after git starts, the mask left as it was when a
+      cancel lands as the signals are blocked, and the error in the child.
+    - These guard behaviour that already existed: git starts with the signals unblocked and the caller keeps its mask; `run`
+      keeps git in the helper's session and group; a timeout of `run` kills git.
+    - These failed against an earlier version of C and pass now: no pid is signalled once git is reaped; the signals are held at
+      the kill after a full read.
+  - On ned, in a throwaway copy, the git-runner and status-line tests passed; the git-runner tests last ran there after the pid guard
+    and before the hold at the end of a read.
+  - On the tree after the last release and upgrade: the full safe-git suite ran 760 tests, OK; `wb verify packages/workbench` lists
+    14 modules; `wb check` finds no problems.
+- Limits left, all on the owner's todo list or in the spec:
+  - The guarantee holds while the helper runs in one thread.
+  - A second cancel that lands as a failed call's cleanup starts can still skip the kill. It is reached only by a handler that
+    raises each time, such as repeated Ctrl-C in commit, describe or push-check. It was not seen in about 47,000 storm runs.
+  - A `SIGKILL`, or a `SIGTERM` or `SIGHUP` sent to the helper alone with no handler, leaves git running, as before C.
+  - The spec does not yet name the hold at the end of a full read.
+- Four approval records from the earlier releases for C were replaced and are not committed.

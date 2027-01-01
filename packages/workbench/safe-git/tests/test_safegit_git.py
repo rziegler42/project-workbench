@@ -4,6 +4,7 @@ Real git, real repositories and a `git` that records how it is run. Nothing here
 the helper; that is increment B on. The contract tested is written out in the plan, under "The contract
 ported", so these tests do not read the owner's private script."""
 
+import json
 import os
 import tempfile
 import unittest
@@ -705,6 +706,182 @@ class ReadOnly(support_git.Repo):
             for name in ("check", "plans", "report"):
                 H.main([name], io.StringIO(), io.StringIO(), self.repo)
         self.assertEqual([], self.runs())
+
+
+
+class _Cancel(Exception):
+    """What the test's handler raises, as the status line's raises `_Cancelled`."""
+
+
+@needs_git
+class CancelAtStart(support_git.Repo):
+    """A cancel that lands right after git starts, before the runner's cleanup is armed, still stops that git (plan
+    `2026-12-31-safe-git-bounds-strict-lines-describe-limits-and-the-signal-race`, increment C)."""
+
+    SIGNALS = (1, 2, 15)   # SIGHUP, SIGINT, SIGTERM
+
+    def setUp(self):
+        super().setUp()
+        import signal
+        import sys
+        self.signal = signal
+        self.started = []
+        kept = {number: signal.getsignal(number) for number in self.SIGNALS}
+        self.addCleanup(lambda: [signal.signal(number, handler) for number, handler in kept.items()])
+        self.addCleanup(self.stop_started)
+        self.mask = os.path.join(self.scratch, "mask-git")
+        with open(self.mask, "w") as handle:
+            handle.write("#!%s\nimport os, signal\nprint(sorted(int(s) for s in signal.pthread_sigmask(signal.SIG_BLOCK, [])))\n"
+                         "print(os.getsid(0))\nprint(os.getpgid(0))\n" % sys.executable)
+        self.sleeper = os.path.join(self.scratch, "slow-git")
+        with open(self.sleeper, "w") as handle:
+            handle.write("#!/bin/sh\nexec sleep 30\n")
+        for path in (self.mask, self.sleeper):
+            os.chmod(path, 0o755)
+        self.entries = H._resolve_git(["git", "rev-parse", "HEAD"], self.repo)[1]
+
+    def stop_started(self):
+        for child in self.started:
+            if child.poll() is None:
+                child.kill()
+                child.wait()
+
+    def as_git(self, program):
+        return unittest.mock.patch.object(H, "_resolve_git", lambda argv, cwd: (program, self.entries))
+
+    def cancel_on_start(self, number):
+        """Popen that sends this process `number` as soon as git has started, with a handler that raises."""
+        import subprocess
+        real = subprocess.Popen
+
+        def handler(signum, frame):
+            raise _Cancel(signum)
+
+        def started(*args, **kwargs):
+            child = real(*args, **kwargs)
+            self.started.append(child)
+            os.kill(os.getpid(), number)
+            return child
+
+        self.signal.signal(number, handler)
+        return unittest.mock.patch.object(subprocess, "Popen", started)
+
+    def assertStopped(self):
+        self.assertEqual(1, len(self.started))
+        import subprocess
+        try:
+            self.started[0].wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            self.fail("the git started before the cancel is still running")
+
+    def test_a_cancel_right_after_run_starts_git_stops_it(self):
+        for number in self.SIGNALS:
+            with self.subTest(signal=number):
+                self.started = []
+                self.addCleanup(self.stop_started)
+                with self.as_git(self.sleeper), self.cancel_on_start(number):
+                    with self.assertRaises(_Cancel):
+                        H.run(["git", "rev-parse", "HEAD"], self.repo)
+                self.assertStopped()
+
+    def test_a_cancel_right_after_run_capped_starts_git_stops_it(self):
+        for number in self.SIGNALS:
+            with self.subTest(signal=number):
+                self.started = []
+                self.addCleanup(self.stop_started)
+                with self.as_git(self.sleeper), self.cancel_on_start(number):
+                    with self.assertRaises(_Cancel):
+                        H.run_capped(["git", "rev-parse", "HEAD"], self.repo, 4096)
+                self.assertStopped()
+
+    def test_git_starts_with_the_three_signals_unblocked_and_the_caller_keeps_its_mask(self):
+        before = self.signal.pthread_sigmask(self.signal.SIG_BLOCK, [])
+        with self.as_git(self.mask):
+            lines = [H.run(["git", "rev-parse", "HEAD"], self.repo).stdout.splitlines(),
+                     H.run_capped(["git", "rev-parse", "HEAD"], self.repo, 4096)[0].splitlines()]
+        for mask, *_ in lines:
+            self.assertFalse(set(self.SIGNALS) & set(json.loads(mask)), mask)
+        self.assertEqual(before, self.signal.pthread_sigmask(self.signal.SIG_BLOCK, []))
+
+    def test_run_keeps_git_in_the_helpers_session_and_run_capped_gives_it_its_own(self):
+        # A signal to the helper's process group reaches the git of `run`, as before (security review of increment C).
+        with self.as_git(self.mask):
+            session, group = [int(line) for line in H.run(["git", "rev-parse", "HEAD"], self.repo).stdout.splitlines()[1:3]]
+            capped = int(H.run_capped(["git", "rev-parse", "HEAD"], self.repo, 4096)[0].splitlines()[1])
+        self.assertEqual((os.getsid(0), os.getpgid(0)), (session, group))
+        self.assertNotEqual(os.getsid(0), capped)
+
+    def test_a_cancel_after_git_is_reaped_signals_no_pid(self):
+        # Once `communicate` has reaped git, its pid may belong to another process (reviewer of increment C, F1).
+        import subprocess
+        real, kills = subprocess.Popen, []
+
+        class Reaped(real):
+            def communicate(self, *args, **kwargs):
+                got = super().communicate(*args, **kwargs)
+                raise _Cancel(0)
+
+        def kill(pid, number):
+            kills.append((pid, number))
+
+        with self.as_git(self.mask), unittest.mock.patch.object(subprocess, "Popen", Reaped), \
+                unittest.mock.patch.object(os, "kill", kill):
+            with self.assertRaises(_Cancel):
+                H.run(["git", "rev-parse", "HEAD"], self.repo)
+        self.assertEqual([], kills)
+
+    def test_a_cancel_that_lands_as_the_signals_are_blocked_leaves_the_mask_as_it_was(self):
+        real = self.signal.pthread_sigmask
+        before = real(self.signal.SIG_BLOCK, [])
+
+        def block_then_cancel(how, signals):
+            got = real(how, signals)
+            if how == self.signal.SIG_BLOCK and set(self.SIGNALS) <= {int(s) for s in signals}:
+                raise _Cancel(how)
+            return got
+
+        for call in (lambda: H.run(["git", "rev-parse", "HEAD"], self.repo),
+                     lambda: H.run_capped(["git", "rev-parse", "HEAD"], self.repo, 4096)):
+            with self.subTest(call=call), self.as_git(self.sleeper):
+                with unittest.mock.patch.object(self.signal, "pthread_sigmask", block_then_cancel):
+                    with self.assertRaises(_Cancel):
+                        call()
+                self.assertEqual(before, real(self.signal.SIG_BLOCK, []))
+
+    def test_an_error_in_the_child_before_exec_is_refused_and_leaves_the_mask(self):
+        before = self.signal.pthread_sigmask(self.signal.SIG_BLOCK, [])
+
+        def fails():
+            raise RuntimeError("in the child")
+
+        for call in (lambda: H.run(["git", "rev-parse", "HEAD"], self.repo),
+                     lambda: H.run_capped(["git", "rev-parse", "HEAD"], self.repo, 4096)):
+            with self.subTest(call=call), self.as_git(self.sleeper), unittest.mock.patch.object(H, "_unblock_cancel", fails):
+                with self.assertRaises(H.Refused) as caught:
+                    call()
+                self.assertIn("could not be started", str(caught.exception))
+            self.assertEqual(before, self.signal.pthread_sigmask(self.signal.SIG_BLOCK, []))
+
+    def test_the_cleanup_after_a_full_read_starts_with_the_signals_held(self):
+        # A cancel as the read ends waits for the kill instead of skipping it (engine review of increment C, R2-F1).
+        real, masks = os.killpg, []
+
+        def killpg(pid, number):
+            masks.append({int(s) for s in self.signal.pthread_sigmask(self.signal.SIG_BLOCK, [])})
+            real(pid, number)
+
+        with self.as_git(self.mask), unittest.mock.patch.object(os, "killpg", killpg):
+            H.run_capped(["git", "rev-parse", "HEAD"], self.repo, 4096)
+        self.assertEqual(1, len(masks))
+        self.assertLessEqual(set(self.SIGNALS), masks[0])
+
+    def test_a_timeout_of_run_kills_git(self):
+        with self.as_git(self.sleeper), unittest.mock.patch.object(H, "GIT_TIMEOUT", 0.5):
+            import time
+            begun = time.monotonic()
+            with self.assertRaises(H.Refused):
+                H.run(["git", "rev-parse", "HEAD"], self.repo)
+        self.assertLess(time.monotonic() - begun, 5)
 
 
 if __name__ == "__main__":
