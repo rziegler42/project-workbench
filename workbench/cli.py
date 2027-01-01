@@ -784,7 +784,7 @@ def _settings(tokens, out, err, store_root, distribution):
 def _gate(tokens, err, store_root, distribution, stdin):
     """``gate <harness>``: the harness's hook command. Exit 0 allows, 2 refuses with one line on standard error and
     nothing else, and a usage error is 2 as well, because 2 is the only code the harness takes for a block."""
-    if len(tokens) != 1 or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", tokens[0]):
+    if len(tokens) != 1 or not NAME_PATTERN.match(tokens[0]):
         err.write(gate_hook.USAGE)
         return 2
 
@@ -806,7 +806,7 @@ def _gate(tokens, err, store_root, distribution, stdin):
 def _gate_command(tokens, err, store_root, distribution, stdin):
     """``gate-command <harness>``: the harness's Bash hook command. Exit 0 allows, 2 refuses with one line on standard
     error and nothing else, and a usage error is 2 as well, as for ``gate``."""
-    if len(tokens) != 1 or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", tokens[0]):
+    if len(tokens) != 1 or not NAME_PATTERN.match(tokens[0]):
         err.write(command_gate.USAGE)
         return 2
 

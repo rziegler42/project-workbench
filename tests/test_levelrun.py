@@ -246,6 +246,15 @@ class DigestRefusal(unittest.TestCase):
         for digest in (None, "", "ABCDEF" * 6, self.GOOD[:-1], self.GOOD + "0", "g" * 32):
             self.assertIn("wb preview install", self.refusal(False, "ask", digest), digest)
 
+    def test_each_refusal_names_what_the_command_saw(self):
+        # Plan 2027-01-01-six-quick-fixes-from-the-todo-list, increment A: the two refusals read as a loop without it.
+        self.assertTrue(self.refusal(True, None, self.GOOD).startswith("a terminal was seen"))
+        self.assertTrue(self.refusal(False, "none", self.GOOD).startswith("no terminal was seen"))
+        for digest in (None, "g" * 32):
+            text = self.refusal(False, "ask", digest)
+            self.assertTrue(text.startswith("no terminal was seen"), text)
+            self.assertIn("or run it in a terminal", text)
+
 
 if __name__ == "__main__":
     unittest.main()

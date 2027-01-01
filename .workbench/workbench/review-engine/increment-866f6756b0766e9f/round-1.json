@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "workbench/levelrun.py:99",
+      "problem": "The no-terminal refusal tells users that running the command in a terminal asks for a confirmation code. `wb attach` uses this refusal but has no terminal confirmation prompt, so the guidance is incorrect for that command.",
+      "severity": "major",
+      "suggestion": "Make the terminal guidance reflect attach's actual behavior, and cover it with a test."
+    },
+    {
+      "id": "R1-F2",
+      "location": "docs/specs/command-permissions.md:1004",
+      "problem": "The new text says every digest refusal first reports whether a terminal was seen, including for attach. Attach's terminal digest refusal is handled separately in `workbench/cli.py` and does not use the new wording; stale-digest and argument refusals also do not all follow it.",
+      "severity": "minor",
+      "suggestion": "Limit the statement to the shared refusals that actually have this wording, and describe attach's separate terminal refusal accurately."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "The shared refusal improves terminal diagnostics, but its attach guidance and the specification do not match the command's behavior.",
+  "verdict": "changes_needed"
+}

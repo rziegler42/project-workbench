@@ -89,14 +89,15 @@ def digest_refusal(route, key, verb, digest):
     run without a terminal at ``ask`` (``docs/specs/command-permissions.md``, "`wb release-approvals` at `ask`"): at a terminal the
     owner types it, at ``none`` there is none, and at ``ask`` it must be given and be 32 lowercase hexadecimal characters."""
     if route.terminal:
-        return None if digest is None else ("a digest is for a run without a terminal at the level ask; at a terminal run %s "
-                                            "without --digest" % key)
+        return None if digest is None else ("a terminal was seen, so %s takes no digest: a digest is for a run without a "
+                                            "terminal at the level ask; run it without --digest" % key)
     if route.level == levels.NONE:
-        return None if digest is None else ("%s is at the level none, which takes no digest: a digest needs the level ask; run "
-                                            "it without --digest" % key)
+        return None if digest is None else ("no terminal was seen, and %s is at the level none, which takes no digest: a digest "
+                                            "needs the level ask; run it without --digest" % key)
     if digest is None or not kit_digest.well_formed(digest):
-        return ("%s is at the level ask: run `wb preview %s`, read what it prints, and give the digest it prints as --digest "
-                "followed by 32 lowercase hexadecimal characters" % (key, verb))
+        return ("no terminal was seen, and %s is at the level ask: run `wb preview %s`, read what it prints, and give the digest "
+                "it prints as --digest followed by 32 lowercase hexadecimal characters; or run it in a terminal, where it takes "
+                "no digest" % (key, verb))
     return None
 
 

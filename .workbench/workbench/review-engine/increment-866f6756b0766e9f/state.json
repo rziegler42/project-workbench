@@ -1,0 +1,125 @@
+{
+  "closed": null,
+  "decisions": [
+    {
+      "at": "2027-01-01T14:25:51Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F1",
+      "reason": "The terminal route now says only that a terminal takes no digest, which is true for attach as well as the commands that prompt."
+    },
+    {
+      "at": "2027-01-01T14:25:52Z",
+      "choice": "applied",
+      "earlier": [],
+      "finding": "R1-F2",
+      "reason": "The spec sentence is limited to the shared refusals and names the attach terminal text, the damaged-settings prefix and the stale-digest checks as their own."
+    }
+  ],
+  "format": 1,
+  "generation": 4,
+  "kind": "increment",
+  "path": "docs/plans/2027-01-01-six-quick-fixes-from-the-todo-list.md#A",
+  "rounds": [
+    {
+      "at": "2027-01-01T14:23:57Z",
+      "bridge": "ask-codex",
+      "document_sha256": "08b880c97a821053a110aade7d779b8763c8a7c309f525bdd0c2e4d70ab33d5c",
+      "file": "round-1.json",
+      "findings": [
+        {
+          "id": "R1-F1",
+          "severity": "major"
+        },
+        {
+          "id": "R1-F2",
+          "severity": "minor"
+        }
+      ],
+      "head": "2f992ebc596845b89e35e60f5520691150566a7c",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 1,
+      "paths": [
+        [
+          "docs/specs/command-permissions.md",
+          "3c4dd6d17872d20a565020f754f9038cc234e075a3071e146c9a7126a0991c71"
+        ],
+        [
+          "tests/test_levelrun.py",
+          "02d1cc008929a9a8ba2bff9311ddd4c4e591c8d4cc34f1b7b5773d9c9b78b350"
+        ],
+        [
+          "workbench/cli.py",
+          "23a64173d27c77b3f78649bef0b02aff1f18ec8bad8174b558b6bd0534c98532"
+        ],
+        [
+          "workbench/levelrun.py",
+          "77fee298d0e522923cedb08770c97c0a13db153da401581464d7102fcef8e4d6"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "changes_needed",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "2bc15ceba1249852594ea05918337ca48bcc40da07de0b7919bab370e8cea026",
+      "usage": {
+        "input_tokens": 120189,
+        "output_tokens": 822,
+        "total_tokens": null
+      },
+      "verdict": "changes_needed"
+    },
+    {
+      "at": "2027-01-01T14:26:21Z",
+      "bridge": "ask-codex",
+      "document_sha256": "08b880c97a821053a110aade7d779b8763c8a7c309f525bdd0c2e4d70ab33d5c",
+      "file": "round-2.json",
+      "findings": [],
+      "head": "2f992ebc596845b89e35e60f5520691150566a7c",
+      "mismatch": false,
+      "model": "gpt-6.1-terra",
+      "n": 2,
+      "paths": [
+        [
+          "docs/specs/command-permissions.md",
+          "ada195efe7a7dd4ea977bfcada4f89741ffa181b737ccc47e4bb38e8db402fbf"
+        ],
+        [
+          "tests/test_levelrun.py",
+          "02d1cc008929a9a8ba2bff9311ddd4c4e591c8d4cc34f1b7b5773d9c9b78b350"
+        ],
+        [
+          "workbench/cli.py",
+          "23a64173d27c77b3f78649bef0b02aff1f18ec8bad8174b558b6bd0534c98532"
+        ],
+        [
+          "workbench/levelrun.py",
+          "49c99b81274df0f08af4b46b6a2469c92b3ded0c2d7b1497f99cca2726a9f0d8"
+        ]
+      ],
+      "profile": "standard",
+      "reading": "no_meaningful_changes",
+      "requested": {
+        "effort": "medium",
+        "model": "gpt-6.1-terra",
+        "options": {}
+      },
+      "sha256": "151009821e6cdaee2ba4102290d7776bf9156f798bab84090f4abc249b9b8413",
+      "usage": {
+        "input_tokens": 122469,
+        "output_tokens": 533,
+        "total_tokens": null
+      },
+      "verdict": "no_meaningful_changes"
+    }
+  ],
+  "seal": "f9503e4bec3f96ff01dc779f0f6347a16d75ae22f66dd6097ae3cffd153a3f3b",
+  "window": {
+    "bound": 3,
+    "first": 1
+  }
+}

@@ -1001,6 +1001,15 @@ for `install` and `adopt` that is not the target, and for `upgrade` and `add` th
 | `wb <command> …`, no terminal, the level reads `block` or cannot be verified | `block` | refused with the terminal-only text; `--digest` makes no difference |
 | `wb preview <command> … --digest …` | | a usage error: the previews do not take a digest |
 
+The shared refusals of a `--digest` given where none is taken, and of a missing or malformed one at `ask`, first say whether the
+command saw a terminal ("a terminal was seen" or "no terminal was seen"). The one at `ask` with no terminal also names the terminal
+route, so that two refusals in a row do not read as a loop. `recover`, `acknowledge`, `approve`, `pin` and `attach` give the same
+refusals, with two exceptions:
+- `attach` refuses a `--digest` at a terminal with its own text;
+- with damaged owner settings, `attach` puts that fact first.
+
+A stale digest, or one for another plan, is refused by each command's own check, with its own text.
+
 **The digest.** The preview prints the plan as before and then, last but for its closing line, `digest: <32 lowercase hex>`, preceded by
 a line that says what the digest leaves out. The plan of `install` and `adopt` holds a seed, the project identifier made from it and the
 time of its pins, and a plan of `upgrade` or `add` holds the time of its pins; each run draws these for itself, so the plan's own digest
