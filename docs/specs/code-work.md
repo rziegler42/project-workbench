@@ -258,8 +258,8 @@ required spec edit and decision record, and commit. Verifying the whole plan con
 verification still stands and reruns only what a later change invalidated; it is not a full run by default
 (`verification-effort.md`).
 
-The loop stops, with a report, on a failed verification the agent cannot resolve, a
-repeated identical failure, any exceeded cap, any hard stop, a missing approval, or a
+The loop stops, with a report, on a failed verification the agent cannot resolve, the
+same failure past the `same-failure-retries` cap, any exceeded cap, any hard stop, a missing approval, or a
 reviewer that gives no verdict; and, at every level of `increment-verdict`, on a `refused:` line from `wb increment-check`,
 any security finding (one the agent would reject included), any recommendation of a wider run or a security review, a plan
 change that needs a new approval, and a push (decision `2026-12-08-the-increment-verdict-is-a-checkpoint-the-owner-may-relax`,

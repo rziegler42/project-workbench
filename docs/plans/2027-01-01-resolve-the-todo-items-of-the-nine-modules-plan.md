@@ -12,10 +12,15 @@ this project can resolve on its own:
 
 - two specs that still state the old rules;
 - a sentence in the plans README that pairs two caps;
-- a plan that ends with an increment the increment check cannot pass;
+- an item on the increment check that rested on a mistake, which the earlier plan's record now corrects;
 - approval records that later releases replaced.
 
-When the plan is done, those five are dropped from the list. The other two stay on it, with the reason this plan gives.
+When the plan is done, those five are dropped from the list. The other two stay on it, with the reason this plan gives. It also fixes
+the same old retry rule in the code-work spec, which the review of increment A found.
+
+*Amended on 2027-01-01, before increment B began.* The first version of this plan prevented plan-only increments in `draft-plan`.
+`run-increment` already has a route for one, from plan `2026-12-27-commit-a-plan-only-increment-like-the-close`, and the earlier plan's
+increment D did not follow it. That part is dropped, and the earlier plan's record is corrected in its place.
 
 ## Scope
 
@@ -27,11 +32,12 @@ When the plan is done, those five are dropped from the list. The other two stay 
 - **The plans README of code-work, the template and this checkout's copy.** The sentence "The same failure past its cap stops and is
   diagnosed instead of retried, and reaching any cap stops the run with a report" joins two different stops. It is split so that each
   cap's stop is said on its own.
-- **An increment that changes only its plan file.** Increment D of the earlier plan changed only the plan file: the owner's rerender wrote
-  untracked files, and D recorded the comparison. At `delegated`, the increment check refuses such an increment, because it has no engine
-  review. This plan prevents the case where it starts, in `draft-plan`: every increment changes a file other than its plan. A step that the
-  owner runs, such as a rerender, and the check of what that step wrote go into the plan's close, which already commits the plan file alone.
-  The code-work spec says the same. The increment check and `run-increment` do not change.
+- **`code-work.md`, the list of what stops the loop.** It says that "a repeated identical failure" stops. The rule is the same failure past
+  the `same-failure-retries` cap.
+- **The earlier plan's record of its increment D.** D changed only its plan file, so it was a plan-only increment, and `run-increment`
+  step 10 gives that route at `delegated`: the `reviewer` agent reviews what was written into the plan, with no engine round and no
+  increment check. D ran the increment check instead, took its refusal for a gap, and put that gap on the todo list; the reviewer agent did
+  not review D's Result. The earlier plan's `## Result` and `## Review record` say so. Those sections change without a new approval.
 - **Approval records that later releases replaced.** Each tracked record under `workbench/shipped_approvals/packages/` whose subject also
   has the record of the current tree, and which approves an older tree, is deleted. An example is mempalace `87054f94…`. The deletion is
   listed through the commit helper's preview, and only the list the owner approves is deleted.
@@ -43,7 +49,7 @@ When the plan is done, those five are dropped from the list. The other two stay 
 - **The installer refreshing a consumer's seeded copy of a README on a later install.** A seeded file is the project's own once written.
   Replacing one that the project has not changed is a design choice for the installer, and it belongs in a spec and a plan of its own. It
   stays on the list.
-- **Changing the increment check or the commit helper.**
+- **Changing the increment check, the commit helper, `run-increment` or `draft-plan`.**
 - **Any other item on the todo list.**
 
 ## Assumptions and constraints
@@ -51,10 +57,7 @@ When the plan is done, those five are dropped from the list. The other two stay 
 - A write under `packages/` locks the tools until the owner releases it. The package change is prepared in a scratch copy and copied in
   one pass, after the Result is written. After the owner's release come the acknowledge, the `wb upgrade`, `wb verify`, `wb check` and the
   plan check.
-- The rendered `draft-plan` under `.claude/` is behind until the owner runs `wb rerender`. That run, and the check of the skill it
-  writes, are in the plan's close, not in an increment of their own, as this plan's own rule asks.
-- The `draft-plan` sentence "Put a step that only records an observation in the Result into the increment it observes, or into the plan's
-  close, where that fits" is kept word for word, because `test_codework_skills.py` pins it. The new sentence follows it.
+- B changes no skill, so no rendered file under `.claude/` falls behind and the plan needs no rerender.
 - An approval record is read as replaced only when a record of the same subject approves the tree that `wb verify` prints as the current
   one. A record of a subject with no current record, such as a module this package no longer ships, is kept and named in the Result.
 - The increment verdict is at `delegated`, and each increment is reviewed by the `reviewer` agent and by the review engine.
@@ -65,8 +68,8 @@ When the plan is done, those five are dropped from the list. The other two stay 
    table, and "Loop caps" in `trust-and-approval.md` says the same failure past its cap stops.
 2. The plans README, the template and this checkout's copy, states the retry cap's stop apart from the stop at the other caps, and the two
    copies are the same.
-3. `draft-plan` and the code-work spec say that every increment changes a file other than its plan, and that a step the owner runs goes
-   into the close with the check of what it wrote.
+3. The code-work spec's list of what stops the loop says the same failure past its cap, and the earlier plan's Result and Review record
+   say that its increment D was a plan-only increment whose reviewer review did not run.
 4. No tracked approval record is left whose subject also has the record of the current tree.
 5. The five items are dropped from the todo list, and the two left are named in the Result.
 
@@ -86,32 +89,30 @@ When the plan is done, those five are dropped from the list. The other two stay 
 **Verification:** `wb check`, and a read of both changed sentences against the plans README and `draft-decision`. Specs have no tests.
 **Evidence:** the one local commit, with the trailer `Plan: 2027-01-01-resolve-the-todo-items-of-the-nine-modules-plan#A`.
 
-### Increment B — The cap sentence and increments that change only the plan
+### Increment B — The cap sentence, the code-work spec and the earlier plan's record
 
-**Outcome:** the plans README says each cap's stop on its own, and `draft-plan` keeps a plan from ending in an increment with nothing to
-review.
+**Outcome:** the plans README says each cap's stop on its own, the code-work spec states the retry rule as it is, and the earlier plan's
+record of its increment D is true.
 **Dependencies:** A.
 **Affected areas:**
 - `packages/workbench/code-work/files/docs/plans/README.md` and this checkout's `docs/plans/README.md`;
-- `packages/workbench/code-work/harness/neutral/skills/draft-plan/SKILL.md`;
 - `docs/specs/code-work.md`;
-- the tests of code-work that pin these texts;
-- after the release and the `wb upgrade`: `AGENTS.md` if its block changes, the installed copies under `.workbench/`, the manifest and
-  the new approval records.
+- the `## Result` and `## Review record` of `docs/plans/2027-01-01-skills-of-the-nine-modules-work-together.md`;
+- any test of code-work that pins the old cap sentence;
+- after the release and the `wb upgrade`: the installed copy under `.workbench/`, the manifest and the new approval records.
 
 **Steps:**
 1. In the README template, split the cap sentence: reaching the cap on review rounds or on exchanges stops the run with a report, and the
    same failure past the `same-failure-retries` cap stops and is diagnosed instead of retried. Copy the template to this checkout's
-   `docs/plans/README.md`.
-2. In `draft-plan` step 6, after the pinned sentence, add that every increment changes a file other than its plan, and that a step the
-   owner runs, such as a rerender, goes into the plan's close with the check of what it wrote.
-3. Say the same in the code-work spec, where it describes the shape of an increment, with a dated note that names this plan.
-4. Add a test in the code-work tests that pins the new `draft-plan` sentence, see it fail before step 2, and update any test that pins the
-   old cap sentence.
-5. Write B's Result, copy the changed package files in one pass, and ask the owner to release. Then acknowledge, run `wb upgrade`, and run
+   `docs/plans/README.md`, and update any test that pins the old sentence.
+2. In `docs/specs/code-work.md`, reword "a repeated identical failure" in the list of what stops the loop to the same failure past the
+   `same-failure-retries` cap.
+3. In the earlier plan, add to D's Result and to its Review record that D was a plan-only increment under `run-increment` step 10, that
+   the `reviewer` agent did not review D's Result, and that the todo item on the increment check rested on that mistake.
+4. Write B's Result, copy the changed package files in one pass, and ask the owner to release. Then acknowledge, run `wb upgrade`, and run
    `wb verify packages/workbench`, `wb check` and `wb run code-work check`.
-**Verification:** the code-work tests, one file per call, on the scratch copy after the last change, and the drift test
-`tests/test_permissions_drift.py`, because it reads the shipped texts.
+**Verification:** the code-work tests of the plans README, `test_codework_module.py`, on the scratch copy after the last change, and the
+drift test `tests/test_permissions_drift.py`, because it reads the shipped texts.
 **Evidence:** the one local commit, with the trailer `Plan: 2027-01-01-resolve-the-todo-items-of-the-nine-modules-plan#B`.
 
 ### Increment C — Approval records that later releases replaced
@@ -135,11 +136,7 @@ finds none left that step 1 would list.
 
 - **Confirmed:** each increment's recorded verification stands. A changes specs only, B reruns the code-work tests and the drift test after
   its last change, and C changes no text that a test reads.
-- **At the close:**
-  1. `wb preview rerender --package packages/workbench`, shown to the owner.
-  2. The owner runs `wb rerender --package packages/workbench` in a terminal.
-  3. Compare `.claude/skills/draft-plan/SKILL.md` below its front matter with its installed copy.
-  4. Run `wb check` and `wb run code-work check`.
+- **At the close:** `wb check` and `wb run code-work check`.
 - **The close commit** holds the plan file and the files of the plan's own review, if there is one.
 
 ## Risks and sensitive actions
@@ -161,6 +158,18 @@ finds none left that step 1 would list.
 - **Review engine** (ask-codex): converged in round 1 of 3, no finding.
 - **Left for the owner:** nothing.
 
+### Increment B
+
+- **Reviewer agent** (`reviewer`): 2 rounds of 3, no blocking finding.
+  - Applied from round 1:
+    - F1: the retry cap's stop again says "with a report", as `run-increment`, `diagnose-failure` and both specs do.
+    - F2: the correction in the earlier plan now says only what the record shows. It names the level, says that `record-paths` was not
+      run for D, and says when the todo item was dropped.
+  - Round 2, F3, a question: the items were dropped at the first approval. They were dropped under `draft-plan` step 4, which drops an
+    item the plan takes in once `wb plan-status` says `approved`. The Result says so.
+- **Review engine** (ask-codex): converged in round 1 of 3, no finding.
+- **Left for the owner:** nothing.
+
 ## Deferred work
 
 - The stale seeded plans README in knowledge-base and sc2bot, which the owner updates.
@@ -178,4 +187,28 @@ finds none left that step 1 would list.
   sentence states either old rule. Line 875 of `command-permissions.md`, on what accepting does not cover, is still true and unchanged.
 - **Verification:** `wb check` reported no problems after both edits, on macOS at HEAD `655c22662ec1cd2ca7d69be3777b8b88762574bf`.
 - **Not run:** tests. Specs have none.
-- **Todo:** one item added for the same old rule in `docs/specs/code-work.md`, which the reviewer found.
+- **Todo:** one item added for the same old rule in `docs/specs/code-work.md`, which the reviewer found. After the amendment B took it
+  in, and it was dropped once the amended plan was approved.
+
+### The todo items
+
+- The five items this plan took in were dropped right after its first approval on 2027-01-01, as `draft-plan` step 4 says. One of them,
+  on the increment check, rested on a mistake. B corrects the earlier plan's record in its place, as the amendment says.
+- The code-work item that A's review added was dropped after the amended plan's approval, for the same reason.
+
+### Increment B (done on 2027-01-01)
+
+- **Step 1:** the README template's cap sentence is split. Reaching the cap on review rounds or on exchanges stops the run with a report.
+  The same failure past the `same-failure-retries` cap stops and is diagnosed instead of retried, with a report. This checkout's
+  `docs/plans/README.md` equals the template. No test pinned the old sentence.
+- **Step 2:** `docs/specs/code-work.md` now lists "the same failure past the `same-failure-retries` cap" among the stops of the loop.
+- **Step 3:** the earlier plan's D has a correction under its Result and a section in its Review record.
+- **Tests on the scratch copy, after the last change** (macOS, one file per call): every code-work test file passed (415 tests), and
+  `tests/test_permissions_drift.py` passed (23 tests).
+- **Step 4:** the two README files were copied in. After the owner's release, which wrote 15 approvals and named 11 stale records, came:
+  - `wb acknowledge` of this checkout's plans README and A's four review files;
+  - `wb upgrade`, which replaced the installed plans README and the manifest.
+
+  After them, `wb check` and `wb run code-work check` (169 plans) reported no problems, and `wb verify packages/workbench` printed
+  code-work's new tree `472f85316bd5`.
+- **Not run:** the tests of the other modules, which B does not touch.

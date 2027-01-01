@@ -356,6 +356,13 @@ whole-plan verification and, in a separate commit, the plan's close.
 - **Review engine** (ask-codex): converged in round 1 of 3, no finding.
 - **Left for the owner:** nothing new.
 
+### Increment D
+
+- **Reviewer agent:** not run. D was a plan-only increment, and `run-increment` step 10 asks the `reviewer` agent to review what was
+  written into the plan. It was committed on the owner's word after the increment check refused. Recorded on 2027-01-01 by plan
+  `2027-01-01-resolve-the-todo-items-of-the-nine-modules-plan`, increment B.
+- **Review engine:** none, as the plan-only route says.
+
 ## Deferred work
 
 - The stale copy of `docs/plans/README.md` in knowledge-base and sc2bot, which the installer writes only once. This is installer
@@ -545,6 +552,13 @@ whole-plan verification and, in a separate commit, the plan's close.
 - **Not run:** the tests. Nothing under `packages/` changed.
 - **Commit:** the increment check refused, because D has no engine review; the reviewed list is empty. On the owner's word the
   plan file was committed through the commit helper, with the `#D` trailer.
+- **Corrected on 2027-01-01, by plan `2027-01-01-resolve-the-todo-items-of-the-nine-modules-plan`, increment B.** D ran at
+  `increment-verdict: delegated`, and it changed no file but its plan. `record-paths` was not run for D. The increment check's refusal,
+  "there is no review of", is the refusal `record-paths` gives when no engine review exists. So D was a plan-only increment, and
+  `run-increment` step 10 gives that case its own route: the `reviewer` agent reviews what was written into the plan, then the plan file is
+  committed with no engine round and no increment check. D ran the increment check instead, and took its refusal for a gap. The `reviewer`
+  agent did not review D's Result. The todo item on the increment check that this plan's close added rested on that mistake. It was dropped
+  when that plan was first approved.
 
 ### The plan as a whole (closed on 2027-01-01)
 
