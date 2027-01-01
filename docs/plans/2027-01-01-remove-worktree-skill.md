@@ -1,6 +1,6 @@
 # A skill that removes a worktree and its branch when nothing would be lost
 
-Status: Proposed
+Status: Completed
 Created: 2027-01-01
 Candidate: none (a small skill the owner asked for on 2027-01-01, after worktree branches were left behind in another project)
 Specs: safe-git, superpowers-ports
@@ -272,3 +272,21 @@ None.
 - **Completion criteria:** 1, 2 and 3 are met. 4 waits for increment B.
 - **Current release records:** `0af8c5d3…` (the package) and `21d12706…` (safe-git). The earlier releases' folders under
   `workbench/shipped_approvals/packages/` are stale, are not committed, and are left for the owner's word to delete.
+- **Committed** as `2f1d1f1a2aa1dce2a0d574cb67d404a0cd4cbaec`. Afterwards, on the owner's word, the four stale approval
+  folders were deleted with `wb run safe-git remove --recursive`, first as a preview and then with `--confirm`. They had never
+  been committed.
+
+### Increment B — done
+
+- The owner ran `wb rerender --package packages/workbench` in this clone.
+- Verification as run:
+  - `ls .claude/skills/remove-worktree/SKILL.md`: the file exists.
+  - `diff` against `.workbench/workbench/safe-git/harness/neutral/skills/remove-worktree/SKILL.md`: only lines 2 and 3 of the
+    front matter differ, where the rendered copy quotes the name and the description. Nothing past the front matter
+    differs.
+- Completion criterion 4 is met.
+
+### The plan as a whole
+
+All four completion criteria are met. A's recorded verification stands, because B changed no file that A changed, and
+nothing was rerun.
