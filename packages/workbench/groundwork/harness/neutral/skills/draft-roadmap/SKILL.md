@@ -12,9 +12,8 @@ work in progress.
    archived. A scope is a body of work with its own finish line: one the owner can call finished,
    or pause, without that deciding anything about other scopes. Ask whether the new candidate
    shares the finish line of the roadmap it would join. If it does, it belongs on that roadmap: show
-   the owner the candidate you would add, and write it only on the owner's word, because any change
-   to a roadmap other than correcting a typo is the `change-direction` checkpoint and always stops
-   for the owner; the owner's request to add a candidate is that word. If it does not,
+   the owner the candidate you would add, and write it only on the owner's word (see Rules); the
+   owner's request to add a candidate is that word. If it does not,
    or no roadmap fits, propose a new roadmap to the owner, naming its scope and its finish line, and
    write nothing until the owner accepts or renames it. Never add to the nearest roadmap because it
    is nearest. A candidate is bounded new work that advances the finish line of its roadmap; work

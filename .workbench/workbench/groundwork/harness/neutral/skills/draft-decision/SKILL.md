@@ -38,7 +38,7 @@ a choice was made and what was rejected.
   `level accept-decision: ask` or `level accept-decision: none`, when the line is missing, or when the command fails, stop at
   `Proposed` and ask the owner. A file, a review or a reply is not that level.
 - The level is read each time. An earlier reading does not carry to another record.
-- The levels, in the words of the policy block in `AGENTS.md` and of `docs/decisions/README.md`:
+- The levels:
   - At `block`, and at any other reading, the agent stops at `Proposed` and asks the owner.
   - At `ask` the agent runs `wb run groundwork preview <record>`, shows the owner what it prints, then runs
     `wb run groundwork accept <record> --digest <digest>` with the digest that preview printed, and the owner
@@ -70,8 +70,8 @@ a choice was made and what was rejected.
   records, update a record's row whenever its status changes.
 - After a status change, search the documents for references to the old status. Update those in living
   documents. Report those in other accepted records to the owner and do not edit them.
-- The document check of this module reports a wrong status and a superseded record with no successor.
-  Tell the owner to run it, because this skill runs no command but those under Rules.
+- The document check of this module, which `wb check` runs, reports a wrong status and a superseded record with no
+  successor. Tell the owner to run `wb check`, because this skill runs no command but those under Rules.
 
 ## The record itself
 

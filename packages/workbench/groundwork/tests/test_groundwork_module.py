@@ -92,7 +92,7 @@ class Declaration(unittest.TestCase):
                  "roadmaps": ("kebab-case", "<roadmap>#<id>"),
                  "decisions": ("YYYY-MM-DD-<topic>.md", "Proposed", "Accepted", "Rejected",
                                "Superseded", "owner"),
-                 "references": ("index.json", "2 MB", "50 MB", ".workbench/local/refs/")}
+                 "references": ("index.json", "2 MiB", "50 MiB", ".workbench/local/refs/")}
         for area, expected in words.items():
             with open(os.path.join(MODULE, "files", "docs", area, "README.md"), encoding="utf-8") as h:
                 text = h.read()
@@ -209,8 +209,7 @@ class Skills(unittest.TestCase):
                        "Status: Accepted by Name <email> on YYYY-MM-DD",
                        "An older record keeps the form it was written in"):
             self.assertIn(clause, text)
-        for sentence in LEVELS:
-            self.assertTrue(says(text, sentence), sentence)
+        self.assertIn("The `draft-decision` skill gives what each level allows", text)
         self.assertNotIn("Accepting a decision is the owner's act. An agent writes", text)
 
     def test_a_skill_names_its_template_naming_rule_status_values_and_stops_to_ask(self):
@@ -277,7 +276,7 @@ class Skills(unittest.TestCase):
                        "Update those in living documents",
                        "Report those in other accepted records to the owner and do not edit them",
                        "reports a wrong status and a superseded record with no successor",
-                       "Tell the owner to run it"):
+                       "Tell the owner to run `wb check`"):
             self.assertIn(clause, text)
 
     def test_the_decision_skill_asks_for_a_sourced_specific_and_honest_record_that_builds_nothing(self):
@@ -432,11 +431,17 @@ class LevelTexts(unittest.TestCase):
     TEXTS = {"skill": "harness/neutral/skills/draft-decision/SKILL.md", "policy block": "files/blocks/policy.md",
              "decisions README": "files/docs/decisions/README.md"}
 
-    def test_the_skill_the_policy_block_and_the_decisions_readme_each_say_what_every_level_allows_in_the_same_words(self):
+    def test_the_skill_says_what_every_level_allows_and_the_block_and_the_readme_point_to_it(self):
+        # Plan 2027-01-01-skills-of-the-nine-modules-work-together, increment C: the four sentences are given in full only in
+        # the skill. The always-loaded block keeps the `ask` route and that `delegated` reads `block`, and both it and the
+        # decisions README point to the skill.
         texts = shipped_texts()
-        for name, rel in self.TEXTS.items():
-            for sentence in LEVELS:
-                self.assertTrue(says(texts[rel], sentence), (name, sentence))
+        for sentence in LEVELS:
+            self.assertTrue(says(texts[self.TEXTS["skill"]], sentence), ("skill", sentence))
+        for sentence in (LEVELS[1], LEVELS[3]):
+            self.assertTrue(says(texts[self.TEXTS["policy block"]], sentence), ("policy block", sentence))
+        for name in ("policy block", "decisions README"):
+            self.assertIn("The `draft-decision` skill gives what each level allows", " ".join(texts[self.TEXTS[name]].split()), name)
 
     def test_no_shipped_text_says_that_ask_is_not_offered_or_that_none_is_the_only_way_to_accept(self):
         for rel, text in shipped_texts().items():

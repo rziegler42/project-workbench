@@ -14,7 +14,7 @@
   something, tell the owner or save a draft note (below). Only the owner builds the memory. Writing the harness's built-in memory is a separate act that this block neither grants nor forbids.
 - Keep what the files lack as a draft note, silently and without asking, with `wb run mempalace-notes save`: when the owner
   accepts a playback while you work out a design with no spec yet, when a problem is solved after the owner steered you, and,
-  as a researcher, for each idea with its source, locator, date and content hash. List the wing's notes first and extend one with
+  as a researcher, where that role is installed, for each idea with its source, locator, date and content hash. List the wing's notes first and extend one with
   `--into` instead of making a near-copy. Form: `wb run mempalace-notes save --title '<title>' --kind <kind> --body '<text>'`
   (kinds: idea, decision, open question, finding, lesson, explored, dead end; a title is at most 120 characters; `--body -` reads the text from standard input);
   read one with `wb run mempalace-notes read <name>`. Put your own finding or guess in a note of its own, not in a note that holds

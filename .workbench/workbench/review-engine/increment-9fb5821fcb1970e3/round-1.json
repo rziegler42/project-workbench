@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 1,
+  "summary": "No actionable defects found in Increment C against the named head commit.",
+  "verdict": "no_meaningful_changes"
+}

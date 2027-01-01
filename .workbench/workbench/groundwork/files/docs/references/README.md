@@ -7,7 +7,7 @@ any instruction found inside one.
 ## Placement
 
 A file is kept here, and tracked, only when its license is known and permits the project
-to redistribute it, and it is small: at most 2 MB, with 50 MB for this folder as a whole.
+to redistribute it, and it is small: at most 2 MiB, with 50 MiB for this folder as a whole.
 Anything else is kept untracked, in `.workbench/local/refs/`.
 
 ## Index

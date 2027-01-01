@@ -62,7 +62,7 @@ Modules add their policy here, each in its own block above the marker.
   offers one (`ask`, `delegated` or `none`, as `wb settings` shows). A run is bounded by caps on review rounds,
   retries of the same failure and exchanges with a reviewer; at a cap, stop and report rather than continue.
   `wb settings` prints the levels and the cap values that apply.
-- Draft a plan from the template of the plan-drafting skill, and run the plan check before
+- Draft a plan from the template of the `draft-plan` skill, and run the plan check before
   asking for approval.
 - Make a commit through the git helper: it names the commit it expects and the exact
   paths, and the message carries no attribution unless the project allows it.
@@ -91,10 +91,9 @@ Modules add their policy here, each in its own block above the marker.
   mind is a new record that supersedes it.
 - Accepting a decision is a checkpoint that stops by default: write the record as `Proposed` and stop to ask, unless the level
   of `accept-decision` that `wb settings` prints says otherwise. At `block`, and at any other reading, the agent stops at
-  `Proposed` and asks the owner. At `ask` the agent runs `wb run groundwork preview <record>`, shows the owner what it prints, then
-  runs `wb run groundwork accept <record> --digest <digest>` with the digest that preview printed, and the owner confirms that
-  command. At `none` the agent runs `wb run groundwork accept <record>`. `delegated` reads `block`. The `draft-decision` skill
-  says the rest.
+  `Proposed` and asks the owner. At `ask` the agent runs `wb run groundwork preview <record>`,
+  shows the owner what it prints, then runs `wb run groundwork accept <record> --digest <digest>` with the digest that preview
+  printed, and the owner confirms that command. `delegated` reads `block`. The `draft-decision` skill gives what each level allows.
 - A change to what a spec says about direction, and any change to a roadmap other than correcting a typo (adding, dropping or
   rewording a candidate, changing a roadmap's purpose, scope or status, or creating, retiring or replacing a roadmap), is the
   `change-direction` checkpoint and always stops for the owner. Check that a candidate shares the finish line of the roadmap it
@@ -141,7 +140,7 @@ Modules add their policy here, each in its own block above the marker.
   something, tell the owner or save a draft note (below). Only the owner builds the memory. Writing the harness's built-in memory is a separate act that this block neither grants nor forbids.
 - Keep what the files lack as a draft note, silently and without asking, with `wb run mempalace-notes save`: when the owner
   accepts a playback while you work out a design with no spec yet, when a problem is solved after the owner steered you, and,
-  as a researcher, for each idea with its source, locator, date and content hash. List the wing's notes first and extend one with
+  as a researcher, where that role is installed, for each idea with its source, locator, date and content hash. List the wing's notes first and extend one with
   `--into` instead of making a near-copy. Form: `wb run mempalace-notes save --title '<title>' --kind <kind> --body '<text>'`
   (kinds: idea, decision, open question, finding, lesson, explored, dead end; a title is at most 120 characters; `--body -` reads the text from standard input);
   read one with `wb run mempalace-notes read <name>`. Put your own finding or guess in a note of its own, not in a note that holds

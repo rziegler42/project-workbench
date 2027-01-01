@@ -30,7 +30,7 @@ class Block(unittest.TestCase):
         for rule in ("as a draft note, silently and without asking, with `wb run mempalace-notes save`",
                      "when the owner accepts a playback while you work out a design with no spec yet",
                      "when a problem is solved after the owner steered you",
-                     "as a researcher, for each idea with its source, locator, date and content hash"):
+                     "as a researcher, where that role is installed, for each idea with its source, locator, date and content hash"):
             self.assertIn(rule, self.text, rule)
 
     def test_it_says_to_list_first_and_extend_a_note_rather_than_make_a_near_copy(self):

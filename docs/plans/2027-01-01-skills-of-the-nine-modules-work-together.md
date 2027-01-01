@@ -347,6 +347,15 @@ whole-plan verification and, in a separate commit, the plan's close.
     retry. The two clauses were paired the same way before this increment, so it goes to the todo list.
 - **Left for the owner:** the reviewer's note that only `--owner` is bracketed as optional, for Increment C to weigh.
 
+### Increment C
+
+- **Reviewer agent** (`reviewer`): 2 rounds of 3, no blocking finding. A first attempt at round 1 was stopped before it reported.
+  - Applied from round 1: the spec note states the current form, the always-loaded block keeps the stop at any other reading,
+    the README's sentence on other plans is clearer, and one long line is reflowed.
+  - Left as is: round 2's repeated note on README line lengths, which is layout only.
+- **Review engine** (ask-codex): converged in round 1 of 3, no finding.
+- **Left for the owner:** nothing new.
+
 ## Deferred work
 
 - The stale copy of `docs/plans/README.md` in knowledge-base and sc2bot, which the installer writes only once. This is installer
@@ -474,3 +483,49 @@ whole-plan verification and, in a separate commit, the plan's close.
 - **Engine review** (ask-codex): 3 rounds of 3, converged. Round 1's R1-F1 and round 2's R2-F1 were both rejected; the review
   record gives the reasons. Round 3 found nothing.
 - **Not run:** the whole suite. mempalace, review-engine and safe-git are not touched by B.
+
+### Increment C (done on 2027-01-01)
+
+- **Done:** steps 1 to 8, prepared in a scratch copy at HEAD `d73a664367f8fc6ca65859428e782b6491b67204`. This checkout's seeded
+  plans, decisions and references READMEs equal their templates.
+- **Exceptions under completion criterion 6:**
+  - **Step 1, the code-work policy block.** The block keeps the whole route at `ask` and gains no pointer to the skill.
+    `code-work/tests/test_codework_module.py`, class `AskIsOneStep`, from plan
+    `2026-12-11-approve-the-plan-at-ask-without-a-second-word`, requires the whole route in the always-loaded block, the plans
+    README and `draft-plan` step 8: who may go on without a word, the plan check, quoting the hashed region, the preview and
+    stopping when unsure. The README's two paragraphs became one that keeps that route and points to `draft-plan` step 8.
+  - **Step 4, the second grant of `wb settings`.** It stays in `draft-plan` and `draft-decision`. It is part of the
+    `knowledge-search` sentence, which the groundwork tests and `test_todo_guidance.py` pin word for word in every drafting skill.
+- **Step 2:** the four level sentences are given in full only in `draft-decision`.
+  - The groundwork policy block keeps three of them: the stop at `block` and at any other reading, the `ask` route (which the
+    drift test reads), and `delegated` reads `block`.
+  - The block and the decisions README point to the skill.
+  - Two groundwork tests were rewritten to pin this, and the spec note says the same.
+- **Step 6:** the code-work policy block has no list of the remote-job checkpoints, so only the plans README changed.
+- **`[--owner]`, left from B:** left as it is. The sentence after the form says that only the title is required.
+- **Tests on the scratch copy** (macOS, one file per call):
+
+  | Tests | Result |
+  |---|---|
+  | code-work | 415 OK, after the last change |
+  | groundwork | 606 OK, after the last change |
+  | mempalace | 503 OK |
+  | `tests/test_permissions_drift.py` | 23 OK, after the last change |
+
+- **Reviewer agent, round 1 of 3** (a first attempt was stopped before it reported): no blocking finding. Applied:
+  - the spec note now states the current form, in place of "the same four sentences";
+  - the always-loaded groundwork block keeps the stop at any other reading;
+  - the README's sentence on other plans is clearer;
+  - one long line is reflowed.
+- **Reviewer agent, round 2 of 3:** no blocking finding. It repeated that two README lines are long or short after the reflow.
+  That is layout only and is left as it is, rather than spend the last round on it.
+- **Applied to the real tree**, then the owner's release, `wb acknowledge` of the three seeded READMEs and B's six review files,
+  and `wb upgrade`, which replaced:
+  - 10 installed files;
+  - the three policy blocks in `AGENTS.md`;
+  - the manifest.
+
+  After them, `wb check` and `wb run code-work check` (168 plans) reported no problems, and `wb verify packages/workbench`
+  printed the new trees of code-work, groundwork and mempalace.
+- **Engine review** (ask-codex): converged in round 1 of 3 with no meaningful finding.
+- **Not run:** the whole suite. review-engine, safe-git and security-review are not touched by C.

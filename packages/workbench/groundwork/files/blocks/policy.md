@@ -5,10 +5,9 @@
   mind is a new record that supersedes it.
 - Accepting a decision is a checkpoint that stops by default: write the record as `Proposed` and stop to ask, unless the level
   of `accept-decision` that `wb settings` prints says otherwise. At `block`, and at any other reading, the agent stops at
-  `Proposed` and asks the owner. At `ask` the agent runs `wb run groundwork preview <record>`, shows the owner what it prints, then
-  runs `wb run groundwork accept <record> --digest <digest>` with the digest that preview printed, and the owner confirms that
-  command. At `none` the agent runs `wb run groundwork accept <record>`. `delegated` reads `block`. The `draft-decision` skill
-  says the rest.
+  `Proposed` and asks the owner. At `ask` the agent runs `wb run groundwork preview <record>`,
+  shows the owner what it prints, then runs `wb run groundwork accept <record> --digest <digest>` with the digest that preview
+  printed, and the owner confirms that command. `delegated` reads `block`. The `draft-decision` skill gives what each level allows.
 - A change to what a spec says about direction, and any change to a roadmap other than correcting a typo (adding, dropping or
   rewording a candidate, changing a roadmap's purpose, scope or status, or creating, retiring or replacing a roadmap), is the
   `change-direction` checkpoint and always stops for the owner. Check that a candidate shares the finish line of the roadmap it

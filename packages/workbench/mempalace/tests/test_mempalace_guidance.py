@@ -238,7 +238,7 @@ class Skill(unittest.TestCase):
                      "Do not retry with other options or another route",
                      "the embedding model is not cached", "the owner has to build the memory",
                      "Never use the program directly", "`wb settings` prints `level wb run mempalace mine: ask`",
-                     "`wb run mempalace preview mine <dir>`", "--digest", "The owner confirms it",
+                     "`wb run mempalace preview mine <dir> [--wing <name>]`", "--digest", "The owner confirms it",
                      "`wb settings` prints `level wb run mempalace sync: ask`", "`wb run mempalace preview sync <dir>`",
                      "It takes no other option",
                      "At any other level the harness refuses it, and the owner runs it in a terminal"):

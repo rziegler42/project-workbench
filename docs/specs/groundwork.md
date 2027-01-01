@@ -155,7 +155,7 @@ both pass:
    restrictive license makes it untracked whatever its size.
 2. **Size decides placement of an eligible file.** Committed files stay in history
    and are copied into every clone, so an eligible file over the limit is kept
-   untracked. The defaults are 2 MB per file and 50 MB for `docs/references/` as a
+   untracked. The defaults are 2 MiB per file and 50 MiB for `docs/references/` as a
    whole. Both are project settings.
 
 Placement:
@@ -255,10 +255,12 @@ status line that names who accepted a record names that person by their git iden
 `command-permissions.md`: `block`, `ask` and `none` are built for `accept-decision`, with a helper of this module
 ("Accepting a decision through a command" there, plan `2026-10-29-accept-decision-at-ask`); `delegated` is accepted but not built.
 
-*Changed 2026-10-30 by plan `2026-10-29-accept-decision-at-ask`, increment G.* The skill, the policy block and the seeded decisions
-README each say what every level allows, in the same four sentences: at `block`, and at any other reading, stop at `Proposed` and ask;
-at `ask`, run the helper's `preview`, show it, and run `accept` with its digest for the owner to confirm; at `none`, run `accept`;
-`delegated` reads `block`. The skill's commands are `wb settings`, `wb run groundwork preview` and `wb run groundwork accept`.
+*Changed 2026-10-30 by plan `2026-10-29-accept-decision-at-ask`, increment G, and 2027-01-01 by plan
+`2027-01-01-skills-of-the-nine-modules-work-together`, increment C.* The skill says what every level allows, in four sentences:
+at `block`, and at any other reading, stop at `Proposed` and ask; at `ask`, run the helper's `preview`, show it, and run `accept`
+with its digest for the owner to confirm; at `none`, run `accept`; `delegated` reads `block`. The policy block keeps the first, the
+second, which the drift test reads, and the last, and it and the seeded decisions README point to the skill for every level. The
+skill's commands are `wb settings`, `wb run groundwork preview` and `wb run groundwork accept`.
 
 ## Checkpoints
 

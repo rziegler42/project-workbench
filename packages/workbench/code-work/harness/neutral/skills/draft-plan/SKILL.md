@@ -25,7 +25,7 @@ is built. A plan does not authorize work: only the owner's explicit statement of
    an item in only on the owner's word, reworded; drop it with `wb run --provides todo todo drop <id>` only once
    `wb plan-status <plan>` says `approved`; until then it stays on the list.
 5. Under `## Increments`, write each increment as `### Increment <label> — <title>`. Labels run
-   `A` to `Z`, then `AA`, `AB`, are unique and follow execution order. Each increment is one
+   `A` to `Z`, are unique and follow execution order. Each increment is one
    verified, reviewed local commit; split an increment that is too large for one commit.
 6. State for each increment its outcome, dependencies, affected areas, numbered steps,
    verification and the evidence that completes it. Put a step that only records an observation in the Result into the

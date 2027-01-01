@@ -321,8 +321,9 @@ tracked document.
 - where the harness's built-in memory could also answer, it is read first and the palace is searched only when it does
   not. The order is the owner's, confirmed when plan `2026-10-24-mempalace-scoping` was approved;
 - the skill alone says that filing is the owner's: the agent never uses the program directly and runs `mine` only when the owner has asked it to
-  file something and `wb settings` prints `level wb run mempalace mine: ask`, by running `wb run mempalace preview mine <dir>`, showing the owner what
-  it prints, and running `wb run mempalace mine <dir> --confirm --digest <digest>` as one command with the digest it printed; `sync` likewise, only when
+  file something and `wb settings` prints `level wb run mempalace mine: ask`, by running `wb run mempalace preview mine <dir> [--wing <name>]`, showing the
+  owner what it prints, and running `wb run mempalace mine <dir> [--wing <name>] --confirm --digest <digest>` as one command with the same
+  `--wing` and the digest it printed; `sync` likewise, only when
   the owner has asked to remove the drawers of deleted files and `wb settings` prints `level wb run mempalace sync: ask`, and with no other option. The
   permission-drift test (`tests/test_permissions_drift.py`) requires a skill that names a key the owner may set to `ask` to give that flow, so the skill
   states it.

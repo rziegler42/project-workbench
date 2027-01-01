@@ -104,7 +104,7 @@ Status is `Proposed`, `Approved`, `In Progress`, `Completed` or `Superseded`.
 - **Size.** An increment is the smallest unit that can be verified and reviewed on
   its own, and it produces exactly one local commit. An increment too large for one
   commit is split.
-- **Labels.** Increments are lettered `A` to `Z`, then `AA`, `AB` and so on. Labels
+- **Labels.** Increments are lettered `A` to `Z`. Labels
   are unique within a plan and follow execution order when the plan is written. A plan
   that needs more than 26 increments should probably be two plans, and the check warns
   past 15.

@@ -67,7 +67,7 @@ lesson: wait for the work that then succeeds.
    The kinds are idea, decision, open question, finding, lesson, explored and dead end. `--wing <name>` names a topic wing (a domain, a
    piece of hardware, or `ideas` for a general concept); without it the note goes in this project's wing. A new note has at least 300
    characters, so write it self-contained, with its reason. `--source <text>` says where it came from, and `--verify <text>` is a command or
-   check that shows a fact about this machine is still true. If the answer names another wing for a plain search, use that `--wing <name>` form
+   check that shows a fact about this machine is still true. If `save` prints a `note:` line that names another wing for a plain search, use that `--wing <name>` form
    when you search for these notes.
 3. When the note it concerns holds something the owner accepted, put your own finding or guess in a note of its own (kind `finding` or `open question`), say in it
    which note it concerns, and do not extend the accepted note with it.
@@ -114,8 +114,8 @@ If the command refuses or fails:
 - A refusal that says the embedding model is not cached, or that no memory exists yet, means the owner has to
   build the memory. You cannot, so ask them.
 - Never use the program directly. Filing is the owner's: run `mine` only when the owner has asked you to file something and
-  `wb settings` prints `level wb run mempalace mine: ask` (run it alone, as one command, and read the line from its whole output). Then run `wb run mempalace preview mine <dir>` and show the owner what it
-  prints, and run `wb run mempalace mine <dir> --confirm --digest <digest>`, with the digest that preview printed, as one command and
+  `wb settings` prints `level wb run mempalace mine: ask` (run it alone, as one command, and read the line from its whole output). Then run `wb run mempalace preview mine <dir> [--wing <name>]` and show the owner what it
+  prints, and run `wb run mempalace mine <dir> [--wing <name>] --confirm --digest <digest>`, with the `--wing` of the preview and the digest it printed, as one command and
   nothing else. The owner confirms it. At any other level the harness refuses it, and the owner runs it in a terminal.
 - Removing the drawers of files that were deleted, moved or are now ignored is also the owner's: run `sync` only when the owner has
   asked for it and `wb settings` prints `level wb run mempalace sync: ask` (run it alone, as one command, and read the line from its whole output). Then run `wb run mempalace preview sync <dir>` and show

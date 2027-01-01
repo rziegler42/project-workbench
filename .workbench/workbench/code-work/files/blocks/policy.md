@@ -18,7 +18,7 @@
   offers one (`ask`, `delegated` or `none`, as `wb settings` shows). A run is bounded by caps on review rounds,
   retries of the same failure and exchanges with a reviewer; at a cap, stop and report rather than continue.
   `wb settings` prints the levels and the cap values that apply.
-- Draft a plan from the template of the plan-drafting skill, and run the plan check before
+- Draft a plan from the template of the `draft-plan` skill, and run the plan check before
   asking for approval.
 - Make a commit through the git helper: it names the commit it expects and the exact
   paths, and the message carries no attribution unless the project allows it.
