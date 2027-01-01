@@ -1,6 +1,6 @@
 # run-increment goes on without asking at delegated, and a compaction does not carry a habit of asking
 
-Status: Proposed
+Status: Completed
 Created: 2027-01-01
 Candidate: none (a wording correction that follows from what an agent in the sc2bot clone did)
 Specs: code-work
