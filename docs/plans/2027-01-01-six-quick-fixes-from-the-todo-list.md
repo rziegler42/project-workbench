@@ -1,6 +1,6 @@
 # Six quick fixes from the todo list
 
-Status: Proposed
+Status: Completed
 Created: 2027-01-01
 Candidate: none (small defects and cleanups that earlier reviews found and the triage of 2026-12-31 confirmed)
 Specs: command-permissions, ask-claude
