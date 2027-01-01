@@ -1,0 +1,10 @@
+{
+  "approver": "workbench-release",
+  "declaration_hash": "5befa0b704ac4368dd1b8596373601d05895a67f858ad5b808f7cddd9d0d234a",
+  "format": 1,
+  "kind": "module",
+  "subject": "workbench/groundwork",
+  "time": "1970-01-01T00:00:00Z",
+  "tree_hash": "d73053dd65a52051ca3fcd9f0db8f8acf226dd6eebd5ea2e2ed579e60e2747b8",
+  "workbench_version": "0.1.0"
+}

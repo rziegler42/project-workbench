@@ -3,7 +3,7 @@
 Status: Proposed
 Created: 2027-01-01
 Candidate: none (small defects and cleanups that earlier reviews found and the triage of 2026-12-31 confirmed)
-Specs: command-permissions
+Specs: command-permissions, ask-claude
 
 ## Goal
 
@@ -40,6 +40,9 @@ Six small items found by earlier reviews are fixed, each with a test where a tes
   - `packages/workbench/ask-claude/helper/ask-claude`, `_NO_MODEL`: a word boundary before `not exist` and `not access`.
   - `packages/workbench/ask-claude/tests/test_askclaude_errors.py`: gaps of exactly 200 and 201 characters in both orders, and
     `cannot access` is not taken for the model row.
+  - `docs/specs/ask-claude.md`, the paragraph before the error table: the sentence saying that "not access" matches inside
+    "cannot access" is replaced by one saying that each phrase of the model row starts at a word boundary. Added on the owner's
+    word on 2027-01-01, because the spec stated the defect as current behaviour.
   - `packages/workbench/groundwork/helper/todo`, the comment on the placed set in the group's init: an anchor off HEAD or not
     placed by git is not used.
   - The installed copies and the manifest that the upgrade writes, and the approval files that the release writes.
@@ -118,12 +121,12 @@ that doctor relies on.
 **Outcome:** the two package changes are in the package, released and installed in this project.
 **Dependencies:** none.
 **Affected areas:** `packages/workbench/ask-claude/helper/ask-claude`, `packages/workbench/ask-claude/tests/test_askclaude_errors.py`,
-`packages/workbench/groundwork/helper/todo`, `.workbench/`, `workbench/shipped_approvals/packages/`.
+`packages/workbench/groundwork/helper/todo`, `docs/specs/ask-claude.md`, `.workbench/`, `workbench/shipped_approvals/packages/`.
 **Steps:**
 1. In a scratch copy, add the `cannot access` test and the 200 and 201 gap tests in both orders, and see the `cannot access`
    test fail.
 2. Add the word boundary and see the tests pass.
-3. Change the todo comment.
+3. Change the todo comment, and the sentence in the ask-claude spec.
 4. Apply the package files in one pass. The owner releases the approvals from the preview, and the upgrade runs from its
    preview at `ask`.
 **Verification:**
@@ -181,6 +184,22 @@ Increment B, at `increment-verdict: delegated`:
     - the same case-sensitive old-prompt check is repeated in three test files. That went to the owner's list.
 - Left for the owner: nothing.
 
+Increment C, at `increment-verdict: delegated`:
+
+- **Review engine** (`gpt-6.1-terra`, key `increment-481d7bec25e1e05e`), 2 rounds of the bound 3.
+  - Round 1: one minor finding, R1-F1, applied. The spec said each phrase of the model row starts at a word boundary, but only
+    the two "not" phrases do.
+  - Round 2: no findings, converged.
+- **Reviewer agent** (`reviewer`, read only), 2 exchanges of 6: no blocking findings.
+  - Round 1:
+    - the same spec point, applied;
+    - the spec's timing figure of 2026-11-18 was not measured again; it keeps its date, so it claims no new measurement.
+    - It found that the probed sample and every other sample classify as before, and that the new tests catch the old defect
+      and pin the 200/201 edge in both orders.
+    - It found the installed copies and the approval records consistent with the package, and no security exposure.
+  - Round 2: no findings on the final sentence.
+- Left for the owner: nothing.
+
 ## Deferred work
 
 None.
@@ -225,3 +244,24 @@ None.
 - **Not run:** the other tests that use the two support modules, 52 files in all. A case-insensitive search of `workbench/` and
   the package helpers for the old prompt found none, so the lowered check cannot fail a current prompt. `confirmcode` is
   registered as the same module the tests already patch.
+
+### Increment C
+
+- **Scope amended.** C's Scope gained the ask-claude spec sentence on the owner's word, after the spec was found to state the
+  defect as current behaviour. The plan was approved again at `ask`.
+- **Done in the tree:**
+  - `_NO_MODEL` in the ask-claude helper has `\b` before each of its two phrase groups.
+  - `test_askclaude_errors.py` has two new tests:
+    - the gaps of 200 and 201 characters, in both orders and for both phrases;
+    - "cannot access" and "cannot exist" are not read as the model row.
+  - The todo helper's comment on the placed anchors is on its own line, and names an anchor git could not place.
+  - The ask-claude spec's sentence says where the boundary is.
+  - The release and the upgrade installed the two helpers and wrote three approval records.
+- **Verification as run:**
+  - In a scratch copy, the new "cannot" test failed for all three texts before the change. The gap tests already passed, as
+    pins of the edge.
+  - On the tree, after the owner's release and the upgrade from its preview at `ask`: `test_askclaude_errors.py` OK;
+    `test_todo_review.py` under `-W error` OK.
+  - `wb verify packages/workbench` lists 14 modules; `wb check` and `wb run code-work check` find no problems.
+- **Left out of the commit:** the three approval records the release replaced (`18d29791` for ask-claude, `39091c85` for
+  groundwork, `65e74d7d` for the package). They are removed at the close.

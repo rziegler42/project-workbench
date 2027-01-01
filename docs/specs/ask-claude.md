@@ -160,9 +160,10 @@ model text, on a turn limit for example, was not probed). A failure whose `resul
 `usage_limit`, and one that mentions `/login` becomes `not_signed_in`. No text reaches the caller and nothing is done beyond
 choosing a class, but a caller that retries on `retryable` bounds its retries, as the contract says. The patterns bound the
 distance between their two words (80 characters for the effort row, 40 and 80 for the schema row, 200 in either order for the
-model row), so a row is a little narrower than "holds X with Y", and a text that does not match is `bad_exit`. "Not access" also
-matches inside "cannot access", so a failure that says the model "cannot access" something is read as `model_unavailable`, which
-is not retryable: a mislabel and not a leak. The patterns cost about 0.2 seconds on a worst-case failure text of one megabyte
+model row), so a row is a little narrower than "holds X with Y", and a text that does not match is `bad_exit`. In the model
+row, "not exist" and "not access" each start at a word boundary, so "cannot access" or "cannot exist" in a failure is not read as
+`model_unavailable`; "model" has no boundary and still matches inside a longer word. The
+patterns cost about 0.2 seconds on a worst-case failure text of one megabyte
 (measured on 2026-11-18, `model` repeated; the effort and schema rows have the same shape and were not timed).
 
 | situation | `error` | `detail` | `retryable` | `message` |

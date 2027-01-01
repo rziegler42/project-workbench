@@ -1555,7 +1555,8 @@ class Group:
             self.word, self.printed = "none", None
         else:
             anchors = {entry.anchor for entry in entries if entry.anchor}
-            placed = {anchor for anchor in anchors if context.place(anchor) in ("walk", "older")}   # an anchor off HEAD is not used
+            # An anchor off HEAD, or one git could not place, is not used.
+            placed = {anchor for anchor in anchors if context.place(anchor) in ("walk", "older")}
             self.word, self.printed = context.state(reference, placed, unplaced=placed != anchors)
         self.age = max(entry.age for entry in entries)
         self.weight = max(entry.weight() for entry in entries)

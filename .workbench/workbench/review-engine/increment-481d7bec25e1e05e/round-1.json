@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "R1-F1",
+      "location": "docs/specs/ask-claude.md:164",
+      "problem": "The spec says each phrase in the model row starts at a word boundary, but the pattern places a boundary only before `not exist` and `not access`. For example, it still matches `supermodel not exist`.",
+      "severity": "minor",
+      "suggestion": "Describe the boundary as applying to the two `not` phrases."
+    }
+  ],
+  "format": 1,
+  "round": 1,
+  "summary": "Increment C implements the planned package changes; one sentence in the spec overstates the pattern’s word-boundary behavior.",
+  "verdict": "no_meaningful_changes"
+}

@@ -210,6 +210,19 @@ class Classes(support_claude.Bridge):
         self.check(("vendor_error", "bad_exit", False), result=result("model " + "x" * 300 + " not exist", is_error=True))
         self.check(("vendor_error", "bad_exit", False), result=result("not exist " + "x" * 300 + " model", is_error=True))
 
+    def test_the_model_row_gap_is_pinned_at_200_and_201_characters_in_both_orders(self):
+        # Plan 2027-01-01-six-quick-fixes-from-the-todo-list, increment C. The gap is of characters that are not letters, so
+        # the word boundary before the phrase holds at each length.
+        for words in ("model%snot exist", "model%snot access", "not exist%smodel", "not access%smodel"):
+            with self.subTest(words=words):
+                self.check(("model_unavailable", None, False), result=result(words % ("-" * 200), is_error=True))
+                self.check(("vendor_error", "bad_exit", False), result=result(words % ("-" * 201), is_error=True))
+
+    def test_not_access_inside_a_longer_word_is_not_the_model_row(self):
+        for text in ("you cannot access this model", "the model cannot exist here", "the model: cannot access"):
+            with self.subTest(text=text):
+                self.check(("vendor_error", "bad_exit", False), result=result(text, is_error=True))
+
 
 class Timeout(support_claude.Bridge):
     def test_a_program_that_never_exits_ends_at_the_timeout_and_its_children_are_gone(self):
