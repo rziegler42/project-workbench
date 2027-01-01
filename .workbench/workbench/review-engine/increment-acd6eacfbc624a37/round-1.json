@@ -1,0 +1,7 @@
+{
+  "findings": [],
+  "format": 1,
+  "round": 1,
+  "summary": "The 11 named records are deleted relative to the specified commit, and the remaining records include a replacement for each deleted subject. No issue found in the reviewed changes.",
+  "verdict": "no_meaningful_changes"
+}

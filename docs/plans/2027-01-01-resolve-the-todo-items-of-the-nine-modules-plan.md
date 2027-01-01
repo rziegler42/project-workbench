@@ -170,6 +170,16 @@ finds none left that step 1 would list.
 - **Review engine** (ask-codex): converged in round 1 of 3, no finding.
 - **Left for the owner:** nothing.
 
+### Increment C
+
+- **Reviewer agent** (`reviewer`): 1 round of 3, no blocking finding. It showed by reading that no current record was deleted, and
+  that each subject keeps exactly one record, the current one.
+  - F1, answered in the Result: the list came from the release's stale records, which are chosen by key. The reviewer could not read
+    the deleted files. Step 1 read each record's subject, and `git show` of all 11 after the deletion gives the same subjects.
+  - F2, answered: C's Result was not yet written when the reviewer read the plan.
+- **Review engine** (ask-codex): converged in round 1 of 3, no finding.
+- **Left for the owner:** nothing.
+
 ## Deferred work
 
 - The stale seeded plans README in knowledge-base and sc2bot, which the owner updates.
@@ -212,3 +222,28 @@ finds none left that step 1 would list.
   After them, `wb check` and `wb run code-work check` (169 plans) reported no problems, and `wb verify packages/workbench` printed
   code-work's new tree `472f85316bd5`.
 - **Not run:** the tests of the other modules, which B does not touch.
+
+### Increment C (done on 2027-01-01)
+
+- **Step 1:** each `approval.json` was read against the trees `wb verify packages/workbench` printed and the package tree
+  `87b069eb849c` that B's release printed. Eleven records approve an older tree of a subject that keeps its current record:
+
+  | Subject | Records deleted |
+  |---|---|
+  | the package | `0af8c5d3`, `503c48ae`, `b718e5a8` |
+  | code-work | `57a6ede8`, `ab2215fb` |
+  | groundwork | `73ebe058` |
+  | mempalace | `87054f94` |
+  | review-engine | `764ab3ab` |
+  | safe-git | `21d12706`, `ab3b9152` |
+  | security-review | `3aaae200` |
+
+  Each has the same declaration as the subject's current record, with an older tree. They are the same 11 that B's release named as
+  stale. No record of a subject without a current record was found, so none was kept for that reason.
+- **Steps 2 and 3:** the commit helper's removal preview listed the 11 directories, each holding one file. The owner approved that list,
+  and the same command with `--confirm` removed them.
+- **Step 4 and the verification:**
+  - after the deletion, `wb verify packages/workbench` printed no refusal or error, and `wb check` reported no problems;
+  - a second read of the records finds none that step 1 would list, and 15 remain: the package's and 14 modules', each the current one;
+  - `git show HEAD:` of the 11 deleted files gave the subjects and trees above.
+- **Not run:** tests. No text that a test reads changed.
