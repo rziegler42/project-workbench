@@ -1,6 +1,6 @@
 # Resolve the todo items that the plan on the nine modules added
 
-Status: Proposed
+Status: Completed
 Created: 2027-01-01
 Candidate: none (corrections that follow from the findings of plan 2027-01-01-skills-of-the-nine-modules-work-together)
 Specs: code-work, command-permissions, trust-and-approval
@@ -247,3 +247,15 @@ finds none left that step 1 would list.
   - a second read of the records finds none that step 1 would list, and 15 remain: the package's and 14 modules', each the current one;
   - `git show HEAD:` of the 11 deleted files gave the subjects and trees above.
 - **Not run:** tests. No text that a test reads changed.
+
+### The plan as a whole (closed on 2027-01-01)
+
+- **Confirmed:** each increment's recorded verification stands. A changed specs only. B reran the code-work tests and the drift test
+  after its last change. C changed no text that a test reads.
+- **At the close:** `wb check` reported no problems, and `wb run code-work check` (169 plans) reported none, at HEAD
+  `e780dca5b66023798640e4ae611e5c770e40ed9d`.
+- **The close commit** holds this plan file alone. `record-paths` for the plan refused with "there is no review of", because the plan
+  had no review of its own.
+- **Completion criteria:** 1 to 4 hold, as A, B and C record. For 5, the six items the plan took in are dropped. Two stay on the list: the
+  stale seeded plans README in knowledge-base and sc2bot, and the installer refreshing an unchanged seeded README.
+- **Not run:** the whole suite, and the tests on Linux.
